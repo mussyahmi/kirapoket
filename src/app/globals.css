@@ -68,16 +68,26 @@
   /* Content measures — two, not five. Peer pages must not change width as
      the user moves between them; forms get a narrower optimal measure. */
   --container-content: 42rem; /* 672px — dashboards, lists, settings */
-  --container-form: 32rem;    /* 512px — single-column forms */
+  --container-form: 32rem; /* 512px — single-column forms */
   /* Elevation scale — pick by "where does this sit on the z-axis", never by
      what looks nice. Each level pairs a soft cast shadow with a tighter
      ambient-occlusion shadow that fades out as elevation increases. Tinted
      warm rather than neutral black to match the cream ground. */
-  --shadow-e1: 0 1px 2px -1px oklch(0.15 0.02 55 / 0.10), 0 1px 1px oklch(0.15 0.02 55 / 0.05);
-  --shadow-e2: 0 4px 8px -4px oklch(0.15 0.02 55 / 0.12), 0 1px 2px -1px oklch(0.15 0.02 55 / 0.06);
-  --shadow-e3: 0 12px 20px -8px oklch(0.15 0.02 55 / 0.14), 0 2px 4px -2px oklch(0.15 0.02 55 / 0.05);
-  --shadow-e4: 0 20px 32px -12px oklch(0.15 0.02 55 / 0.18), 0 2px 6px -2px oklch(0.15 0.02 55 / 0.04);
-  --shadow-e5: 0 32px 56px -16px oklch(0.15 0.02 55 / 0.22), 0 4px 10px -4px oklch(0.15 0.02 55 / 0.03);
+  --shadow-e1:
+    0 1px 2px -1px oklch(0.15 0.02 55 / 0.1),
+    0 1px 1px oklch(0.15 0.02 55 / 0.05);
+  --shadow-e2:
+    0 4px 8px -4px oklch(0.15 0.02 55 / 0.12),
+    0 1px 2px -1px oklch(0.15 0.02 55 / 0.06);
+  --shadow-e3:
+    0 12px 20px -8px oklch(0.15 0.02 55 / 0.14),
+    0 2px 4px -2px oklch(0.15 0.02 55 / 0.05);
+  --shadow-e4:
+    0 20px 32px -12px oklch(0.15 0.02 55 / 0.18),
+    0 2px 6px -2px oklch(0.15 0.02 55 / 0.04);
+  --shadow-e5:
+    0 32px 56px -16px oklch(0.15 0.02 55 / 0.22),
+    0 4px 10px -4px oklch(0.15 0.02 55 / 0.03);
   /* Light comes from above: a lit top edge for translucent "glass" surfaces. */
   --shadow-lit: inset 0 1px 1px rgb(255 255 255 / 0.55);
   --radius-sm: calc(var(--radius) * 0.6);
@@ -101,21 +111,21 @@
   --primary: oklch(0.58 0.207 35);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.96 0.012 55);
-  --secondary-foreground: oklch(0.30 0.06 35);
+  --secondary-foreground: oklch(0.3 0.06 35);
   --muted: oklch(0.96 0.008 75);
   --muted-foreground: oklch(0.55 0.02 55);
   --accent: oklch(0.95 0.025 55);
-  --accent-foreground: oklch(0.30 0.06 35);
+  --accent-foreground: oklch(0.3 0.06 35);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.91 0.012 75);
   --input: oklch(0.91 0.012 75);
   --ring: oklch(0.58 0.207 35);
   /* Warm chart palette */
   --chart-1: oklch(0.58 0.207 35);
-  --chart-2: oklch(0.70 0.16 65);
+  --chart-2: oklch(0.7 0.16 65);
   --chart-3: oklch(0.62 0.15 145);
   --chart-4: oklch(0.62 0.14 225);
-  --chart-5: oklch(0.60 0.17 305);
+  --chart-5: oklch(0.6 0.17 305);
   --radius: 0.75rem;
   /* ── Semantic palette ──────────────────────────────────────────────
      Shades are hand-picked, never generated. Lightness moves away from 50%
@@ -135,10 +145,10 @@
      on white. Use --warning-strong for any text. */
   --warning: oklch(0.66 0.15 70);
   --warning-soft: oklch(0.96 0.05 85);
-  --warning-strong: oklch(0.50 0.12 60);
+  --warning-strong: oklch(0.5 0.12 60);
   /* Category identity */
   --cat-needs: oklch(0.68 0.15 148);
-  --cat-wants: oklch(0.70 0.16 55);
+  --cat-wants: oklch(0.7 0.16 55);
   --cat-savings: oklch(0.66 0.14 255);
   /* Account type identity */
   /* Account hues are deliberately kept clear of the three category hues
@@ -147,12 +157,12 @@
      35 deg from any category hue, and slightly lower chroma so accounts read
      as the quieter of the two taxonomies. Bank and Savings are the tightest
      pair (30 deg), so they are separated on lightness as well. */
-  --acct-bank: oklch(0.50 0.12 220);
+  --acct-bank: oklch(0.5 0.12 220);
   --acct-cash: oklch(0.58 0.12 105);
   --acct-ewallet: oklch(0.56 0.14 300);
-  --acct-credit: oklch(0.60 0.14 330);
+  --acct-credit: oklch(0.6 0.14 330);
   --acct-savings: oklch(0.62 0.11 190);
-  --acct-other: oklch(0.60 0.02 75);
+  --acct-other: oklch(0.6 0.02 75);
   --device-bezel: oklch(0.24 0.02 55);
   /* Sidebar matches background */
   --sidebar: oklch(0.99 0.005 75);
@@ -160,7 +170,7 @@
   --sidebar-primary: oklch(0.58 0.207 35);
   --sidebar-primary-foreground: oklch(1 0 0);
   --sidebar-accent: oklch(0.95 0.025 55);
-  --sidebar-accent-foreground: oklch(0.30 0.06 35);
+  --sidebar-accent-foreground: oklch(0.3 0.06 35);
   --sidebar-border: oklch(0.91 0.012 75);
   --sidebar-ring: oklch(0.58 0.207 35);
 }
@@ -174,7 +184,7 @@
   --popover: oklch(0.17 0.015 55);
   --popover-foreground: oklch(0.96 0.008 75);
   /* Brighter coral for dark mode */
-  --primary: oklch(0.70 0.18 35);
+  --primary: oklch(0.7 0.18 35);
   --primary-foreground: oklch(0.12 0.015 55);
   --secondary: oklch(0.23 0.03 55);
   --secondary-foreground: oklch(0.96 0.008 75);
@@ -185,25 +195,25 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.70 0.18 35);
-  --chart-1: oklch(0.70 0.18 35);
+  --ring: oklch(0.7 0.18 35);
+  --chart-1: oklch(0.7 0.18 35);
   --chart-2: oklch(0.76 0.15 65);
   --chart-3: oklch(0.72 0.14 145);
-  --chart-4: oklch(0.70 0.13 225);
-  --chart-5: oklch(0.70 0.16 305);
+  --chart-4: oklch(0.7 0.13 225);
+  --chart-5: oklch(0.7 0.16 305);
   /* ── Semantic palette (dark) ── */
   --success: oklch(0.72 0.15 148);
   --success-soft: oklch(0.28 0.06 155);
   --success-strong: oklch(0.85 0.12 155);
-  --danger: oklch(0.70 0.17 27);
+  --danger: oklch(0.7 0.17 27);
   --danger-soft: oklch(0.28 0.07 27);
-  --danger-strong: oklch(0.85 0.10 35);
+  --danger-strong: oklch(0.85 0.1 35);
   --info: oklch(0.72 0.14 255);
   --info-soft: oklch(0.28 0.06 260);
   --info-strong: oklch(0.86 0.09 265);
   --warning: oklch(0.78 0.14 75);
   --warning-soft: oklch(0.28 0.06 75);
-  --warning-strong: oklch(0.88 0.10 85);
+  --warning-strong: oklch(0.88 0.1 85);
   --cat-needs: oklch(0.75 0.15 148);
   --cat-wants: oklch(0.76 0.15 55);
   --cat-savings: oklch(0.72 0.13 255);
@@ -216,39 +226,71 @@
   --device-bezel: oklch(0.32 0.015 55);
   --sidebar: oklch(0.17 0.015 55);
   --sidebar-foreground: oklch(0.96 0.008 75);
-  --sidebar-primary: oklch(0.70 0.18 35);
+  --sidebar-primary: oklch(0.7 0.18 35);
   --sidebar-primary-foreground: oklch(0.12 0.015 55);
   --sidebar-accent: oklch(0.23 0.03 55);
   --sidebar-accent-foreground: oklch(0.96 0.008 75);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.70 0.18 35);
-  --shadow-e1: 0 1px 2px -1px oklch(0 0 0 / 0.40), 0 1px 1px oklch(0 0 0 / 0.24);
-  --shadow-e2: 0 4px 8px -4px oklch(0 0 0 / 0.48), 0 1px 2px -1px oklch(0 0 0 / 0.28);
-  --shadow-e3: 0 12px 20px -8px oklch(0 0 0 / 0.55), 0 2px 4px -2px oklch(0 0 0 / 0.25);
-  --shadow-e4: 0 20px 32px -12px oklch(0 0 0 / 0.62), 0 2px 6px -2px oklch(0 0 0 / 0.20);
-  --shadow-e5: 0 32px 56px -16px oklch(0 0 0 / 0.70), 0 4px 10px -4px oklch(0 0 0 / 0.16);
-  --shadow-lit: inset 0 1px 1px rgb(255 255 255 / 0.10);
+  --sidebar-ring: oklch(0.7 0.18 35);
+  --shadow-e1: 0 1px 2px -1px oklch(0 0 0 / 0.4), 0 1px 1px oklch(0 0 0 / 0.24);
+  --shadow-e2:
+    0 4px 8px -4px oklch(0 0 0 / 0.48), 0 1px 2px -1px oklch(0 0 0 / 0.28);
+  --shadow-e3:
+    0 12px 20px -8px oklch(0 0 0 / 0.55), 0 2px 4px -2px oklch(0 0 0 / 0.25);
+  --shadow-e4:
+    0 20px 32px -12px oklch(0 0 0 / 0.62), 0 2px 6px -2px oklch(0 0 0 / 0.2);
+  --shadow-e5:
+    0 32px 56px -16px oklch(0 0 0 / 0.7), 0 4px 10px -4px oklch(0 0 0 / 0.16);
+  --shadow-lit: inset 0 1px 1px rgb(255 255 255 / 0.1);
 }
 
 @keyframes fade-up {
-  from { opacity: 0; transform: translateY(36px) scale(0.97); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(36px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 @keyframes slide-in-right {
-  from { opacity: 0; transform: translateX(60px) scale(0.96); }
-  to   { opacity: 1; transform: translateX(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateX(60px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
 }
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.6) rotate(-4deg); }
-  to   { opacity: 1; transform: scale(1) rotate(0deg); }
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
 }
 @keyframes fade-in {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 @keyframes pop-in {
-  from { opacity: 0; transform: scale(0.88) translateY(8px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from {
+    opacity: 0;
+    transform: scale(0.88) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
 }
 
 .anim-fade-up {
@@ -271,9 +313,18 @@
    true-scale dashboard replica so nothing has to be shrunk to fit. The inner
    element is translated by its own height minus the window height. */
 @keyframes mock-pan {
-  0%, 7%     { transform: translateY(0); }
-  48%, 58%   { transform: translateY(calc(-100% + var(--mock-window))); }
-  99%, 100%  { transform: translateY(0); }
+  0%,
+  7% {
+    transform: translateY(0);
+  }
+  48%,
+  58% {
+    transform: translateY(calc(-100% + var(--mock-window)));
+  }
+  99%,
+  100% {
+    transform: translateY(0);
+  }
 }
 /* Real device metrics at every width — iPhone 15 / Pixel 8 class, 393 x 852
    CSS px (19.5:9). Previously only the md+ breakpoint was pinned to a device,
@@ -296,7 +347,9 @@
   animation-play-state: paused;
 }
 @media (prefers-reduced-motion: reduce) {
-  .mock-pan { animation: none; }
+  .mock-pan {
+    animation: none;
+  }
 }
 
 /* §8 — one custom underline for every inline link and link-styled button.
@@ -312,6 +365,20 @@
 @utility link-underline {
   &:hover {
     text-decoration-color: currentColor;
+  }
+}
+
+/* A text-only control is only as tall as its text: a 12px label makes a ~16px
+   target, and a thumb covers nearer 45px. Apple asks for 44pt, Android 48dp.
+   Scoped to `pointer: coarse` so the control stays compact under a mouse,
+   where precision was never the problem.
+
+   No negative margin to claw the height back. It would pull the tap area over
+   the rows above and below, trading a target that is hard to hit for one that
+   hits the wrong thing. The card is allowed to grow. */
+@utility tap-target {
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
   }
 }
 

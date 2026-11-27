@@ -54,8 +54,7 @@ function categoryPath(
   if (!cat) return null;
   if (cat.level === 1) return { l1: cat.id, l2: null, l3: null };
   const parent = categories.find((c) => c.id === cat.parentId);
-  if (cat.level === 2)
-    return { l1: parent?.id ?? null, l2: cat.id, l3: null };
+  if (cat.level === 2) return { l1: parent?.id ?? null, l2: cat.id, l3: null };
   const grandparent = categories.find((c) => c.id === parent?.parentId);
   return { l1: grandparent?.id ?? null, l2: parent?.id ?? null, l3: cat.id };
 }
@@ -90,6 +89,7 @@ export function TransactionForm({
     activeAccounts,
     categories,
     transactions,
+    debts,
     createTransaction,
     editTransaction,
     createDebt,
@@ -101,6 +101,36 @@ export function TransactionForm({
   } = useApp();
 
   const isEdit = !!editId;
+  /**
+   * Names already on the Debts page, offered as taps. The same handful of
+   * people come up again and again, and retyping one is both slower and a
+   * chance to create "wife" as a second person alongside "Wife". Only people
+   * money is owed to: a debt owed to the user is not a payee. Unsettled
+   * first, then by recency, because the person owed right now is the one
+   * most likely to be owed again. The field stays free text; this only
+   * fills it in.
+   */
+  const payeeSuggestions = useMemo(() => {
+    const seen = new Set<string>();
+    const names: string[] = [];
+    for (const d of [...debts]
+      .filter((d) => d.direction === "i_owe")
+      .sort((a, b) =>
+        a.settled !== b.settled
+          ? a.settled
+            ? 1
+            : -1
+          : b.date.localeCompare(a.date),
+      )) {
+      const name = d.personName?.trim();
+      if (!name || seen.has(name.toLowerCase())) continue;
+      seen.add(name.toLowerCase());
+      names.push(name);
+      if (names.length === 6) break;
+    }
+    return names;
+  }, [debts]);
+
   const editTx = useMemo(
     () => (editId ? transactions.find((t) => t.id === editId) : undefined),
     [transactions, editId],
@@ -1144,8 +1174,7 @@ export function TransactionForm({
             {/* Money in that has to go back out again. Recording the debt here
                 saves logging the same event twice, in two places. */}
             {!isEdit &&
-              (incomeSource === "borrowed" ||
-                incomeSource === "withdrawn") && (
+              (incomeSource === "borrowed" || incomeSource === "withdrawn") && (
                 <div className="space-y-2 rounded-xl border border-border p-3">
                   <button
                     type="button"
@@ -1184,6 +1213,46 @@ export function TransactionForm({
                           value={debtPerson}
                           onChange={(e) => setDebtPerson(e.target.value)}
                         />
+                        {/* Withdrawn money is usually owed back to yourself,
+                            so "Me" leads even when no debt names it yet. */}
+                        {(() => {
+                          const names =
+                            incomeSource === "withdrawn"
+                              ? [
+                                  "Me",
+                                  ...payeeSuggestions.filter(
+                                    (n) => n.toLowerCase() !== "me",
+                                  ),
+                                ]
+                              : payeeSuggestions;
+                          if (!names.length) return null;
+                          return (
+                            <div className="flex flex-wrap gap-1.5 pt-0.5">
+                              {names.map((name) => {
+                                const picked =
+                                  debtPerson.trim().toLowerCase() ===
+                                  name.toLowerCase();
+                                return (
+                                  <button
+                                    key={name}
+                                    type="button"
+                                    onClick={() =>
+                                      setDebtPerson(picked ? "" : name)
+                                    }
+                                    className={cn(
+                                      "rounded-lg border px-2.5 py-1 text-xs transition-colors",
+                                      picked
+                                        ? "border-primary bg-primary text-primary-foreground"
+                                        : "border-border bg-background hover:bg-muted",
+                                    )}
+                                  >
+                                    {name}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
                       </div>
                       <div className="space-y-1.5">
                         <Label htmlFor="debt-due" className="text-xs">

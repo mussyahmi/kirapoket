@@ -7,6 +7,7 @@ import { getAllUsers } from "@/lib/firestore";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { useState, useEffect } from "react";
+import { differenceInCalendarDays, format, parseISO } from "date-fns";
 import type { Timestamp } from "firebase/firestore";
 
 const MAU_MS = 30 * 24 * 60 * 60 * 1000;
@@ -61,39 +62,61 @@ const PRO_FEATURES = [
   "Priority support",
 ];
 
+/**
+ * Modelled at 3% conversion, not 5%. 5% is a best case for a free app with a
+ * generous free tier in a market that resists subscriptions, and planning
+ * against a best case means reading a normal result as a failure. The first
+ * 50 paying users are the early adopters locked at RM29; everyone after them
+ * pays RM59. `pct` is the bar width, relative to the largest row.
+ */
 const REVENUE_ROWS = [
-  { mau: "500", paying: "25", monthly: "RM 123", annual: "RM 1,475", pct: 5 },
-  {
-    mau: "1,000",
-    paying: "50",
-    monthly: "RM 245",
-    annual: "RM 2,950",
-    pct: 10,
-  },
+  { mau: "500", paying: "15", monthly: "RM 36", annual: "RM 435", pct: 3 },
+  { mau: "1,000", paying: "30", monthly: "RM 72", annual: "RM 870", pct: 5 },
   {
     mau: "3,000",
-    paying: "150",
-    monthly: "RM 736",
-    annual: "RM 8,850",
-    pct: 30,
+    paying: "90",
+    monthly: "RM 318",
+    annual: "RM 3,810",
+    pct: 24,
+  },
+  {
+    mau: "4,300",
+    paying: "129",
+    monthly: "RM 509",
+    annual: "RM 6,111",
+    pct: 38,
     highlight: true,
   },
   {
     mau: "5,000",
-    paying: "250",
-    monthly: "RM 1,227",
-    annual: "RM 14,700",
-    pct: 50,
-    highlight: true,
+    paying: "150",
+    monthly: "RM 612",
+    annual: "RM 7,350",
+    pct: 45,
   },
   {
     mau: "10,000",
-    paying: "500",
-    monthly: "RM 2,455",
-    annual: "RM 29,450",
+    paying: "300",
+    monthly: "RM 1,350",
+    annual: "RM 16,200",
     pct: 100,
   },
 ];
+
+// The dated ladder. Each rung is roughly 3-5x the one before, starting from
+// where the app actually is rather than where it would be convenient to
+// start: a first step already out of reach kills the momentum the whole
+// thing runs on.
+const LADDER = [
+  { mau: 10, by: "2027-01-31" },
+  { mau: 30, by: "2027-04-30" },
+  { mau: 100, by: "2027-08-31" },
+  { mau: 500, by: "2028-06-30" },
+  { mau: 1500, by: "2029-03-31" },
+  { mau: 4300, by: "2029-12-31" },
+];
+const GOAL_DATE = "2029-12-31";
+const GOAL_LABEL = "RM 500/mo";
 
 const MOATS = [
   {
@@ -137,6 +160,24 @@ export default function ProjectionPage() {
     router.replace("/home");
     return null;
   }
+
+  /**
+   * The next rung, not the last one. A three-year target is too far away to
+   * push against on a Tuesday; the step after this one is not. Overdue rungs
+   * stay on screen in red rather than rolling over quietly, because a missed
+   * date is supposed to force a decision: shrink the step, push harder, or
+   * move the date on purpose.
+   */
+  const daysToGoal = differenceInCalendarDays(parseISO(GOAL_DATE), new Date());
+  const nextRung =
+    mau === null ? null : (LADDER.find((r) => mau < r.mau) ?? null);
+  const rungDays = nextRung
+    ? differenceInCalendarDays(parseISO(nextRung.by), new Date())
+    : 0;
+  const rungPct =
+    nextRung && mau !== null
+      ? Math.min(100, Math.round((mau / nextRung.mau) * 100))
+      : 100;
 
   // Determine current milestone index based on live MAU
   const activeMilestoneIdx =
@@ -185,10 +226,72 @@ export default function ProjectionPage() {
 
         <p className="text-xs text-muted-foreground leading-relaxed border-l-2 border-primary/30 pl-3">
           KiraPoket · Malaysian personal finance market · All figures MYR ·
-          Based on 5% freemium conversion rate, consistent with niche personal
-          finance apps.
+          Based on 3% freemium conversion rate. 5% is a best case for a free app
+          with a generous free tier; planning against it turns a normal result
+          into a failure.
         </p>
       </div>
+
+      {/* Countdown */}
+      {mau !== null && (
+        <section className="rounded-xl border border-primary/20 bg-primary/8 dark:bg-primary/12 p-5 space-y-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              Countdown
+            </p>
+            <p className="text-3xl font-bold tracking-tight leading-none mt-1 tabular-nums">
+              {daysToGoal.toLocaleString()}{" "}
+              <span className="text-base font-semibold">days</span>
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              to {GOAL_LABEL} · {format(parseISO(GOAL_DATE), "d MMM yyyy")}
+            </p>
+          </div>
+
+          {nextRung ? (
+            <div className="space-y-2 border-t border-primary/20 pt-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  Next rung
+                </p>
+                <p
+                  className={`text-xs font-medium tabular-nums ${
+                    rungDays < 0 ? "text-danger" : "text-muted-foreground"
+                  }`}
+                >
+                  {rungDays < 0
+                    ? `${Math.abs(rungDays).toLocaleString()} days overdue`
+                    : `${rungDays.toLocaleString()} days left`}
+                </p>
+              </div>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm font-semibold">
+                  {nextRung.mau.toLocaleString()} MAU
+                  <span className="ml-2 text-xs font-normal text-muted-foreground">
+                    by {format(parseISO(nextRung.by), "d MMM yyyy")}
+                  </span>
+                </p>
+                <p className="text-sm font-bold tabular-nums">
+                  {(nextRung.mau - mau).toLocaleString()} to go
+                </p>
+              </div>
+              <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${rungDays < 0 ? "bg-danger" : "bg-primary"}`}
+                  style={{ width: `${rungPct}%` }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {mau.toLocaleString()} MAU today.
+              </p>
+            </div>
+          ) : (
+            <p className="border-t border-primary/20 pt-4 text-sm font-semibold">
+              Every rung cleared. {mau.toLocaleString()} MAU.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Milestones */}
       <section className="space-y-2">
@@ -317,8 +420,8 @@ export default function ProjectionPage() {
 
         <p className="text-xs text-muted-foreground italic leading-relaxed">
           Why RM 59/year, Malaysian users resist monthly subs but accept annual
-          if value is clear. Under the"feels expensive" threshold. Comparable
-          local apps: RM 40–80/year.
+          if value is clear. Under the &ldquo;feels expensive&rdquo; threshold.
+          Comparable local apps: RM 40–80/year.
         </p>
       </section>
 
@@ -393,8 +496,9 @@ export default function ProjectionPage() {
           </table>
           <div className="px-4 py-3 bg-muted/30 border-t border-border">
             <p className="text-xs text-muted-foreground">
-              Sweet spot: RM 1,000–2,000/mo at 3k–5k MAU, Firebase costs stay
-              low, product sustains itself.
+              RM 500/mo lands at roughly 4,300 MAU. Revenue stays near zero
+              until the fourth rung: this is a three-year climb, not a second
+              income next year.
             </p>
           </div>
         </div>
@@ -427,7 +531,8 @@ export default function ProjectionPage() {
       {/* Growth callout */}
       <section className="rounded-xl bg-primary/8 dark:bg-primary/12 border border-primary/20 p-6 space-y-2">
         <p className="text-base font-bold leading-snug">
-          "The biggest lever isn&apos;t pricing, it&apos;s MAU growth."
+          &ldquo;The biggest lever isn&apos;t pricing, it&apos;s MAU
+          growth.&rdquo;
         </p>
         <p className="text-xs text-muted-foreground leading-relaxed">
           Organic is slow. Fastest paths: Malaysian personal finance Facebook

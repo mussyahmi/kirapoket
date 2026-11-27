@@ -702,6 +702,63 @@ export async function getRecentActivities(n = 50): Promise<Activity[]> {
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Activity);
 }
 
+/**
+ * One pass over the recent activity log, for the admin funnel.
+ *
+ * Login-based MAU counts anyone whose browser still had a session: it is a
+ * measure of the app opening, not of the app being used. A user who signs in
+ * every morning and has logged nothing since August is not active, and
+ * counting them overstates the only number the whole growth plan rests on.
+ * Activity here means the user did something that changed their data.
+ *
+ * `everLogged` is "within the window scanned", not literally ever. At a few
+ * thousand activities and a handful of users those are the same thing; they
+ * stop being the same thing long before this app has a scale problem, and
+ * `capped` says when that line has been crossed. A per-user counter on the
+ * profile would be the answer then, and it would need a backfill, which is
+ * why this reads the log instead of adding a field nobody can populate for
+ * the users who already exist.
+ */
+export async function getEngagementStats(
+  activeSince: Date,
+  max = 3000,
+): Promise<{
+  everLogged: Set<string>;
+  active: Set<string>;
+  scanned: number;
+  capped: boolean;
+}> {
+  const q = query(
+    collection(db, "activities"),
+    orderBy("timestamp", "desc"),
+    limit(max),
+  );
+  const snap = await getDocs(q);
+  const everLogged = new Set<string>();
+  const active = new Set<string>();
+  const cutoff = activeSince.getTime();
+
+  snap.docs.forEach((d) => {
+    const a = d.data() as Omit<Activity, "id">;
+    if (!a.userId) return;
+    if (a.type === "transaction_add") everLogged.add(a.userId);
+    let ms = 0;
+    try {
+      ms = a.timestamp.toDate().getTime();
+    } catch {
+      return;
+    }
+    if (ms >= cutoff) active.add(a.userId);
+  });
+
+  return {
+    everLogged,
+    active,
+    scanned: snap.size,
+    capped: snap.size >= max,
+  };
+}
+
 /** Records a feedback pulse response. Message is omitted when empty. */
 export async function submitFeedback(
   data: Omit<Feedback, "id" | "createdAt" | "message"> & { message?: string },
@@ -896,50 +953,50 @@ export function getSalaryCycleRange(
   const month = today.getMonth();
   const year = today.getFullYear();
 
-  // Auto-computed boundaries (used as map keys and fallbacks)
-  const autoCycleStart: Date =
+  const stepMonth = (d: Date, by: number) =>
+    new Date(d.getFullYear(), d.getMonth() + by, salaryDay);
+
+  /**
+   * What a cycle actually starts on: the manual date if one is recorded and
+   * sits within a week of the automatic boundary, otherwise the boundary
+   * itself. A value further out than that is ignored rather than trusted,
+   * so a typo cannot drag a cycle into another month.
+   */
+  const effectiveStart = (autoStart: Date): Date => {
+    const manual = cycleStarts?.[format(autoStart, "yyyy-MM-dd")];
+    if (!manual) return autoStart;
+    const manualDate = parseISO(manual);
+    return isWithinInterval(manualDate, {
+      start: addDays(autoStart, -7),
+      end: addDays(autoStart, 7),
+    })
+      ? manualDate
+      : autoStart;
+  };
+
+  let autoCycleStart: Date =
     day >= salaryDay
       ? new Date(year, month, salaryDay)
       : new Date(year, month - 1, salaryDay);
-  const autoNextStart = new Date(
-    autoCycleStart.getFullYear(),
-    autoCycleStart.getMonth() + 1,
-    salaryDay,
-  );
 
-  // Apply manual override for this cycle
-  let cycleStart = autoCycleStart;
-  if (cycleStarts) {
-    const key = format(autoCycleStart, "yyyy-MM-dd");
-    const manual = cycleStarts[key];
-    if (manual) {
-      const manualDate = parseISO(manual);
-      const window = {
-        start: addDays(autoCycleStart, -7),
-        end: addDays(autoCycleStart, 7),
-      };
-      if (isWithinInterval(manualDate, window)) {
-        cycleStart = manualDate;
-      }
-    }
+  /**
+   * A manual start moves a boundary across the reference date, and the cycle
+   * it belongs to moves with it. Salary landing on the 27th when payday is
+   * the 28th starts the new cycle on the 27th, so the 27th is the new
+   * cycle's first day, not the old cycle's last. Picking the boundary purely
+   * from the calendar left that day in neither cycle: the old one ended on
+   * the 26th and the new one had not begun. The same correction runs the
+   * other way for a salary that arrives late.
+   */
+  if (effectiveStart(stepMonth(autoCycleStart, 1)) <= startOfDay(today)) {
+    autoCycleStart = stepMonth(autoCycleStart, 1);
+  } else if (effectiveStart(autoCycleStart) > startOfDay(today)) {
+    autoCycleStart = stepMonth(autoCycleStart, -1);
   }
 
+  const cycleStart = effectiveStart(autoCycleStart);
   // Cycle ends the day before the next cycle's actual start
-  let cycleEnd = addDays(autoNextStart, -1);
-  if (cycleStarts) {
-    const nextKey = format(autoNextStart, "yyyy-MM-dd");
-    const nextManual = cycleStarts[nextKey];
-    if (nextManual) {
-      const nextManualDate = parseISO(nextManual);
-      const window = {
-        start: addDays(autoNextStart, -7),
-        end: addDays(autoNextStart, 7),
-      };
-      if (isWithinInterval(nextManualDate, window)) {
-        cycleEnd = addDays(nextManualDate, -1);
-      }
-    }
-  }
+  const cycleEnd = addDays(effectiveStart(stepMonth(autoCycleStart, 1)), -1);
 
   return { start: startOfDay(cycleStart), end: endOfDay(cycleEnd) };
 }

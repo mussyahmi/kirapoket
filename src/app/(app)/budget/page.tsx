@@ -693,14 +693,14 @@ export default function BudgetPage() {
                               <button
                                 type="button"
                                 onClick={handleSaveEdit}
-                                className="text-xs font-medium text-primary shrink-0"
+                                className="tap-target inline-flex items-center text-xs font-medium text-primary shrink-0"
                               >
                                 Save
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingId(null)}
-                                className="text-xs text-muted-foreground shrink-0"
+                                className="tap-target inline-flex items-center text-xs text-muted-foreground shrink-0"
                               >
                                 Cancel
                               </button>

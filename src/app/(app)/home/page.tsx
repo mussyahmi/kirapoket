@@ -56,13 +56,24 @@ import {
   SummarySkeleton,
   CardListSkeleton,
 } from "@/components/common/Skeletons";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import FeedbackPulse from "@/components/common/FeedbackPulse";
+import ReferralPulse from "@/components/common/ReferralPulse";
 import { CycleSummaryCard } from "@/components/dashboard/CycleSummaryCard";
 import { cn } from "@/lib/utils";
 import { l1Color, tint } from "@/lib/palette";
 
 const ACCOUNTS_COLLAPSE = 4;
+// Higher than the accounts cap: on payday every bill falls due at once, and a
+// list cut to four would hide most of what is owed on the one morning it is
+// all owed.
+const DUE_COLLAPSE = 5;
 
 // Module scope, not inside the component: it closes over nothing, and as a
 // `const` in the body it was unreachable from the memos that run before it.
@@ -74,7 +85,6 @@ const formatMoney = (n: number) => {
     minimumFractionDigits: 2,
   }).format(v === 0 ? 0 : v);
 };
-
 
 function DashboardPage() {
   const router = useRouter();
@@ -105,7 +115,19 @@ function DashboardPage() {
   const [markingReceived, setMarkingReceived] = useState(false);
   const [editingStart, setEditingStart] = useState(false);
   const [editDate, setEditDate] = useState("");
+  // Which boundary the date picker is editing. Before salary day the one that
+  // matters is the next cycle's, not this one's, so the key can no longer be
+  // assumed.
+  const [editKey, setEditKey] = useState("");
+  // A pending boundary move, held until confirmed. Moving a cycle start moves
+  // every transaction between the old and new boundary into the other cycle,
+  // which is not something to do on a stray tap of an unlabelled icon.
+  const [pendingStart, setPendingStart] = useState<{
+    key: string;
+    date: string | null;
+  } | null>(null);
   const [showAllAccounts, setShowAllAccounts] = useState(false);
+  const [showAllDue, setShowAllDue] = useState(false);
   // null = no saved preference yet; fall back to auto-expanding the largest root.
   // Start null on both server and client, then restore after mount to avoid a
   // hydration mismatch.
@@ -152,7 +174,58 @@ function DashboardPage() {
   const startStr = format(start, "yyyy-MM-dd");
   const endStr = format(end, "yyyy-MM-dd");
 
-  const currentCycleManualStart = cycleStarts?.[autoCycleStartKey];
+  /**
+   * `getSalaryCycleRange` ignores a manual start more than a week from its
+   * automatic boundary. The banner printed the raw stored value regardless,
+   * so an out-of-range date showed as the cycle start while the cycle itself
+   * carried on using the automatic one. Validating the same way here means a
+   * value the range rejects simply does not display.
+   */
+  const validManualStart = (key: string, value: string | undefined) => {
+    if (!value) return undefined;
+    return Math.abs(differenceInCalendarDays(parseISO(value), parseISO(key))) <=
+      7
+      ? value
+      : undefined;
+  };
+
+  const currentCycleManualStart = validManualStart(
+    autoCycleStartKey,
+    cycleStarts?.[autoCycleStartKey],
+  );
+
+  // The next cycle's automatic start. Built the same way the range function
+  // builds it rather than with addMonths, which clamps: on salaryDay 31 the
+  // range rolls into the 1st and addMonths would stop at the 30th, and the
+  // two would disagree about which key a manual start belongs under.
+  const autoNextStartKey = useMemo(() => {
+    const s = parseISO(autoCycleStartKey);
+    return format(
+      new Date(s.getFullYear(), s.getMonth() + 1, salaryDay),
+      "yyyy-MM-dd",
+    );
+  }, [autoCycleStartKey, salaryDay]);
+
+  const nextCycleManualStart = validManualStart(
+    autoNextStartKey,
+    cycleStarts?.[autoNextStartKey],
+  );
+
+  /**
+   * The days just before salary day. Today still belongs to the cycle that is
+   * closing, so "salary landed" cannot mean what it means on or after payday:
+   * the boundary that has to move is the one ahead of us. Writing to the
+   * current cycle's key here would be a month out and the range would throw
+   * it away, which is what the old banner did.
+   */
+  const earlySalaryWindow = useMemo(() => {
+    if (cycleOffset !== 0 || !userProfile?.salaryDay) return false;
+    const away = differenceInCalendarDays(
+      parseISO(autoNextStartKey),
+      startOfDay(new Date()),
+    );
+    return away > 0 && away <= 3;
+  }, [cycleOffset, userProfile?.salaryDay, autoNextStartKey]);
 
   // Near salary day on current cycle — show quick"Mark today" prompt.
   const nearSalaryDay = useMemo(() => {
@@ -166,43 +239,49 @@ function DashboardPage() {
     return Math.abs(differenceInDays(today, thisMonthSalaryDay)) <= 3;
   }, [cycleOffset, salaryDay, userProfile?.salaryDay]);
 
-  const handleMarkReceived = async () => {
+  /**
+   * Every boundary change goes through here: "start today", the date picker
+   * and the reset. `date: null` clears the override back to the automatic
+   * boundary. A change that lands on the date already in force is a no-op
+   * rather than a confirm nobody needs to read.
+   */
+  const requestStartChange = (key: string, date: string | null) => {
+    setEditingStart(false);
+    if ((cycleStarts?.[key] ?? key) === (date ?? key)) return;
+    setPendingStart({ key, date });
+  };
+
+  // Transactions between the old boundary and the new one change cycle. The
+  // count is the whole point of the confirm: "nothing moves" and "nine things
+  // move" deserve different amounts of thought from the user.
+  const movingCount = useMemo(() => {
+    if (!pendingStart) return 0;
+    const from = cycleStarts?.[pendingStart.key] ?? pendingStart.key;
+    const to = pendingStart.date ?? pendingStart.key;
+    const [a, b] = from < to ? [from, to] : [to, from];
+    return transactions.filter((t) => t.date >= a && t.date < b).length;
+  }, [pendingStart, cycleStarts, transactions]);
+
+  const applyStartChange = async () => {
+    if (!pendingStart) return;
     setMarkingReceived(true);
     try {
-      const today = format(new Date(), "yyyy-MM-dd");
-      await saveUserProfile({
-        cycleStarts: { ...cycleStarts, [autoCycleStartKey]: today },
-      });
+      if (pendingStart.date === null) {
+        await deleteCycleStart(userProfile!.uid, pendingStart.key);
+      } else {
+        await saveUserProfile({
+          cycleStarts: {
+            ...cycleStarts,
+            [pendingStart.key]: pendingStart.date,
+          },
+        });
+      }
+      setPendingStart(null);
       toast.success("Cycle start updated.");
     } catch {
       toast.error("Failed to update.");
     } finally {
       setMarkingReceived(false);
-    }
-  };
-
-  const handleSetDate = async () => {
-    if (!editDate) return;
-    setMarkingReceived(true);
-    try {
-      await saveUserProfile({
-        cycleStarts: { ...cycleStarts, [autoCycleStartKey]: editDate },
-      });
-      setEditingStart(false);
-      toast.success("Cycle start updated.");
-    } catch {
-      toast.error("Failed to update.");
-    } finally {
-      setMarkingReceived(false);
-    }
-  };
-
-  const handleClearManualStart = async () => {
-    try {
-      await deleteCycleStart(userProfile!.uid, autoCycleStartKey);
-      setEditingStart(false);
-    } catch {
-      toast.error("Failed to reset.");
     }
   };
 
@@ -385,10 +464,26 @@ function DashboardPage() {
       };
     });
 
-    return [...bills, ...owing].sort(
-      (a, b) => a.date.getTime() - b.date.getTime(),
-    );
+    // Soonest first, then biggest. Within a single date the old order was
+    // whatever the two sources happened to produce, which put RM11.52 above
+    // RM2,079.00. It never read oddly while everything was on screen; it
+    // does the moment the list is cut short. Rows with no budget set carry
+    // no amount and sit last, since there is nothing to rank them by.
+    return [...bills, ...owing].sort((a, b) => {
+      const byDate = a.date.getTime() - b.date.getTime();
+      if (byDate !== 0) return byDate;
+      return (b.amount ?? -1) - (a.amount ?? -1);
+    });
   }, [categories, cycleTransactions, debts, start, end, cycleOffset]);
+
+  const dueTotal = useMemo(
+    () => dueBills.reduce((sum, b) => sum + (b.amount ?? 0), 0),
+    [dueBills],
+  );
+  const dueNoAmountCount = useMemo(
+    () => dueBills.filter((b) => b.amount === undefined).length,
+    [dueBills],
+  );
 
   const nonIncomeLabel =
     nonIncome.borrowed > 0 && nonIncome.withdrawn > 0
@@ -789,7 +884,7 @@ function DashboardPage() {
               <div className="flex-1" />
               <button
                 type="button"
-                onClick={handleSetDate}
+                onClick={() => requestStartChange(editKey, editDate)}
                 disabled={markingReceived || !editDate}
                 className="size-7 pointer-coarse:size-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 disabled:opacity-40 transition-opacity"
                 aria-label="Save"
@@ -805,6 +900,64 @@ function DashboardPage() {
                 <XIcon className="size-3.5" />
               </button>
             </>
+          ) : earlySalaryWindow ? (
+            <>
+              <p className="flex-1 text-sm text-muted-foreground">
+                {nextCycleManualStart ? (
+                  <>
+                    Next cycle starts{" "}
+                    <span className="font-medium text-foreground">
+                      {format(
+                        new Date(nextCycleManualStart + "T00:00:00"),
+                        "d MMM yyyy",
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  "Salary arrived early?"
+                )}
+              </p>
+              {!nextCycleManualStart && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestStartChange(
+                      autoNextStartKey,
+                      format(new Date(), "yyyy-MM-dd"),
+                    )
+                  }
+                  disabled={markingReceived}
+                  className="text-xs font-medium text-primary shrink-0 disabled:opacity-40"
+                  title="Start the new cycle from today"
+                >
+                  Start today
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setEditKey(autoNextStartKey);
+                  setEditDate(nextCycleManualStart ?? autoNextStartKey);
+                  setEditingStart(true);
+                }}
+                className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Pick the next cycle's start date"
+                title="Pick the next cycle's start date"
+              >
+                <PencilIcon className="size-3.5" />
+              </button>
+              {nextCycleManualStart && (
+                <button
+                  type="button"
+                  onClick={() => requestStartChange(autoNextStartKey, null)}
+                  className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Back to the usual start date"
+                  title="Back to the usual start date"
+                >
+                  <XIcon className="size-3.5" />
+                </button>
+              )}
+            </>
           ) : currentCycleManualStart ? (
             <>
               <p className="flex-1 text-sm text-muted-foreground">
@@ -819,22 +972,29 @@ function DashboardPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setEditKey(autoCycleStartKey);
                   setEditDate(currentCycleManualStart);
                   setEditingStart(true);
                 }}
                 className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Edit cycle start"
+                title="Edit cycle start"
               >
                 <PencilIcon className="size-3.5" />
               </button>
-              <button
-                type="button"
-                onClick={handleClearManualStart}
-                className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Reset cycle start"
-              >
-                <XIcon className="size-3.5" />
-              </button>
+              {/* Nothing to reset when the recorded start is the usual one:
+                  the button would write to Firestore and change no date. */}
+              {currentCycleManualStart !== autoCycleStartKey && (
+                <button
+                  type="button"
+                  onClick={() => requestStartChange(autoCycleStartKey, null)}
+                  className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Back to the usual start date"
+                  title="Back to the usual start date"
+                >
+                  <XIcon className="size-3.5" />
+                </button>
+              )}
             </>
           ) : nearSalaryDay ? (
             <>
@@ -843,20 +1003,28 @@ function DashboardPage() {
               </p>
               <button
                 type="button"
-                onClick={handleMarkReceived}
+                onClick={() =>
+                  requestStartChange(
+                    autoCycleStartKey,
+                    format(new Date(), "yyyy-MM-dd"),
+                  )
+                }
                 disabled={markingReceived}
                 className="text-xs font-medium text-primary shrink-0 disabled:opacity-40"
+                title="Record today as this cycle's start"
               >
                 {markingReceived ? "Saving…" : "Mark today"}
               </button>
               <button
                 type="button"
                 onClick={() => {
+                  setEditKey(autoCycleStartKey);
                   setEditDate(autoCycleStartKey);
                   setEditingStart(true);
                 }}
                 className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Pick a date"
+                title="Pick a date"
               >
                 <PencilIcon className="size-3.5" />
               </button>
@@ -869,6 +1037,7 @@ function DashboardPage() {
               <button
                 type="button"
                 onClick={() => {
+                  setEditKey(autoCycleStartKey);
                   setEditDate(autoCycleStartKey);
                   setEditingStart(true);
                 }}
@@ -925,56 +1094,99 @@ function DashboardPage() {
             </CardAction>
           </CardHeader>
           <CardContent className="space-y-3">
-            {dueBills.map((b) => (
-              <Link
-                key={b.key}
-                href={b.href}
-                className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
-              >
-                <div className="min-w-0">
-                  <p className="truncate text-sm">{b.name}</p>
-                  <p
-                    className={cn(
-                      "text-xs",
-                      b.overdue
-                        ? "font-medium text-danger"
-                        : "text-muted-foreground",
-                    )}
-                  >
-                    {b.prefix ? `${b.prefix} \u00b7 ` : ""}
-                    {b.overdue
-                      ? `${Math.abs(b.daysAway)} day${Math.abs(b.daysAway) === 1 ? "" : "s"} overdue`
-                      : b.daysAway === 0
-                        ? "Due today"
-                        : b.daysAway === 1
-                          ? "Due tomorrow"
-                          : `Due in ${b.daysAway} days`}
-                    {b.progress ? ` \u00b7 ${b.progress}` : ""}
-                  </p>
-                </div>
-                {/* No budget means no expected amount, so there is nothing
+            {(showAllDue ? dueBills : dueBills.slice(0, DUE_COLLAPSE)).map(
+              (b) => (
+                <Link
+                  key={b.key}
+                  href={b.href}
+                  className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm">{b.name}</p>
+                    <p
+                      className={cn(
+                        "text-xs",
+                        b.overdue
+                          ? "font-medium text-danger"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {b.prefix ? `${b.prefix} \u00b7 ` : ""}
+                      {b.overdue
+                        ? `${Math.abs(b.daysAway)} day${Math.abs(b.daysAway) === 1 ? "" : "s"} overdue`
+                        : b.daysAway === 0
+                          ? "Due today"
+                          : b.daysAway === 1
+                            ? "Due tomorrow"
+                            : `Due in ${b.daysAway} days`}
+                      {b.progress ? ` \u00b7 ${b.progress}` : ""}
+                    </p>
+                  </div>
+                  {/* No budget means no expected amount, so there is nothing
                     honest to show. Say what would fix it instead of a dash. */}
-                {b.amount !== undefined ? (
-                  <p
-                    className={cn(
-                      "shrink-0 text-sm font-semibold tabular-nums",
-                      b.overdue ? "text-danger" : "",
-                    )}
-                  >
-                    {formatMoney(b.amount)}
-                  </p>
-                ) : (
-                  <p className="shrink-0 text-xs text-muted-foreground">
-                    Set a budget
-                  </p>
+                  {b.amount !== undefined ? (
+                    <p
+                      className={cn(
+                        "shrink-0 text-sm font-semibold tabular-nums",
+                        b.overdue ? "text-danger" : "",
+                      )}
+                    >
+                      {formatMoney(b.amount)}
+                    </p>
+                  ) : (
+                    <p className="shrink-0 text-xs text-muted-foreground">
+                      Set a budget
+                    </p>
+                  )}
+                </Link>
+              ),
+            )}
+            {dueBills.length > DUE_COLLAPSE && (
+              <button
+                type="button"
+                onClick={() => setShowAllDue((v) => !v)}
+                className="tap-target -mx-2 flex w-full items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
+              >
+                <ChevronDownIcon
+                  className={cn(
+                    "size-3.5 transition-transform",
+                    showAllDue && "rotate-180",
+                  )}
+                />
+                {showAllDue
+                  ? "Show less"
+                  : `${dueBills.length - DUE_COLLAPSE} more`}
+              </button>
+            )}
+            {/* The figure the card exists to give. Collapsed or not, what is
+                owed before payday is one number, and reading it off sixteen
+                rows is not something to ask of anyone. */}
+            <div className="flex items-center justify-between border-t pt-2">
+              <div>
+                <span className="text-sm font-medium">Total</span>
+                {/* A row with no budget contributes nothing to the sum, so
+                    the sum is short by an unknown amount. Say so rather than
+                    present it as the whole bill. */}
+                {dueNoAmountCount > 0 && (
+                  <span className="block text-xs text-muted-foreground">
+                    {dueNoAmountCount} without a budget, not counted
+                  </span>
                 )}
-              </Link>
-            ))}
+              </div>
+              <span className="text-sm font-semibold tabular-nums">
+                {formatMoney(dueTotal)}
+              </span>
+            </div>
           </CardContent>
         </Card>
       )}
 
-      {!isReadOnly && <FeedbackPulse />}
+      {/* One prompt card at a time. Two asks stacked on the dashboard is a
+          survey, and the second one gets dismissed unread. The referral
+          question goes first: it is asked once and never returns, while the
+          feedback pulse comes back on its own schedule anyway. */}
+      {!isReadOnly &&
+        (userProfile?.referralAsked ? <FeedbackPulse /> : <ReferralPulse />)}
 
       {/* Account Balances, only shown for current cycle; balance is live and misleading for past cycles */}
       {cycleOffset < 0 ? null : loadingAccounts ? (
@@ -1030,7 +1242,7 @@ function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setShowAllAccounts((v) => !v)}
-                    className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                    className="tap-target -mx-2 flex w-full items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
                   >
                     <ChevronDownIcon
                       className={cn(
@@ -1427,6 +1639,68 @@ function DashboardPage() {
               Let&apos;s go!
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cycle boundary confirm */}
+      <Dialog
+        open={!!pendingStart}
+        onOpenChange={(open) => !open && setPendingStart(null)}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {pendingStart?.date === null
+                ? "Back to the usual start date?"
+                : "Move the cycle start?"}
+            </DialogTitle>
+          </DialogHeader>
+          {pendingStart && (
+            <div className="space-y-2 text-sm text-muted-foreground">
+              <p>
+                The cycle would start on{" "}
+                <strong className="text-foreground">
+                  {format(
+                    new Date(
+                      (pendingStart.date ?? pendingStart.key) + "T00:00:00",
+                    ),
+                    "d MMM yyyy",
+                  )}
+                </strong>{" "}
+                instead of{" "}
+                <strong className="text-foreground">
+                  {format(
+                    new Date(
+                      (cycleStarts?.[pendingStart.key] ?? pendingStart.key) +
+                        "T00:00:00",
+                    ),
+                    "d MMM yyyy",
+                  )}
+                </strong>
+                .
+              </p>
+              <p>
+                {movingCount === 0
+                  ? "No transactions change cycle."
+                  : `${movingCount} ${movingCount === 1 ? "transaction moves" : "transactions move"} into the other cycle.`}
+              </p>
+              <p className="text-xs">
+                Nothing is deleted, and you can change it back.
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setPendingStart(null)}
+              disabled={markingReceived}
+            >
+              Cancel
+            </Button>
+            <Button onClick={applyStartChange} disabled={markingReceived}>
+              {markingReceived ? "Saving…" : "Confirm"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

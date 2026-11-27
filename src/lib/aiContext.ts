@@ -266,6 +266,17 @@ export function buildAssistantContext({
           ? `- SPENDING VERDICT: money already due takes up more than half of what is free, leaving ${rm(free - committed)}, so this is not a good time for extra spending.`
           : `- SPENDING VERDICT: nothing already due stands in the way of extra spending. ${rm(free - committed)} is free even after everything that is owed.`,
     );
+    // The verdict is about what FREE TO SPEND has to cover, and an envelope is
+    // already outside that figure. Without this, "not a good time for extra
+    // spending" got read as covering everything: asked about KFC and a grocery
+    // run in one breath, the assistant said hold off on both, while a funded
+    // Groceries envelope sat in the same context. Taken literally that meant no
+    // groceries until payday, which is not advice anyone can follow.
+    if (earmarkedTotal > 0) {
+      lines.push(
+        "- WHAT THIS VERDICT DOES NOT COVER: money sitting in an earmarked envelope. Spending it on the thing it was set aside for was paid for on payday and is not extra spending, whatever the verdict says. Groceries from a groceries envelope, fuel from a fuel envelope: those go ahead, and saying otherwise tells the user to go without something they have already funded. The verdict governs what comes out of FREE TO SPEND.",
+      );
+    }
   } else {
     lines.push("- Nothing with a due date before payday.");
     lines.push(

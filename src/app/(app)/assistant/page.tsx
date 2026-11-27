@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { useRouter } from "next/navigation";
 import { useApp, ADMIN_UID } from "@/contexts/AppContext";
+import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
 import { buildAssistantContext } from "@/lib/aiContext";
 import { ChatMarkdown } from "@/components/common/ChatMarkdown";
@@ -80,14 +81,23 @@ export default function AssistantPage() {
   // seeing the coming-soon page.
   const { user } = useAuth();
   const { ownProfile } = useApp();
-  if (user?.uid !== ADMIN_UID && !ownProfile?.assistantAccess)
-    return <ComingSoon />;
+  const hadAccess =
+    user?.uid === ADMIN_UID || Boolean(ownProfile?.assistantAccess);
+  // The global switch comes first, and admin is not exempt. The page is still
+  // reachable by typing the URL, so it has to turn itself away rather than
+  // rely on the nav link being hidden.
+  //
+  // Someone who was using this yesterday is told it is paused, not that it is
+  // coming soon. "Coming soon" to a person who has already had it reads as
+  // the app forgetting them, or as their account having lost something.
+  if (!ASSISTANT_ENABLED) return <ComingSoon paused={hadAccess} />;
+  if (!hadAccess) return <ComingSoon />;
   return <AssistantChat />;
 }
 
 // Centred rather than top-aligned: a short standalone message pinned to the
 // top of a tall viewport leaves a large void beneath it.
-function ComingSoon() {
+function ComingSoon({ paused = false }: { paused?: boolean }) {
   return (
     <div className="max-w-content mx-auto flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
       <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
@@ -95,12 +105,24 @@ function ComingSoon() {
       </div>
       <h1 className="text-2xl font-semibold">AI Assistant</h1>
       <span className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-        Coming soon
+        {paused ? "Paused" : "Coming soon"}
       </span>
       <p className="mt-4 max-w-sm text-sm text-muted-foreground leading-relaxed">
-        Chat with an AI that knows your accounts and spending, ask things like
-        &ldquo;where am I overspending?&rdquo; or &ldquo;how much can I still
-        spend this cycle?&rdquo; We&apos;re putting the finishing touches on it.
+        {paused ? (
+          <>
+            The assistant is switched off for a short while so it can be worked
+            on. Nothing on your side has changed, and your saved conversations
+            are still here. It will come back on without you having to do
+            anything.
+          </>
+        ) : (
+          <>
+            Chat with an AI that knows your accounts and spending, ask things
+            like &ldquo;where am I overspending?&rdquo; or &ldquo;how much can I
+            still spend this cycle?&rdquo; We&apos;re putting the finishing
+            touches on it.
+          </>
+        )}
       </p>
     </div>
   );
@@ -819,7 +841,9 @@ function AssistantChat() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setConfirmDelete({ id: c.id, title: c.title })}
+                    onClick={() =>
+                      setConfirmDelete({ id: c.id, title: c.title })
+                    }
                     aria-label={`Delete ${c.title}`}
                     className="mt-1 size-8 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                   >

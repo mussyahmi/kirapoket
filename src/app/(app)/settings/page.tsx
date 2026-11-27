@@ -321,7 +321,7 @@ function SettingsPage() {
                   <button
                     type="button"
                     onClick={openEditProfile}
-                    className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:link-underline"
+                    className="tap-target mt-1 inline-flex items-center gap-1 text-xs font-medium text-primary hover:link-underline"
                   >
                     <PencilIcon className="size-3" /> Edit profile
                   </button>
@@ -836,7 +836,7 @@ function SettingsPage() {
                     type="button"
                     onClick={handleRemoveAvatar}
                     disabled={uploadingAvatar}
-                    className="text-xs text-muted-foreground/70 hover:text-destructive transition-colors disabled:opacity-60"
+                    className="tap-target inline-flex items-center text-xs text-muted-foreground/70 hover:text-destructive transition-colors disabled:opacity-60"
                   >
                     {user?.photoURL ? "Use Google photo" : "Remove photo"}
                   </button>

@@ -10,13 +10,14 @@ interface Release {
 }
 
 // Bump this whenever the changelog is updated for a release.
-const LAST_UPDATED = "31 October 2026";
+const LAST_UPDATED = "27 November 2026";
 
 // Each entry covers a minor version line (0.1.x / 0.2.x / 0.3.x).
 // Patch is bumped on every commit — individual patches are not listed.
 //
 // ORDERING RULES (follow these when adding entries):
-// • Array order: OLDEST version at index 0, NEWEST at the end — the page renders top→bottom.
+// • Array order: NEWEST version at index 0, OLDEST at the end — the page renders in array
+//   order, so the newest entry has to come first to appear at the top.
 // • Within each version's `changes` array: list all `feat` entries first, then all `fix` entries.
 //   (The render already sorts by type, but keep the source consistent too.)
 // • Always set `latest: true` only on the most recent release entry.
@@ -24,9 +25,39 @@ const LAST_UPDATED = "31 October 2026";
 // • NEVER include admin panel features — the changelog is public.
 const releases: Release[] = [
   {
-    version: "0.19.x",
-    dateRange: "2026-10-28 – present",
+    version: "0.20.x",
+    dateRange: "2026-11-27 – present",
     latest: true,
+    changes: [
+      {
+        type: "feat",
+        text: "Paid early? Your home screen now offers to start the new cycle from the day the money actually landed, so a salary that arrives on the 27th belongs to the cycle it pays for rather than the one that is closing. You can pick any date within a week of your usual payday, and KiraPoket tells you how many transactions would move between cycles before it changes anything",
+      },
+      {
+        type: "feat",
+        text: "Paying off several debts to one person at once now keeps a record of what it cleared. Open that payment weeks later and you see every item it settled, instead of a line saying you paid for four things with no way to tell which four",
+      },
+      {
+        type: "feat",
+        text: "Logging money you have to pay back now suggests the people you already owe, so it is a tap rather than a name typed slightly differently each time and split into two people on your Debts page",
+      },
+      {
+        type: "feat",
+        text: "Due before payday now adds up to a total, puts the biggest bills first and keeps the list to five with the rest a tap away, so payday morning starts with one figure instead of sixteen rows",
+      },
+      {
+        type: "fix",
+        text: "The small text buttons scattered through the app, the ones that say N more, Load more, or Save and Cancel on a budget row, are now a proper size to hit with a thumb. They were about a third of the size a phone needs",
+      },
+      {
+        type: "fix",
+        text: "The AI assistant is switched off for a short while so it can be worked on. Nothing on your side has changed, your saved conversations are still there, and it will come back on without you having to do anything",
+      },
+    ],
+  },
+  {
+    version: "0.19.x",
+    dateRange: "2026-10-28 – 2026-11-26",
     changes: [
       {
         type: "feat",

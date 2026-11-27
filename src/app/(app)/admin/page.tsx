@@ -4,9 +4,11 @@ import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApp, ADMIN_UID } from "@/contexts/AppContext";
+import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { GUEST_DAILY_LIMIT } from "@/lib/admin";
 import {
   getAllUsers,
+  getEngagementStats,
   getUserActivities,
   getUserStats,
   clearAndSeedDemoData,
@@ -99,6 +101,15 @@ export default function AdminPage() {
   // Assistant usage, counters only. Shows who is actually using it without
   // opening anyone's conversations.
   const [aiUsage, setAiUsage] = useState<Record<string, AiUsageDoc>>({});
+  // Activity-derived engagement. Null until the log has been read, so the
+  // funnel can say "loading" rather than render a row of zeroes that look
+  // like a finding.
+  const [engagement, setEngagement] = useState<{
+    everLogged: Set<string>;
+    active: Set<string>;
+    scanned: number;
+    capped: boolean;
+  } | null>(null);
 
   const isAdmin = user?.uid === ADMIN_UID;
 
@@ -113,12 +124,47 @@ export default function AdminPage() {
     getAllAiUsage()
       .then(setAiUsage)
       .catch(() => setAiUsage({}));
+    getEngagementStats(new Date(Date.now() - MAU_MS))
+      .then(setEngagement)
+      .catch(() => setEngagement(null));
   }, [isAdmin]);
 
-  const mau = useMemo(
+  const loginMau = useMemo(
     () => users.filter((u) => isActive(u.lastLogin)).length,
     [users],
   );
+
+  /**
+   * The headline MAU is activity-based once the log has loaded, and falls
+   * back to login-based only while it is in flight. Login-based counts a
+   * browser that still had a session, which is the app being opened rather
+   * than used; every rung on the growth ladder is denominated in real users,
+   * so this is the number that belongs at the top.
+   */
+  const mau = engagement ? engagement.active.size : loginMau;
+
+  /**
+   * signup to first transaction to active. The fourth stage, Pro, is left in
+   * deliberately: there is no paying tier yet, and a funnel that stops at
+   * "active" hides the fact that nothing has been built to convert them.
+   */
+  const funnel = useMemo(() => {
+    const total = users.length;
+    const activated = engagement ? engagement.everLogged.size : null;
+    const active = engagement ? engagement.active.size : null;
+    const pct = (n: number | null) =>
+      n === null || total === 0 ? null : Math.round((n / total) * 100);
+    return [
+      { label: "Signed up", value: total, pct: total ? 100 : 0 },
+      {
+        label: "Logged a transaction",
+        value: activated,
+        pct: pct(activated),
+      },
+      { label: "Active in 30 days", value: active, pct: pct(active) },
+      { label: "Paying", value: 0, pct: 0, note: "no paid tier yet" },
+    ];
+  }, [users.length, engagement]);
 
   // Most recent signup, for spotting a stalled acquisition funnel. Only users
   // created after signup-time tracking landed carry a createdAt.
@@ -159,6 +205,29 @@ export default function AdminPage() {
       }
       return 0;
     });
+  }, [users]);
+
+  /**
+   * Where users say they came from, and how many of each are still here.
+   *
+   * Signups per channel is the figure that misleads: a channel can deliver
+   * fifty people who all leave inside a fortnight and still look like the
+   * best one on the board. Kept next to the retained count so a channel is
+   * judged on who stayed, which is the only thing worth buying more of.
+   * Sorted by retained, then by total.
+   */
+  const sourceDist = useMemo(() => {
+    const counts: Record<string, { total: number; active: number }> = {};
+    users.forEach((u) => {
+      const src =
+        u.referralSource ?? (u.referralAsked ? "Skipped" : "Not asked");
+      counts[src] ??= { total: 0, active: 0 };
+      counts[src].total += 1;
+      if (isActive(u.lastLogin)) counts[src].active += 1;
+    });
+    return Object.entries(counts).sort(
+      ([, a], [, b]) => b.active - a.active || b.total - a.total,
+    );
   }, [users]);
 
   const mauPct = users.length ? Math.round((mau / users.length) * 100) : 0;
@@ -353,12 +422,60 @@ export default function AdminPage() {
               </div>
             </div>
 
-            {/* MAU calculation note */}
-            <p className="text-xs text-warning-strong bg-warning-soft border border-warning/25 rounded-lg px-3 py-2 leading-relaxed">
-              MAU = <span className="font-semibold">login-based</span>. Switch
-              to activity-based at ~50 MAU before the 100 MAU milestone locks in
-              early adopter pricing.
+            {/* MAU definition */}
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              MAU ={" "}
+              <span className="font-semibold text-foreground">
+                activity-based
+              </span>
+              : users who changed something in the last 30 days, not users whose
+              browser still had a session. Login-based would read {loginMau}.
+              {engagement?.capped &&
+                " Activity log hit the scan cap, so the funnel undercounts."}
             </p>
+
+            {/* Conversion funnel */}
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                Funnel
+              </p>
+              <div className="space-y-2">
+                {funnel.map((f) => (
+                  <div key={f.label} className="space-y-1">
+                    <div className="flex items-baseline justify-between gap-3 text-xs">
+                      <span className="min-w-0 truncate">
+                        {f.label}
+                        {f.note && (
+                          <span className="ml-1.5 text-muted-foreground">
+                            ({f.note})
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        <span className="font-semibold">
+                          {f.value === null ? "…" : f.value}
+                        </span>
+                        {f.pct !== null && (
+                          <span className="ml-1.5 text-muted-foreground">
+                            {f.pct}%
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-primary/60"
+                        style={{ width: `${f.pct ?? 0}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+                The biggest drop between two rows is the only thing on this card
+                worth acting on.
+              </p>
+            </div>
 
             {/* Progress to 500 MAU */}
             <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-2">
@@ -384,6 +501,33 @@ export default function AdminPage() {
                 {currentTarget - mau > 0
                   ? `${currentTarget - mau} more to unlock ${currentLabel}`
                   : "Ready to monetize 🎉"}
+              </p>
+            </div>
+
+            {/* Where users came from */}
+            <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                How they found us
+              </p>
+              <div className="space-y-1.5">
+                {sourceDist.map(([src, { total, active }]) => (
+                  <div
+                    key={src}
+                    className="flex items-center justify-between gap-3 text-xs"
+                  >
+                    <span className="min-w-0 truncate">{src}</span>
+                    <span className="shrink-0 tabular-nums text-muted-foreground">
+                      <span className="font-semibold text-foreground">
+                        {active}
+                      </span>{" "}
+                      still here / {total}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground leading-relaxed">
+                Signups alone flatter a channel that churns. Buy more of the one
+                whose people are still here.
               </p>
             </div>
 
@@ -714,14 +858,18 @@ export default function AdminPage() {
                                 AI assistant
                               </p>
                               <p className="text-xs text-muted-foreground">
-                                {u.assistantAccess
-                                  ? `On. ${GUEST_DAILY_LIMIT} messages a day.`
-                                  : "Off. This account sees the coming-soon page."}
+                                {!ASSISTANT_ENABLED
+                                  ? "Off for everyone. The assistant is switched off app-wide; this grant resumes when it is back."
+                                  : u.assistantAccess
+                                    ? `On. ${GUEST_DAILY_LIMIT} messages a day.`
+                                    : "Off. This account sees the coming-soon page."}
                               </p>
                             </div>
                             <Button
                               size="sm"
-                              variant={u.assistantAccess ? "outline" : "default"}
+                              variant={
+                                u.assistantAccess ? "outline" : "default"
+                              }
                               className="h-7 shrink-0 px-3 text-xs pointer-coarse:h-10"
                               disabled={togglingAccess === u.uid}
                               onClick={() => toggleAssistantAccess(u)}

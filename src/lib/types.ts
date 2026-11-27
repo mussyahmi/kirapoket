@@ -77,6 +77,23 @@ export interface UserProfile {
    * user document, so no rule change is needed.
    */
   assistantAccess?: boolean;
+  /**
+   * Where this user first heard about KiraPoket, in their own words from a
+   * fixed list. One question, asked once, skippable.
+   *
+   * Without it the only way to learn how anyone arrived is to message them
+   * individually, which does not scale past a handful of users and produces
+   * nothing historical: by the time the question matters, the users who could
+   * have answered it signed up months ago. Stored as the raw label so the
+   * list can grow without migrating old rows.
+   */
+  referralSource?: string;
+  /**
+   * Set when the user answers or skips, so the card is asked once and then
+   * never again. Separate from `referralSource` because a skip is an answer
+   * to "should I ask again", and an empty source is not.
+   */
+  referralAsked?: boolean;
 }
 
 export interface FeedbackPromptState {
@@ -240,6 +257,14 @@ export interface Transaction {
   // Expense only. Paid with someone else's money: moves the balance but stays
   // out of spending totals and budgets.
   forOthers?: boolean;
+  /**
+   * Expense only. The debts a "Pay all" settled in one payment, so the detail
+   * view can list what was actually cleared. The note alone said "Paid Wife
+   * for 4 items", which is a count and not a record: a month later nobody can
+   * say which four. Ids rather than a copied list, so a debt renamed after
+   * the fact still reads correctly here.
+   */
+  settledDebtIds?: string[];
   note?: string;
   createdAt: Timestamp | string;
 }

@@ -742,6 +742,7 @@ function DebtsPage() {
         accountId: payAccountId,
         categoryId,
         note: `Paid ${personName} for ${payAllTarget.length} items`,
+        settledDebtIds: payAllTarget.map((d) => d.id),
       });
 
       const settledDate = format(new Date(), "yyyy-MM-dd");
@@ -1065,7 +1066,7 @@ function DebtsPage() {
               setShowSettled((v) => !v);
               setSettledVisible(SETTLED_PAGE);
             }}
-            className="text-xs text-muted-foreground link-underline"
+            className="tap-target inline-flex items-center text-xs text-muted-foreground link-underline"
           >
             {showSettled ? "Hide" : "Show"} settled ({settled.length})
           </button>
@@ -1098,7 +1099,7 @@ function DebtsPage() {
                 <button
                   type="button"
                   onClick={() => setSettledVisible((v) => v + SETTLED_PAGE)}
-                  className="text-xs text-muted-foreground link-underline"
+                  className="tap-target inline-flex items-center text-xs text-muted-foreground link-underline"
                 >
                   Load more ({settledGroups.length - settledVisible}{" "}
                   {settledGroups.length - settledVisible === 1
@@ -1262,8 +1263,7 @@ function DebtsPage() {
                 />
                 <p className="text-xs text-muted-foreground">
                   For a debt repaid in fixed monthly amounts. KiraPoket counts
-                  the payments left and moves the due date on each time you
-                  pay.
+                  the payments left and moves the due date on each time you pay.
                 </p>
               </div>
             )}

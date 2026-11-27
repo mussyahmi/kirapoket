@@ -18,6 +18,7 @@ import {
   TagIcon,
   UsersIcon,
   StickyNoteIcon,
+  CheckCheckIcon,
   ReceiptTextIcon,
   SearchXIcon,
 } from "lucide-react";
@@ -50,7 +51,7 @@ import { cn } from "@/lib/utils";
 import { incomeSourceOf, incomeSourceMeta } from "@/lib/income";
 import type { IncomeSource } from "@/lib/types";
 import { l1Color } from "@/lib/palette";
-import type { Transaction } from "@/lib/types";
+import type { Transaction, Debt } from "@/lib/types";
 
 type FilterType = "all" | "expense" | "income" | "transfer";
 
@@ -59,6 +60,7 @@ function TransactionsPage() {
     transactions,
     accounts,
     categories,
+    debts,
     userProfile,
     loadingProfile,
     loadingTransactions,
@@ -911,7 +913,7 @@ function TransactionsPage() {
             <button
               type="button"
               onClick={() => setVisibleGroups((v) => v + GROUPS_PAGE)}
-              className="w-full text-sm text-muted-foreground py-2 link-underline"
+              className="tap-target w-full text-sm text-muted-foreground py-2 link-underline active:bg-muted rounded-lg"
             >
               Load more ({grouped.length - visibleGroups} more days)
             </button>
@@ -931,6 +933,15 @@ function TransactionsPage() {
         const subcategory = category?.parentId
           ? categoryMap[category.parentId]
           : null;
+        // A "Pay all" clears several debts at once and records one expense for
+        // the lot. Resolved live rather than copied into the transaction, so a
+        // debt renamed afterwards reads correctly. Ids that no longer resolve
+        // are dropped: a deleted debt leaves a shorter list, never a blank row.
+        // Settling zeroes `amount`, so the figure comes from `originalAmount`,
+        // the same fallback the debts page uses for a settled row.
+        const settledDebts = (tx.settledDebtIds ?? [])
+          .map((id) => debts.find((d) => d.id === id))
+          .filter((d): d is Debt => !!d);
         const TypeIcon =
           tx.type === "income"
             ? ArrowDownRightIcon
@@ -1041,6 +1052,33 @@ function TransactionsPage() {
                         {tx.note}
                       </span>
                     </p>
+                  )}
+                  {settledDebts.length > 0 && (
+                    <div className="rounded-lg border">
+                      <p className="flex items-center gap-2 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
+                        <CheckCheckIcon className="size-4 shrink-0" />
+                        Settled {settledDebts.length}{" "}
+                        {settledDebts.length === 1 ? "item" : "items"}
+                      </p>
+                      <ul className="divide-y">
+                        {settledDebts.map((d) => (
+                          <li
+                            key={d.id}
+                            className="flex items-start justify-between gap-3 px-3 py-2"
+                          >
+                            <span className="min-w-0 break-words">
+                              {d.note || d.personName}
+                            </span>
+                            <span className="shrink-0 tabular-nums text-muted-foreground">
+                              {formatMoney(
+                                d.originalAmount ?? d.amount,
+                                "neutral",
+                              )}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                 </div>
                 {!isReadOnly && (

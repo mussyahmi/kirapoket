@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useApp, ADMIN_UID } from "@/contexts/AppContext";
+import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
 import { toast } from "sonner";
@@ -68,8 +69,14 @@ const assistantItem = {
 };
 
 // Desktop sidebar — all pages, with the assistant up with the main nav rather
-// than buried among the settings-ish links.
-const allNavItems = [...bottomNavItems, assistantItem, ...menuItems];
+// than buried among the settings-ish links. While the assistant is switched
+// off it drops out of the sidebar entirely: a link whose only destination is
+// a coming-soon page is a link to nowhere.
+const allNavItems = [
+  ...bottomNavItems,
+  ...(ASSISTANT_ENABLED ? [assistantItem] : []),
+  ...menuItems,
+];
 
 // Light haptic tap on supported devices (Android/Chrome; a no-op on iOS Safari)
 function haptic(ms = 8) {
@@ -448,18 +455,20 @@ export function AppShell({
           </Link>
           <div className="flex items-center gap-1">
             {/* Asking about your money shouldn't cost two taps and a menu. */}
-            <Link
-              href="/assistant"
-              aria-label="AI Assistant"
-              className={cn(
-                "size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg transition-colors",
-                isActive("/assistant")
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted",
-              )}
-            >
-              <SparklesIcon className="size-4" />
-            </Link>
+            {ASSISTANT_ENABLED && (
+              <Link
+                href="/assistant"
+                aria-label="AI Assistant"
+                className={cn(
+                  "size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg transition-colors",
+                  isActive("/assistant")
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted",
+                )}
+              >
+                <SparklesIcon className="size-4" />
+              </Link>
+            )}
             <ThemeToggle />
             {/* Header menu button */}
             <div ref={menuRef} className="relative">
