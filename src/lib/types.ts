@@ -94,6 +94,16 @@ export interface UserProfile {
    * to "should I ask again", and an empty source is not.
    */
   referralAsked?: boolean;
+  /**
+   * The privacy policy effective date this user has been shown, as
+   * `yyyy-MM-dd`. Absent means they have not acknowledged the current one.
+   *
+   * Agreeing at sign-in covers the policy as it stood that day and nothing
+   * after it, so a policy that changes later needs to reach the people who
+   * already agreed to the old one. Storing the date rather than a boolean
+   * means the next change reopens the notice on its own.
+   */
+  privacySeenAt?: string;
 }
 
 export interface FeedbackPromptState {

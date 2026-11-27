@@ -1,4 +1,6 @@
 import { Metadata } from "next";
+import { format, parseISO } from "date-fns";
+import { PRIVACY_EFFECTIVE } from "@/lib/policy";
 
 export const metadata: Metadata = {
   title: "Privacy Policy · KiraPoket",
@@ -27,11 +29,12 @@ The AI assistant sends a summary of your finances to Gemini, Google's AI service
 
 • Partner view, if you invite a partner, they gain read-only access to your financial data for as long as the partnership is active. You can revoke this at any time in Settings.
 • Developer access, as the developer, we have administrative access to the Firebase database for the purposes of maintenance, debugging, and support. We access individual user data only when necessary and do not browse it casually.
+• Your assistant conversations are the one exception to developer access. The security rules make them readable only by the account that owns them, with no administrator override, so what you asked your money assistant cannot be read by us at all. This is enforced by the database itself, not by a promise.
 • Infrastructure, your data is stored on Google Firebase (Firestore), hosted on Google Cloud infrastructure in the asia-southeast1 region. Google processes your data as a subprocessor under their standard terms.`,
   },
   {
     title: "5. Data Security",
-    body: `All data is transmitted over HTTPS (TLS). Data at rest is encrypted by Google Cloud. Firestore Security Rules are in place to ensure users can only read and write their own data through the app, administrative access is restricted to service account credentials that are never exposed client-side.`,
+    body: `All data is transmitted over HTTPS (TLS). Data at rest is encrypted by Google Cloud. Firestore Security Rules ensure users can only read and write their own data through the app. Administrative access is limited to the developer's own signed-in account and is enforced by those same rules, not by any credential embedded in the app. Saved assistant conversations are excluded from it entirely.`,
   },
   {
     title: "6. Data Retention",
@@ -66,6 +69,10 @@ To exercise any of these rights, email us at mussyahmi31@gmail.com.`,
   },
 ];
 
+// Printed from the shared constant, so the date on the page and the date the
+// in-app notice compares against can never disagree.
+const effectiveLabel = format(parseISO(PRIVACY_EFFECTIVE), "d MMMM yyyy");
+
 export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-[34em] px-6 py-12 space-y-12">
@@ -74,7 +81,7 @@ export default function PrivacyPage() {
           Privacy Policy
         </h1>
         <p className="text-sm text-muted-foreground">
-          Effective date: 29 October 2026 &nbsp;·&nbsp; KiraPoket
+          Effective date: {effectiveLabel} &nbsp;·&nbsp; KiraPoket
         </p>
       </div>
 

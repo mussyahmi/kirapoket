@@ -53,6 +53,10 @@ const releases: Release[] = [
         type: "fix",
         text: "The AI assistant is switched off for a short while so it can be worked on. Nothing on your side has changed, your saved conversations are still there, and it will come back on without you having to do anything",
       },
+      {
+        type: "fix",
+        text: "The privacy policy now spells out exactly who can see your data, including us, and says plainly that your saved assistant conversations are readable only by you. That one is enforced by the database itself rather than promised: the rules give the developer no way to read them. If the policy changes again, a note on your home screen will tell you instead of leaving you to find out",
+      },
     ],
   },
   {

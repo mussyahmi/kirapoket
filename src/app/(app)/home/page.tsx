@@ -65,9 +65,11 @@ import {
 } from "@/components/ui/dialog";
 import FeedbackPulse from "@/components/common/FeedbackPulse";
 import ReferralPulse from "@/components/common/ReferralPulse";
+import PolicyNotice from "@/components/common/PolicyNotice";
 import { CycleSummaryCard } from "@/components/dashboard/CycleSummaryCard";
 import { cn } from "@/lib/utils";
 import { l1Color, tint } from "@/lib/palette";
+import { PRIVACY_EFFECTIVE } from "@/lib/policy";
 
 const ACCOUNTS_COLLAPSE = 4;
 // Higher than the accounts cap: on payday every bill falls due at once, and a
@@ -1181,12 +1183,21 @@ function DashboardPage() {
         </Card>
       )}
 
-      {/* One prompt card at a time. Two asks stacked on the dashboard is a
-          survey, and the second one gets dismissed unread. The referral
-          question goes first: it is asked once and never returns, while the
-          feedback pulse comes back on its own schedule anyway. */}
+      {/* One card at a time. Two asks stacked on the dashboard is a survey,
+          and the second one gets dismissed unread. The policy notice goes
+          first and is not an ask at all: it appears only when the policy has
+          actually changed, and someone owed that news should not have it
+          queued behind a survey. Then the referral question, asked once and
+          never returning, then the feedback pulse, which comes back on its
+          own schedule anyway. */}
       {!isReadOnly &&
-        (userProfile?.referralAsked ? <FeedbackPulse /> : <ReferralPulse />)}
+        (userProfile?.privacySeenAt !== PRIVACY_EFFECTIVE ? (
+          <PolicyNotice />
+        ) : userProfile?.referralAsked ? (
+          <FeedbackPulse />
+        ) : (
+          <ReferralPulse />
+        ))}
 
       {/* Account Balances, only shown for current cycle; balance is live and misleading for past cycles */}
       {cycleOffset < 0 ? null : loadingAccounts ? (
