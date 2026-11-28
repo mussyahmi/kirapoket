@@ -132,7 +132,7 @@ function AssistantChat() {
   const {
     userProfile,
     activeAccounts,
-    categories,
+    activeCategories,
     transactions,
     debts,
     isViewingPartner,
@@ -384,7 +384,7 @@ function AssistantChat() {
       const context = buildAssistantContext({
         userProfile,
         accounts: activeAccounts,
-        categories,
+        categories: activeCategories,
         transactions,
         debts,
       });
@@ -614,7 +614,7 @@ function AssistantChat() {
               const ctx = buildAssistantContext({
                 userProfile,
                 accounts: activeAccounts,
-                categories,
+                categories: activeCategories,
                 transactions,
                 debts,
               });

@@ -178,6 +178,7 @@ export default function BudgetPage() {
   const {
     userProfile,
     categories,
+    activeCategories,
     transactions,
     loadingTransactions,
     loadingProfile,
@@ -404,17 +405,19 @@ export default function BudgetPage() {
     [categories],
   );
 
+  // Archived items stop counting toward their group's budget: a budget you
+  // have retired is not money you have set aside.
   const l2BudgetMap = useMemo(() => {
     const result: Record<string, number> = {};
-    for (const c of categories) {
+    for (const c of activeCategories) {
       if (c.level === 2) {
-        result[c.id] = categories
+        result[c.id] = activeCategories
           .filter((ch) => ch.level === 3 && ch.parentId === c.id)
           .reduce((s, ch) => s + effectiveCatBudget(ch, cycle), 0);
       }
     }
     return result;
-  }, [categories, cycle]);
+  }, [activeCategories, cycle]);
 
   const l3SpendingMap = useMemo(() => {
     const result: Record<string, number> = {};
@@ -481,7 +484,7 @@ export default function BudgetPage() {
   }, [cycleTransactions, categoryMap, l2BudgetMap, cycle]);
 
   const totalExceedAmount = useMemo(() => {
-    return categories
+    return activeCategories
       .filter((c) => c.level === 3)
       .reduce((s, c) => {
         const budget = effectiveCatBudget(c, cycle);
@@ -489,7 +492,7 @@ export default function BudgetPage() {
         const spent = l3SpendingMap[c.id] ?? 0;
         return spent > budget ? s + (spent - budget) : s;
       }, 0);
-  }, [categories, l3SpendingMap, cycle]);
+  }, [activeCategories, l3SpendingMap, cycle]);
 
   const unallocated =
     effectiveIncome - totalBudgeted - unbudgetedSpending - totalExceedAmount;
@@ -942,7 +945,7 @@ export default function BudgetPage() {
               </div>
             ) : (
               l1Categories.map((l1) => {
-                const l2s = categories
+                const l2s = activeCategories
                   .filter((c) => c.level === 2 && c.parentId === l1.id)
                   .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
@@ -1014,7 +1017,7 @@ export default function BudgetPage() {
                           const l2budget = l2BudgetMap[l2.id] ?? 0;
                           const l2spent = l2SpendingMap[l2.id] ?? 0;
 
-                          const l3s = categories
+                          const l3s = activeCategories
                             .filter(
                               (c) => c.level === 3 && c.parentId === l2.id,
                             )

@@ -96,6 +96,7 @@ function DashboardPage() {
     accounts,
     activeAccounts,
     categories,
+    activeCategories,
     transactions,
     debts,
     loadingTransactions,
@@ -359,7 +360,7 @@ function DashboardPage() {
     const endStr = format(end, "yyyy-MM-dd");
     const todayStart = startOfDay(new Date());
 
-    const bills = dueThisCycle(categories, cycleTransactions, start, end)
+    const bills = dueThisCycle(activeCategories, cycleTransactions, start, end)
       .filter((b) => b.state !== "paid")
       .map((b) => ({
         key: b.category.id,
@@ -476,7 +477,7 @@ function DashboardPage() {
       if (byDate !== 0) return byDate;
       return (b.amount ?? -1) - (a.amount ?? -1);
     });
-  }, [categories, cycleTransactions, debts, start, end, cycleOffset]);
+  }, [activeCategories, cycleTransactions, debts, start, end, cycleOffset]);
 
   const dueTotal = useMemo(
     () => dueBills.reduce((sum, b) => sum + (b.amount ?? 0), 0),

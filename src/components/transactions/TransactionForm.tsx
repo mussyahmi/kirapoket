@@ -88,6 +88,7 @@ export function TransactionForm({
     accounts,
     activeAccounts,
     categories,
+    activeCategories,
     transactions,
     debts,
     createTransaction,
@@ -249,35 +250,38 @@ export function TransactionForm({
     onConfirmOpenChange?.(confirmOpen);
   }, [confirmOpen, onConfirmOpenChange]);
 
+  // The picker offers only what is still in use. `categories` stays the
+  // source for naming, so editing a transaction already filed under an
+  // archived category still shows where it was filed.
   const l1Categories = useMemo(() => {
     const order: Record<string, number> = { needs: 0, wants: 1, savings: 2 };
-    return categories
+    return activeCategories
       .filter(
         (c) =>
           c.level === 1 &&
-          categories.some((s) => s.level === 2 && s.parentId === c.id),
+          activeCategories.some((s) => s.level === 2 && s.parentId === c.id),
       )
       .sort((a, b) => (order[a.type ?? ""] ?? 9) - (order[b.type ?? ""] ?? 9));
-  }, [categories]);
+  }, [activeCategories]);
 
   const l2Categories = useMemo(
     () =>
       l1Id
-        ? categories
+        ? activeCategories
             .filter((c) => c.level === 2 && c.parentId === l1Id)
             .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
         : [],
-    [categories, l1Id],
+    [activeCategories, l1Id],
   );
 
   const l3Categories = useMemo(
     () =>
       l2Id
-        ? categories
+        ? activeCategories
             .filter((c) => c.level === 3 && c.parentId === l2Id)
             .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
         : [],
-    [categories, l2Id],
+    [activeCategories, l2Id],
   );
 
   const setupLoading = loadingProfile || loadingAccounts;

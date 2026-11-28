@@ -8,6 +8,7 @@ export type ActivityType =
   | "account_add"
   | "account_delete"
   | "account_archive"
+  | "category_archive"
   | "debt_add"
   | "debt_settle"
   | "debt_delete"
@@ -174,6 +175,18 @@ export interface Category {
   links?: string[];
   color?: string;
   sortOrder?: number;
+  /**
+   * Archived categories stay in Firestore, because past transactions still
+   * point at them and a report that cannot name where the money went is
+   * worse than one that names a category you no longer use. They drop out of
+   * the picker, the budget list, and anything forward-looking: a budget on an
+   * archived category stops counting and a due day stops falling due.
+   *
+   * Archiving a level-2 group takes its level-3 items with it. The items keep
+   * their own flag untouched, so unarchiving the group brings back exactly
+   * what was there rather than a flattened list. Absent = active.
+   */
+  archived?: boolean;
 }
 
 export interface Debt {

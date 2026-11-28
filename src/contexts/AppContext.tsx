@@ -76,6 +76,13 @@ interface AppContextValue {
   /** Accounts minus archived ones — use for pickers, lists and balance totals. */
   activeAccounts: Account[];
   categories: Category[];
+  /**
+   * Categories minus archived ones, and minus the children of an archived
+   * group. Use for the picker, the budget list, due dates and anything else
+   * that decides what happens next. `categories` stays whole so a past
+   * transaction can still be named.
+   */
+  activeCategories: Category[];
   transactions: Transaction[];
   userProfile: UserProfile | null;
   ownProfile: UserProfile | null;
@@ -116,6 +123,7 @@ interface AppContextValue {
   ) => Promise<void>;
   removeCategory: (id: string) => Promise<void>;
   reorderCategoryItems: (ids: string[]) => Promise<void>;
+  setCategoryArchived: (id: string, archived: boolean) => Promise<void>;
 
   // Transactions
   refreshTransactions: () => Promise<void>;
@@ -784,6 +792,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Category CRUD ─────────────────────────────────────────────────────────
 
+  /**
+   * Archiving a level-2 group hides its level-3 items too. The items keep
+   * their own flag, so unarchiving the group restores exactly the mix that
+   * was there rather than waking up everything underneath it.
+   */
+  const activeCategories = useMemo(() => {
+    const archivedParents = new Set(
+      categories.filter((c) => c.archived).map((c) => c.id),
+    );
+    return categories.filter(
+      (c) => !c.archived && !(c.parentId && archivedParents.has(c.parentId)),
+    );
+  }, [categories]);
+
+  const setCategoryArchived = useCallback(
+    async (id: string, archived: boolean) => {
+      const cat = categories.find((c) => c.id === id);
+      await updateCategory(id, { archived });
+      setCategories((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, archived } : c)),
+      );
+      if (cat && uid)
+        void logActivity(
+          uid,
+          "category_archive",
+          `${archived ? "Archived" : "Unarchived"} category "${cat.name}"`,
+        );
+    },
+    [categories, uid],
+  );
+
   const createCategory = useCallback(
     async (data: Omit<Category, "id" | "userId">) => {
       if (!uid) throw new Error("Not authenticated");
@@ -1100,6 +1139,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         accounts,
         activeAccounts,
+        activeCategories,
         categories,
         transactions,
         userProfile,
@@ -1114,6 +1154,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         editAccount,
         removeAccount,
         setAccountArchived,
+        setCategoryArchived,
         reorderAccounts: reorderAccountItems,
         refreshCategories,
         createCategory,

@@ -12,6 +12,8 @@ import {
   ChevronRightIcon,
   MoreHorizontalIcon,
   GripVerticalIcon,
+  ArchiveIcon,
+  ArchiveRestoreIcon,
   ListIcon,
 } from "lucide-react";
 import {
@@ -108,6 +110,7 @@ interface L3ItemProps {
   spent?: number;
   openEdit: (cat: Category) => void;
   setDeleteTarget: (cat: Category) => void;
+  onArchive: (cat: Category) => void;
   readOnly?: boolean;
 }
 
@@ -125,6 +128,7 @@ function L3Item({
   spent,
   openEdit,
   setDeleteTarget,
+  onArchive,
   readOnly,
 }: L3ItemProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -147,7 +151,10 @@ function L3Item({
           transition,
           opacity: isDragging ? 0.4 : 1,
         }}
-        className="flex items-center gap-1 py-2 pr-2 hover:bg-muted/50 rounded-lg group"
+        className={cn(
+          "flex items-center gap-1 py-2 pr-2 hover:bg-muted/50 rounded-lg group",
+          item.archived && "opacity-60",
+        )}
       >
         {!readOnly && (
           <button
@@ -167,6 +174,11 @@ function L3Item({
           className="flex-1 text-sm text-muted-foreground truncate flex items-center gap-2 min-w-0 text-left"
         >
           <span className="truncate">{item.name}</span>
+          {item.archived && (
+            <span className="shrink-0 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+              Archived
+            </span>
+          )}
           {fmtItemBudget(item, cycle) && (
             <span className="text-xs shrink-0 text-muted-foreground">
               {fmtItemBudget(item, cycle)}
@@ -213,6 +225,19 @@ function L3Item({
                     <PencilIcon /> Edit
                   </Button>
                   <Button
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0"
+                    aria-label={item.archived ? "Unarchive" : "Archive"}
+                    title={item.archived ? "Unarchive" : "Archive"}
+                    onClick={() => {
+                      setPreviewOpen(false);
+                      onArchive(item);
+                    }}
+                  >
+                    {item.archived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
+                  </Button>
+                  <Button
                     variant="ghost"
                     size="icon"
                     className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
@@ -253,6 +278,7 @@ interface L2RowProps {
   ) => void;
   openEdit: (cat: Category) => void;
   setDeleteTarget: (cat: Category) => void;
+  onArchive: (cat: Category) => void;
   readOnly?: boolean;
 }
 
@@ -270,6 +296,7 @@ function L2Row({
   openCreate,
   openEdit,
   setDeleteTarget,
+  onArchive,
   readOnly,
 }: L2RowProps) {
   const {
@@ -300,7 +327,12 @@ function L2Row({
         opacity: isDragging ? 0.4 : 1,
       }}
     >
-      <div className="flex items-center gap-1 py-2 pl-2 pr-2 hover:bg-muted/50 rounded-lg group">
+      <div
+        className={cn(
+          "flex items-center gap-1 py-2 pl-2 pr-2 hover:bg-muted/50 rounded-lg group",
+          cat.archived && "opacity-60",
+        )}
+      >
         {!readOnly && (
           <button
             type="button"
@@ -331,6 +363,11 @@ function L2Row({
             <span className="size-3.5 shrink-0" />
           )}
           <span className="text-sm font-medium truncate">{cat.name}</span>
+          {cat.archived && (
+            <span className="shrink-0 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+              Archived
+            </span>
+          )}
           {subtotal > 0 && (
             <span className="text-xs text-muted-foreground italic shrink-0">
               {fmtBudget(subtotal)}
@@ -352,6 +389,18 @@ function L2Row({
                 <>
                   <DropdownMenuItem onClick={() => openEdit(cat)}>
                     <PencilIcon className="size-3.5 mr-2" /> Rename
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => onArchive(cat)}>
+                    {cat.archived ? (
+                      <>
+                        <ArchiveRestoreIcon className="size-3.5 mr-2" />{" "}
+                        Unarchive
+                      </>
+                    ) : (
+                      <>
+                        <ArchiveIcon className="size-3.5 mr-2" /> Archive
+                      </>
+                    )}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -389,6 +438,7 @@ function L2Row({
                   spent={spentOf(item.id)}
                   openEdit={openEdit}
                   setDeleteTarget={setDeleteTarget}
+                  onArchive={onArchive}
                   readOnly={readOnly}
                 />
               ))}
@@ -411,6 +461,7 @@ export default function CategoriesPage() {
     editCategory,
     removeCategory,
     reorderCategoryItems,
+    setCategoryArchived,
     isViewingPartner,
     isImpersonating,
     loadError,
@@ -437,6 +488,16 @@ export default function CategoriesPage() {
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [archiveTarget, setArchiveTarget] = useState<Category | null>(null);
+  const [archiving, setArchiving] = useState(false);
+  // Off by default. Archived categories are the ones you have finished with,
+  // and a list that keeps showing them defeats the point of archiving.
+  const [showArchived, setShowArchived] = useState(false);
+
+  const hasArchived = useMemo(
+    () => categories.some((c) => c.archived),
+    [categories],
+  );
 
   const l1Categories = useMemo(() => {
     const order: Record<string, number> = { needs: 0, wants: 1, savings: 2 };
@@ -447,8 +508,26 @@ export default function CategoriesPage() {
 
   const childrenOf = (parentId: string, level: 2 | 3) =>
     categories
-      .filter((c) => c.level === level && c.parentId === parentId)
+      .filter(
+        (c) =>
+          c.level === level &&
+          c.parentId === parentId &&
+          (showArchived || !c.archived),
+      )
       .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+  const handleArchive = async () => {
+    if (!archiveTarget) return;
+    setArchiving(true);
+    try {
+      await setCategoryArchived(archiveTarget.id, !archiveTarget.archived);
+      setArchiveTarget(null);
+    } catch {
+      toast.error("Failed to update.");
+    } finally {
+      setArchiving(false);
+    }
+  };
 
   const cycle = useCurrentCycle();
   const effectiveBudget = (c: Category): number => effectiveCatBudget(c, cycle);
@@ -470,12 +549,12 @@ export default function CategoriesPage() {
 
   const l2Subtotal = (l2Id: string): number =>
     categories
-      .filter((c) => c.level === 3 && c.parentId === l2Id)
+      .filter((c) => c.level === 3 && c.parentId === l2Id && !c.archived)
       .reduce((sum, c) => sum + effectiveBudget(c), 0);
 
   const l1Subtotal = (l1Id: string): number =>
     categories
-      .filter((c) => c.level === 2 && c.parentId === l1Id)
+      .filter((c) => c.level === 2 && c.parentId === l1Id && !c.archived)
       .reduce((sum, c) => sum + l2Subtotal(c.id), 0);
 
   const fmtBudget = (n: number) =>
@@ -552,13 +631,8 @@ export default function CategoriesPage() {
       return;
     }
 
-    const dueDay = form.dueDay.trim()
-      ? parseInt(form.dueDay, 10)
-      : undefined;
-    if (
-      form.dueDay.trim() &&
-      (isNaN(dueDay!) || dueDay! < 1 || dueDay! > 31)
-    ) {
+    const dueDay = form.dueDay.trim() ? parseInt(form.dueDay, 10) : undefined;
+    if (form.dueDay.trim() && (isNaN(dueDay!) || dueDay! < 1 || dueDay! > 31)) {
       toast.error("Due day must be a day of the month, 1 to 31.");
       return;
     }
@@ -721,6 +795,25 @@ export default function CategoriesPage() {
         </div>
       ) : (
         <div className="space-y-3">
+          {/* Only offered once something is archived. A toggle for an empty
+              state is a control that does nothing. */}
+          {hasArchived && (
+            // The padding lives on a wrapper, not on the button. `space-y-3`
+            // on the parent is two classes and beats a bare `mt-*`, so a
+            // margin here is silently dropped while a negative bottom margin
+            // is not: the first attempt pulled the control four pixels behind
+            // the card below it.
+            <div className="pt-3">
+              <button
+                type="button"
+                onClick={() => setShowArchived((v) => !v)}
+                className="tap-target -mx-2 flex w-full items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
+              >
+                <ArchiveIcon className="size-3.5 shrink-0" />
+                {showArchived ? "Hide archived" : "Show archived"}
+              </button>
+            </div>
+          )}
           {l1Categories.map((l1) => {
             const l2 = childrenOf(l1.id, 2);
             const isOpen = expanded[l1.id] !== false; // default open
@@ -785,6 +878,28 @@ export default function CategoriesPage() {
                         strategy={verticalListSortingStrategy}
                       >
                         <div className="py-1 space-y-0.5">
+                          {/* A group whose every subcategory is archived
+                              renders an open, silent card. Say where they
+                              went rather than leave a blank. */}
+                          {l2.length === 0 &&
+                            categories.some(
+                              (c) =>
+                                c.level === 2 &&
+                                c.parentId === l1.id &&
+                                c.archived,
+                            ) && (
+                              <p className="px-3 py-2 text-xs text-muted-foreground">
+                                Everything here is archived.{" "}
+                                <button
+                                  type="button"
+                                  onClick={() => setShowArchived(true)}
+                                  className="link-underline font-medium text-foreground"
+                                >
+                                  Show archived
+                                </button>
+                                .
+                              </p>
+                            )}
                           {l2.map((cat) => (
                             <L2Row
                               key={cat.id}
@@ -803,6 +918,7 @@ export default function CategoriesPage() {
                               openCreate={openCreate}
                               openEdit={openEdit}
                               setDeleteTarget={guardedSetDeleteTarget}
+                              onArchive={setArchiveTarget}
                               readOnly={isReadOnly}
                             />
                           ))}
@@ -889,7 +1005,6 @@ export default function CategoriesPage() {
             )}
             {dialogContext?.level === 3 && (
               <>
-
                 <div className="space-y-2">
                   <Label>Links (optional)</Label>
                   <div className="space-y-2">
@@ -950,6 +1065,58 @@ export default function CategoriesPage() {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Archive confirm */}
+      <Dialog
+        open={!!archiveTarget}
+        onOpenChange={(open) => !open && setArchiveTarget(null)}
+      >
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>
+              {archiveTarget?.archived ? "Unarchive" : "Archive"}{" "}
+              {archiveTarget?.name}?
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-2 text-sm text-muted-foreground">
+            {archiveTarget?.archived ? (
+              <p>
+                It comes back in the picker and the budget list, and any budget
+                on it starts counting again.
+              </p>
+            ) : (
+              <>
+                <p>
+                  It drops out of the picker and the budget list, any budget on
+                  it stops counting, and it stops falling due.
+                  {archiveTarget?.level === 2 &&
+                    " Everything inside it goes too."}
+                </p>
+                <p className="text-xs">
+                  Past transactions keep their category, so your reports and
+                  history are unchanged. You can bring it back at any time.
+                </p>
+              </>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setArchiveTarget(null)}
+              disabled={archiving}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleArchive} disabled={archiving}>
+              {archiving
+                ? "Saving…"
+                : archiveTarget?.archived
+                  ? "Unarchive"
+                  : "Archive"}
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
 

@@ -10,7 +10,7 @@ interface Release {
 }
 
 // Bump this whenever the changelog is updated for a release.
-const LAST_UPDATED = "27 November 2026";
+const LAST_UPDATED = "28 November 2026";
 
 // Each entry covers a minor version line (0.1.x / 0.2.x / 0.3.x).
 // Patch is bumped on every commit — individual patches are not listed.
@@ -25,9 +25,23 @@ const LAST_UPDATED = "27 November 2026";
 // • NEVER include admin panel features — the changelog is public.
 const releases: Release[] = [
   {
-    version: "0.20.x",
-    dateRange: "2026-11-27 – present",
+    version: "0.21.x",
+    dateRange: "2026-11-28 – present",
     latest: true,
+    changes: [
+      {
+        type: "feat",
+        text: "Categories can now be archived, the same way accounts can. An archived category drops out of the picker and the budget list, stops counting towards your budgets and stops falling due, while every past transaction keeps it, so your old reports and history read exactly as they did before. Archive a subcategory and everything inside it goes with it, and bringing it back restores exactly what was there rather than waking up the lot",
+      },
+      {
+        type: "fix",
+        text: "The Delete button no longer looks almost the same as an ordinary confirm button. The two were the same brightness and a few degrees apart in colour, so something permanent and something you could undo looked alike at a glance. In dark mode the Delete button also failed the contrast minimum for readable text, and now passes",
+      },
+    ],
+  },
+  {
+    version: "0.20.x",
+    dateRange: "2026-11-27 – 2026-11-27",
     changes: [
       {
         type: "feat",
