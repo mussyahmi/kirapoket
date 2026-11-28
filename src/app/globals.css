@@ -116,7 +116,12 @@
   --muted-foreground: oklch(0.55 0.02 55);
   --accent: oklch(0.95 0.025 55);
   --accent-foreground: oklch(0.3 0.06 35);
-  --destructive: oklch(0.577 0.245 27.325);
+  /* Pulled away from --primary, which was oklch(0.58 0.207 35): the same
+     lightness and eight degrees of hue, so an Archive confirm and a Delete
+     confirm rendered as near-identical solid warm buttons. Crimson rather
+     than orange-red, and darker, so the dangerous one reads as dangerous.
+     Raises white-on-destructive from 4.76:1 to 6.35:1 as a side effect. */
+  --destructive: oklch(0.5 0.22 18);
   --border: oklch(0.91 0.012 75);
   --input: oklch(0.91 0.012 75);
   --ring: oklch(0.58 0.207 35);
@@ -192,7 +197,9 @@
   --muted-foreground: oklch(0.65 0.015 75);
   --accent: oklch(0.23 0.03 55);
   --accent-foreground: oklch(0.96 0.008 75);
-  --destructive: oklch(0.704 0.191 22.216);
+  /* Was oklch(0.704 0.191 22.216), which sat on top of --primary and put
+     white text at 2.89:1, below the 4.5:1 floor. Now 4.79:1. */
+  --destructive: oklch(0.58 0.21 15);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.7 0.18 35);
