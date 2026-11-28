@@ -65,7 +65,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { LoadError } from "@/components/common/Skeletons";
-import { L1_PILL, L1_DOT_CLASS, l1Color, tint } from "@/lib/palette";
+import { L1_PILL, L1_DOT_CLASS, L1_TILE, l1Color, tint } from "@/lib/palette";
 import type { Category } from "@/lib/types";
 
 type L1Type = "needs" | "wants" | "savings";
@@ -193,29 +193,45 @@ function L3Item({
       <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex items-center gap-3">
+              {/* docs/ui-patterns.md, Detail sheet: the identity slot is a
+                  32px tile in every sheet. The category keeps its own dot,
+                  inside the tile, so the Needs/Wants/Savings colour still
+                  reads while the three headers carry the same weight. */}
               <span
-                className={cn("size-2.5 rounded-full shrink-0", L1_DOT[l1Type])}
-              />
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                  L1_TILE[l1Type],
+                )}
+              >
+                <span className={cn("size-2.5 rounded-full", L1_DOT[l1Type])} />
+              </span>
               {item.name}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <CategoryDetailRows category={item} cycle={cycle} spent={spent} />
-            <div className="flex gap-2 pt-1">
-              <Link
-                href={`/transactions?category=${item.id}`}
-                className="flex-1"
-                onClick={() => setPreviewOpen(false)}
-              >
-                <Button variant="outline" className="w-full gap-2">
-                  <ListIcon /> Transactions
-                </Button>
-              </Link>
-              {!readOnly && (
-                <>
+            {/* docs/ui-patterns.md, Detail sheet: one primary, one secondary
+                beside it, lifecycle actions set apart below as labelled
+                tertiary text. Four buttons in one row put "look at this" and
+                "destroy this" in the same strip, and a bare archive box next
+                to a bare bin asks the user to guess on the two controls where
+                guessing costs most. */}
+            <div className="pt-1">
+              <div className="flex gap-2">
+                <Link
+                  href={`/transactions?category=${item.id}`}
+                  className={readOnly ? "w-full" : "flex-1"}
+                  onClick={() => setPreviewOpen(false)}
+                >
+                  <Button size="lg" className="w-full gap-2">
+                    <ListIcon /> Transactions
+                  </Button>
+                </Link>
+                {!readOnly && (
                   <Button
                     variant="outline"
+                    size="lg"
                     className="flex-1 gap-2"
                     onClick={() => {
                       setPreviewOpen(false);
@@ -224,31 +240,41 @@ function L3Item({
                   >
                     <PencilIcon /> Edit
                   </Button>
+                )}
+              </div>
+              {!readOnly && (
+                <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
                   <Button
-                    variant="outline"
-                    size="icon"
-                    className="shrink-0"
-                    aria-label={item.archived ? "Unarchive" : "Archive"}
-                    title={item.archived ? "Unarchive" : "Archive"}
+                    variant="ghost"
+                    size="sm"
+                    className="-ml-2 gap-2 text-muted-foreground hover:text-foreground"
                     onClick={() => {
                       setPreviewOpen(false);
                       onArchive(item);
                     }}
                   >
-                    {item.archived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
+                    {item.archived ? (
+                      <>
+                        <ArchiveRestoreIcon /> Unarchive
+                      </>
+                    ) : (
+                      <>
+                        <ArchiveIcon /> Archive
+                      </>
+                    )}
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                    size="sm"
+                    className="-mr-2 gap-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => {
                       setPreviewOpen(false);
                       setDeleteTarget(item);
                     }}
                   >
-                    <TrashIcon />
+                    <TrashIcon /> Delete
                   </Button>
-                </>
+                </div>
               )}
             </div>
           </div>

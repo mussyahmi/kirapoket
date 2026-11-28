@@ -75,6 +75,18 @@ export const L1_PILL: Record<L1Type, string> = {
   savings: "bg-info-soft text-info-strong",
 };
 
+/**
+ * The 32px tinted tile a detail sheet puts beside the name, holding the
+ * category's own dot. Accounts and transactions already open with a tile, so
+ * a category opening with a bare dot left one of the three headers visibly
+ * lighter than the other two. Same tint ramp as ACCOUNT_TINT.
+ */
+export const L1_TILE: Record<L1Type, string> = {
+  needs: "bg-cat-needs/12 dark:bg-cat-needs/20",
+  wants: "bg-cat-wants/12 dark:bg-cat-wants/20",
+  savings: "bg-cat-savings/12 dark:bg-cat-savings/20",
+};
+
 export const L1_DOT_CLASS: Record<L1Type, string> = {
   needs: "bg-cat-needs",
   wants: "bg-cat-wants",

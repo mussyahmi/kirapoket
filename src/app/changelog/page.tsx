@@ -37,6 +37,10 @@ const releases: Release[] = [
         type: "fix",
         text: "The Delete button no longer looks almost the same as an ordinary confirm button. The two were the same brightness and a few degrees apart in colour, so something permanent and something you could undo looked alike at a glance. In dark mode the Delete button also failed the contrast minimum for readable text, and now passes",
       },
+      {
+        type: "fix",
+        text: "Tapping an account, a category or a transaction now opens the same shape of panel every time. Each one had drifted into its own arrangement: Delete sat in a different place in all three, and on categories it was an unlabelled bin icon squeezed into a row of four. Delete is now always labelled and always in the same corner, set apart from the actions above it",
+      },
     ],
   },
   {

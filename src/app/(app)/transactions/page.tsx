@@ -1081,10 +1081,15 @@ function TransactionsPage() {
                     </div>
                   )}
                 </div>
+                {/* docs/ui-patterns.md, Detail sheet. A transaction has
+                    nothing to archive, so the row below the divider carries
+                    Delete alone, kept on the right where Delete sits in every
+                    other sheet. */}
                 {!isReadOnly && (
-                  <div className="flex gap-2 pt-1">
+                  <div className="pt-1">
                     <Button
-                      className="flex-1 w-full gap-2"
+                      size="lg"
+                      className="w-full gap-2"
                       onClick={() => {
                         setSelectedTx(null);
                         openEdit(tx.id);
@@ -1092,17 +1097,19 @@ function TransactionsPage() {
                     >
                       <PencilIcon /> Edit
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
-                      onClick={() => {
-                        setSelectedTx(null);
-                        setDeleteTarget(tx);
-                      }}
-                    >
-                      <TrashIcon />
-                    </Button>
+                    <div className="mt-4 flex items-center justify-end border-t border-border pt-3">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="-mr-2 gap-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                        onClick={() => {
+                          setSelectedTx(null);
+                          setDeleteTarget(tx);
+                        }}
+                      >
+                        <TrashIcon /> Delete
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>

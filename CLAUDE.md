@@ -46,6 +46,19 @@ All Firestore reads/writes are in `src/lib/firestore.ts`. Types are in `src/lib/
 - **Budget types** — per-category, either `cycle` (full salary period) or `daily`
 - **Activity log** — every significant action is written to a Firestore `activities` collection
 
+### Design
+
+Two layers, both written down:
+
+- **Tokens** — the `── Systems ──` comment block in `src/app/globals.css`:
+  spacing ramp, type scale, elevation, radius roles, touch floor, opacity.
+  Answers "which value".
+- **Patterns** — `docs/ui-patterns.md`: how a detail sheet, a confirm dialog,
+  a button row and an empty state are composed. Answers "which arrangement".
+
+Read both before building UI. Screenshot the result and audit it against the
+`refactoring-ui` skill before calling it done.
+
 ### Notable config
 
 - Path alias `@/*` → `src/*` (tsconfig)
