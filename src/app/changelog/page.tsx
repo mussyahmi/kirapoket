@@ -10,7 +10,7 @@ interface Release {
 }
 
 // Bump this whenever the changelog is updated for a release.
-const LAST_UPDATED = "28 November 2026";
+const LAST_UPDATED = "29 November 2026";
 
 // Each entry covers a minor version line (0.1.x / 0.2.x / 0.3.x).
 // Patch is bumped on every commit — individual patches are not listed.
@@ -36,6 +36,14 @@ const releases: Release[] = [
       {
         type: "fix",
         text: "The Delete button no longer looks almost the same as an ordinary confirm button. The two were the same brightness and a few degrees apart in colour, so something permanent and something you could undo looked alike at a glance. In dark mode the Delete button also failed the contrast minimum for readable text, and now passes",
+      },
+      {
+        type: "feat",
+        text: "A line at the foot of your home screen now points at how to add KiraPoket to your home screen properly, so it gets its own icon and opens full screen with no browser bar. It was always possible and the instructions were always in Settings, but nothing told you they were there. The line disappears once you have installed it",
+      },
+      {
+        type: "fix",
+        text: "The Add button at the top of your transaction list is gone. Every screen size already had one: the sidebar on a computer, the button in the middle of the bar at the bottom of your phone, and the empty state when you have nothing logged yet",
       },
       {
         type: "fix",

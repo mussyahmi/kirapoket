@@ -56,7 +56,9 @@ export function InstallAppCard() {
   if (isInstalled || (!deferredPrompt && !isIos)) return null;
 
   return (
-    <Card>
+    // Anchored so a nudge elsewhere can link straight here. `scroll-mt` keeps
+    // the heading clear of the sticky header on arrival.
+    <Card id="install" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>Install App</CardTitle>
       </CardHeader>

@@ -121,6 +121,10 @@ match wins:
 2. Referral question — asked once, never returns
 3. Feedback pulse — returns on its own schedule
 
+A standing signpost is not a prompt card and does not belong in this queue.
+The install line at the foot of Home is one: permanent, quiet, not
+dismissible, and it ends itself when the thing it points at is done.
+
 ---
 
 ## Empty states

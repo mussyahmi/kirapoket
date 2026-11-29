@@ -39,11 +39,27 @@ const MILESTONE_DEFS = [
   },
   {
     step: "03",
+    phase: "Play Store",
+    mau: "300+ MAU",
+    action:
+      "Ship the existing PWA to Play Store as a Trusted Web Activity, via Bubblewrap or PWABuilder. USD 25 once, not yearly, and no rewrite: it wraps what is already live. Buy it for credibility, not reach. Nobody searches the store and finds an app with 2 installs; this is for the person who heard about KiraPoket on Threads and wants to check it is real. Malaysia is roughly 70% Android, so this is the store that matters here. Comes before the paywall on purpose, because looking real helps you reach 500 in the first place.",
+    threshold: 300,
+  },
+  {
+    step: "04",
     phase: "Full Monetize",
     mau: "500+ MAU",
     action:
       "Flip on the freemium paywall, free tier now has real limits (3 accounts max, AI insights rate-limited, etc). This is when RM 59/year or RM 6.90/month actually has value. Existing free users grandfathered: fully functional but can't create more than 3 accounts. Early adopters keep renewing at RM 29/year, if they cancel and return, they lose the price lock.",
     threshold: 500,
+  },
+  {
+    step: "05",
+    phase: "App Store",
+    mau: "1,500+ MAU",
+    action:
+      'Only once revenue covers the USD 99/year several times over, which is around RM 109/month. Apple rejects thin web wrappers under guideline 4.2, so this needs real native value, and the right one is App Intents: a Shortcut that records a transaction without opening anything. That is what msies asked for in Nov 2026 when he said "automate the data input using iPhone shortcuts". Tell him when it ships, he asked first. Apple Pay import is not possible for any third party, native or not, so do not promise it.',
+    threshold: 1500,
   },
 ];
 

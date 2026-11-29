@@ -494,12 +494,11 @@ function TransactionsPage() {
               <span className="hidden sm:inline">Export</span>
             </Button>
           )}
-          {/* When the list is empty the empty state owns the primary action */}
-          {!isReadOnly && hasAnyTransactions && (
-            <Button size="sm" className="gap-2" onClick={openAdd}>
-              <PlusIcon /> Add
-            </Button>
-          )}
+          {/* No Add button here. Every breakpoint already carries one: the
+              sidebar on desktop, the centre of the bottom nav on a phone, and
+              the empty states below own the action when the list is bare.
+              Keeping a third put two solid primary buttons on screen at once
+              on desktop, against docs/ui-patterns.md. */}
         </div>
       </div>
 

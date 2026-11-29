@@ -65,6 +65,7 @@ import {
 } from "@/components/ui/dialog";
 import FeedbackPulse from "@/components/common/FeedbackPulse";
 import ReferralPulse from "@/components/common/ReferralPulse";
+import InstallNudge from "@/components/common/InstallNudge";
 import PolicyNotice from "@/components/common/PolicyNotice";
 import { CycleSummaryCard } from "@/components/dashboard/CycleSummaryCard";
 import { cn } from "@/lib/utils";
@@ -1629,6 +1630,8 @@ function DashboardPage() {
           </CardContent>
         </Card>
       )}
+
+      <InstallNudge />
 
       <Dialog open={onboardingDoneOpen} onOpenChange={setOnboardingDoneOpen}>
         <DialogContent className="max-w-sm text-center">
