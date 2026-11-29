@@ -42,6 +42,24 @@ export function InstallAppCard() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
+  const visible = !isInstalled && (!!deferredPrompt || isIos);
+
+  /**
+   * Scroll here when arrived at by `#install`.
+   *
+   * The browser and the router both look for the anchor as soon as the route
+   * renders, and at that moment this card is still null: whether to show it
+   * depends on checks that only finish after mount. By the time the element
+   * exists, the scroll has already been attempted and abandoned. So the card
+   * does it itself, once, at the point it knows it is on screen.
+   */
+  useEffect(() => {
+    if (!visible) return;
+    if (window.location.hash !== "#install") return;
+    const el = document.getElementById("install");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [visible]);
+
   const handleInstall = async () => {
     if (!deferredPrompt) return;
     setInstalling(true);
@@ -53,7 +71,7 @@ export function InstallAppCard() {
   };
 
   // Nothing to show
-  if (isInstalled || (!deferredPrompt && !isIos)) return null;
+  if (!visible) return null;
 
   return (
     // Anchored so a nudge elsewhere can link straight here. `scroll-mt` keeps
