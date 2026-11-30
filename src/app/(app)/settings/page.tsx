@@ -676,7 +676,7 @@ function SettingsPage() {
           number nobody knew to tap. */}
       <Card className="py-0">
         <Link
-          href="/changelog"
+          href="/whats-new"
           className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-muted/50"
         >
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -767,7 +767,7 @@ function SettingsPage() {
         <span>KiraPoket &copy; {new Date().getFullYear()}</span>
         <span>·</span>
         <Link
-          href="/changelog"
+          href="/whats-new"
           className="hover:text-muted-foreground transition-colors"
         >
           v{process.env.NEXT_PUBLIC_APP_VERSION}

@@ -1,5 +1,5 @@
 /**
- * How a raw app version maps onto What's new (/changelog), so the admin page
+ * How a raw app version maps onto What's new (/whats-new), so the admin page
  * names releases the same way the public page does.
  *
  * - Before 0.22.0, history is one entry per minor line: "0.13.3" → "0.13.x".

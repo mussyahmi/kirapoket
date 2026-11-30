@@ -55,7 +55,7 @@ const bottomNavItems = [
 const menuItems = [
   { href: "/accounts", label: "Accounts", icon: WalletIcon },
   { href: "/categories", label: "Categories", icon: TagIcon },
-  { href: "/changelog", label: "What's new", icon: GiftIcon },
+  { href: "/whats-new", label: "What's new", icon: GiftIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

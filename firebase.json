@@ -31,6 +31,13 @@
           "source": "/api/chat",
           "function": "chat"
         }
+      ],
+      "redirects": [
+        {
+          "source": "/changelog",
+          "destination": "/whats-new",
+          "type": 301
+        }
       ]
     },
     {

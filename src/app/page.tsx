@@ -899,7 +899,7 @@ export default function LandingPage() {
             <span>KiraPoket &copy; {new Date().getFullYear()}</span>
             <span>·</span>
             <Link
-              href="/changelog"
+              href="/whats-new"
               className="hover:text-muted-foreground transition-colors"
             >
               v{process.env.NEXT_PUBLIC_APP_VERSION}
@@ -1133,7 +1133,7 @@ export default function LandingPage() {
           <span>KiraPoket &copy; {new Date().getFullYear()}</span>
           <span>·</span>
           <Link
-            href="/changelog"
+            href="/whats-new"
             className="hover:text-muted-foreground transition-colors"
           >
             v{process.env.NEXT_PUBLIC_APP_VERSION}

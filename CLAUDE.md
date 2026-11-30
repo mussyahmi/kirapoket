@@ -28,7 +28,7 @@ KiraPoket is a personal expense tracking PWA for Malaysian users, built on **Nex
   - `transactions`, `transactions/new`, `transactions/edit`
   - `accounts`, `categories`, `budget`, `debts`, `settings`
   - `admin` — Read-only impersonation panel for admins
-- `/changelog` — App changelog
+- `/whats-new` — What's new (release notes; `/changelog` 301-redirects here)
 
 ### State management
 

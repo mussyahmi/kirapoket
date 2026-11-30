@@ -12,7 +12,7 @@ interface Release {
   changes: { type: "feat" | "fix"; text: string }[];
 }
 
-// What's new, shown at /changelog. Same shape as MariSolat's /apa-baru.
+// What's new, shown at /whats-new (/changelog redirects here, see firebase.json). Same shape as MariSolat's /apa-baru.
 //
 // ENTRY RULES (follow these when adding entries):
 // • ONE VERSION PER DAY. From 0.22.0 on, every release on the same date shares
@@ -1107,15 +1107,18 @@ function WhatsNew() {
     window.scrollTo({ top: 0 });
   }, [page]);
 
-  // pushState, not router.push: this page is prebuilt once for every query
-  // string, so in production Next treats "/changelog" from "/changelog?page=2"
-  // as the page already showing and does nothing, and Newer to page 1 never
-  // moved. pushState is picked up by useSearchParams and keeps back/forward.
+  // replaceState, not router.push: this page is prebuilt once for every
+  // query string, so in production Next treats "/whats-new" from
+  // "/whats-new?page=2" as the page already showing and does nothing.
+  // Replace rather than push: paging is not navigation, so Back (the header
+  // button or the phone's gesture) leaves What's new instead of stepping
+  // back through every page you flicked past. The page stays in the URL for
+  // refresh and sharing; useSearchParams picks the change up.
   const go = (p: number) =>
-    window.history.pushState(
+    window.history.replaceState(
       null,
       "",
-      p === 1 ? "/changelog" : `/changelog?page=${p}`,
+      p === 1 ? "/whats-new" : `/whats-new?page=${p}`,
     );
 
   return (
