@@ -10,6 +10,10 @@ const nextConfig: NextConfig = {
   },
   env: {
     NEXT_PUBLIC_APP_VERSION: version,
+    // New on every build. Releases on the same day share one version, so the
+    // service worker is stamped with this as well, or a second deploy that
+    // day would ship a byte-identical worker and phones would never update.
+    NEXT_PUBLIC_BUILD_ID: Date.now().toString(36),
   },
   // In production, Firebase Hosting rewrites /api/chat to the standalone
   // Cloud Function. The dev server has no such rewrite, so without this the

@@ -15,36 +15,19 @@ interface Release {
 // What's new, shown at /changelog. Same shape as MariSolat's /apa-baru.
 //
 // ENTRY RULES (follow these when adding entries):
-// • From 0.22.0 on, one entry per released version ("0.22.1"), dated the day
-//   it shipped, the way MariSolat lists 2.x. Older history stays as one
-//   summary entry per minor line ("0.21.x" with a date range), the way
-//   MariSolat summarises 1.x. Do not backfill old patches.
+// • ONE VERSION PER DAY. From 0.22.0 on, every release on the same date shares
+//   one version and one entry: the first ship of the day bumps the version,
+//   later ships that day add to the same entry without bumping. If a later
+//   ship that day is bigger (a feature after a fix), raise that day's number
+//   (0.22.1 → 0.23.0) instead of adding a second one. Older history stays as
+//   one summary entry per minor line ("0.21.x" with a date range). Phones
+//   still see every deploy: the service worker is stamped per build.
 // • NEWEST at index 0. The first entry is shown as Latest; nothing to flag.
 // • Within `changes`: all `feat` first, then all `fix`. The page groups them
 //   under New and Fixes. A version with only fixes is fine.
 // • Combine related changes into one sentence; aim for 1 to 8 bullets.
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
-  {
-    version: "0.22.2",
-    dateRange: "2026-11-30",
-    changes: [
-      {
-        type: "feat",
-        text: "The changelog is now What's new, with each version's changes split into New and Fixes and five versions a page, so the latest is never buried. It is also a card in Settings, not just the version number at the bottom",
-      },
-    ],
-  },
-  {
-    version: "0.22.1",
-    dateRange: "2026-11-30",
-    changes: [
-      {
-        type: "fix",
-        text: "Exported spreadsheets now end with a Your Share column, so a bill paid partly with someone else's money adds up to what you actually spent",
-      },
-    ],
-  },
   {
     version: "0.22.0",
     dateRange: "2026-11-30",
@@ -66,12 +49,20 @@ const releases: Release[] = [
         text: "Income can now be filtered by where it came from, earned, gift, borrowed and the rest, and expenses by whose money paid for them. Looking at money you are holding for others, one tap shows what you have spent from it",
       },
       {
+        type: "feat",
+        text: "The changelog is now What's new, with each version's changes split into New and Fixes and five versions a page, so the latest is never buried. It is also a card in Settings, not just the version number at the bottom",
+      },
+      {
         type: "fix",
         text: "Your filters now survive going back, refreshing the page and opening a link from your home screen, instead of resetting to this cycle",
       },
       {
         type: "fix",
         text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, and the MariSolat icon is the current one",
+      },
+      {
+        type: "fix",
+        text: "Exported spreadsheets now end with a Your Share column, so a bill paid partly with someone else's money adds up to what you actually spent",
       },
     ],
   },

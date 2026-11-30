@@ -3,9 +3,12 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-static";
 
 const version = process.env.NEXT_PUBLIC_APP_VERSION ?? "1";
+// Per build, not per version: same-day releases share a version, and the
+// worker has to change for phones to pick the new deploy up.
+const build = process.env.NEXT_PUBLIC_BUILD_ID ?? "0";
 
-const SW_CONTENT = `// KiraPoket Service Worker v${version}
-const CACHE = "kirapoket-${version}";
+const SW_CONTENT = `// KiraPoket Service Worker v${version} (${build})
+const CACHE = "kirapoket-${version}-${build}";
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
