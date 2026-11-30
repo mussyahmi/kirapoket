@@ -7,7 +7,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import PullToRefresh from "@/components/common/PullToRefresh";
 import { cn } from "@/lib/utils";
 
-export default function ChangelogLayout({
+export default function WhatsNewLayout({
   children,
 }: {
   children: React.ReactNode;

@@ -22,6 +22,8 @@ import {
   CameraIcon,
   Loader2Icon,
   ExternalLinkIcon,
+  GiftIcon,
+  ChevronRightIcon,
 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApp } from "@/contexts/AppContext";
@@ -668,6 +670,27 @@ function SettingsPage() {
 
       {/* Install App */}
       <InstallAppCard />
+
+      {/* What's new, the same card MariSolat has on Tetapan: one row, the
+          running version underneath. The footer link alone was a bare version
+          number nobody knew to tap. */}
+      <Card className="py-0">
+        <Link
+          href="/changelog"
+          className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-muted/50"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <GiftIcon className="size-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">What&apos;s new</span>
+            <span className="block text-xs text-muted-foreground">
+              Version {process.env.NEXT_PUBLIC_APP_VERSION}
+            </span>
+          </span>
+          <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+        </Link>
+      </Card>
 
       {/* Other apps, the only place KiraPoket points to another app, mirroring
           MariSolat's "Aplikasi lain" on its Tetapan page. Settings is where

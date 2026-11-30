@@ -1,33 +1,53 @@
 "use client";
 
-import { ScrollTextIcon } from "lucide-react";
+import { Suspense, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface Release {
   version: string;
   dateRange: string;
-  latest?: boolean;
   changes: { type: "feat" | "fix"; text: string }[];
 }
 
-// Bump this whenever the changelog is updated for a release.
-const LAST_UPDATED = "30 November 2026";
-
-// Each entry covers a minor version line (0.1.x / 0.2.x / 0.3.x).
-// Patch is bumped on every commit — individual patches are not listed.
+// What's new, shown at /changelog. Same shape as MariSolat's /apa-baru.
 //
-// ORDERING RULES (follow these when adding entries):
-// • Array order: NEWEST version at index 0, OLDEST at the end — the page renders in array
-//   order, so the newest entry has to come first to appear at the top.
-// • Within each version's `changes` array: list all `feat` entries first, then all `fix` entries.
-//   (The render already sorts by type, but keep the source consistent too.)
-// • Always set `latest: true` only on the most recent release entry.
-// • Aim for 4–8 bullets per minor version; combine related fixes into one sentence.
-// • NEVER include admin panel features — the changelog is public.
+// ENTRY RULES (follow these when adding entries):
+// • From 0.22.0 on, one entry per released version ("0.22.1"), dated the day
+//   it shipped, the way MariSolat lists 2.x. Older history stays as one
+//   summary entry per minor line ("0.21.x" with a date range), the way
+//   MariSolat summarises 1.x. Do not backfill old patches.
+// • NEWEST at index 0. The first entry is shown as Latest; nothing to flag.
+// • Within `changes`: all `feat` first, then all `fix`. The page groups them
+//   under New and Fixes. A version with only fixes is fine.
+// • Combine related changes into one sentence; aim for 1 to 8 bullets.
+// • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
-    version: "0.22.x",
-    dateRange: "2026-11-30 – present",
-    latest: true,
+    version: "0.22.2",
+    dateRange: "2026-11-30",
+    changes: [
+      {
+        type: "feat",
+        text: "The changelog is now What's new, with each version's changes split into New and Fixes and five versions a page, so the latest is never buried. It is also a card in Settings, not just the version number at the bottom",
+      },
+    ],
+  },
+  {
+    version: "0.22.1",
+    dateRange: "2026-11-30",
+    changes: [
+      {
+        type: "fix",
+        text: "Exported spreadsheets now end with a Your Share column, so a bill paid partly with someone else's money adds up to what you actually spent",
+      },
+    ],
+  },
+  {
+    version: "0.22.0",
+    dateRange: "2026-11-30",
     changes: [
       {
         type: "feat",
@@ -51,7 +71,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, the MariSolat icon is the current one, and exported spreadsheets gain a Your Share column so a bill split with someone else's money adds up correctly",
+        text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, and the MariSolat icon is the current one",
       },
     ],
   },
@@ -290,7 +310,6 @@ const releases: Release[] = [
   {
     version: "0.13.x",
     dateRange: "2026-08-27 – 2026-09-11",
-    latest: false,
     changes: [
       {
         type: "feat",
@@ -375,7 +394,6 @@ const releases: Release[] = [
   {
     version: "0.11.x",
     dateRange: "2026-06-29 – 2026-07-21",
-    latest: false,
     changes: [
       {
         type: "feat",
@@ -418,7 +436,6 @@ const releases: Release[] = [
   {
     version: "0.10.x",
     dateRange: "2026-05-21 – 2026-06-29",
-    latest: false,
     changes: [
       {
         type: "feat",
@@ -481,7 +498,6 @@ const releases: Release[] = [
   {
     version: "0.9.x",
     dateRange: "2026-05-20 – 2026-05-21",
-    latest: false,
     changes: [
       {
         type: "feat",
@@ -528,7 +544,6 @@ const releases: Release[] = [
   {
     version: "0.8.x",
     dateRange: "2026-05-04 – 2026-05-20",
-    latest: false,
     changes: [
       {
         type: "feat",
@@ -623,7 +638,6 @@ const releases: Release[] = [
   {
     version: "0.7.x",
     dateRange: "2026-04-27 – 2026-05-04",
-    latest: false,
     changes: [
       {
         type: "feat",
@@ -1029,80 +1043,190 @@ const releases: Release[] = [
   },
 ];
 
-const typeBadge: Record<"feat" | "fix", string> = {
-  feat: "bg-primary/10 text-primary",
-  fix: "bg-warning-soft text-warning-strong",
-};
+// ── What's new ─────────────────────────────────────────────────────────────
+// Shared shape with MariSolat's /apa-baru (lib/changelog.ts + app/apa-baru):
+// timeline, newest first, one card per release with New then Fixes, five
+// releases a page with the page in the URL. Change one, change both.
 
-const typeLabel: Record<"feat" | "fix", string> = {
-  feat: "New",
-  fix: "Fix",
-};
+const PER_PAGE = 5;
+const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
 
-export default function ChangelogPage() {
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** "2026-11-30" → "30 November 2026". */
+function fmtDate(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS[m - 1]} ${y}`;
+}
+
+/** "2026-11-28 – 2026-11-29" → "28 November – 29 November 2026"; "present" → "now". */
+function fmtRange(range: string): string {
+  const [from, to] = range.split(" – ");
+  if (!to) return fmtDate(from);
+  if (to === "present") return `${fmtDate(from)} – now`;
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  const start = sameYear ? fmtDate(from).replace(/ \d{4}$/, "") : fmtDate(from);
+  return `${start} – ${fmtDate(to)}`;
+}
+
+/** The release line ("0.22.x") the running app ("0.22.1") belongs to. */
+const isRunning = (line: string) =>
+  !!APP_VERSION && APP_VERSION.startsWith(line.replace(/x$/, ""));
+
+const GROUPS: { type: "feat" | "fix"; label: string }[] = [
+  { type: "feat", label: "New" },
+  { type: "fix", label: "Fixes" },
+];
+
+export default function WhatsNewPage() {
+  // useSearchParams needs a Suspense boundary on a statically built page.
+  return (
+    <Suspense>
+      <WhatsNew />
+    </Suspense>
+  );
+}
+
+function WhatsNew() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const pages = Math.ceil(releases.length / PER_PAGE);
+  const raw = Number(params.get("page") ?? "1");
+  const page = Number.isInteger(raw) ? Math.min(Math.max(raw, 1), pages) : 1;
+  const shown = releases.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  // A new page starts at the top, not wherever the last one was scrolled to.
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [page]);
+
+  const go = (p: number) =>
+    router.push(p === 1 ? "/changelog" : `/changelog?page=${p}`, {
+      scroll: false,
+    });
+
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-8">
-      <div className="flex items-center gap-3">
-        <div className="size-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-          <ScrollTextIcon className="size-5 text-primary" />
-        </div>
-        <div>
-          <h1 className="text-xl font-semibold">Changelog</h1>
-          <p className="text-sm text-muted-foreground">
-            What&apos;s new in KiraPoket
-          </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
-            Last updated {LAST_UPDATED}
-          </p>
-        </div>
+      <div>
+        <h1 className="text-xl font-semibold">What&apos;s new</h1>
+        <p className="text-sm text-muted-foreground">
+          Changes in every version of KiraPoket, newest first.
+        </p>
       </div>
 
-      <div className="relative">
-        <div className="absolute left-[11px] top-2 bottom-2 w-px bg-border" />
-
-        <div className="space-y-8">
-          {releases.map((release) => (
-            <div key={release.version} className="relative pl-8">
-              <div className="absolute left-0 top-1.5 size-[10px] rounded-full border-2 border-primary bg-background" />
-
-              <div className="space-y-2">
-                <div className="flex items-baseline gap-2 flex-wrap">
-                  <span className="text-sm font-semibold text-foreground">
-                    {release.version}
+      <ol className="relative space-y-8">
+        <span
+          aria-hidden
+          className="absolute left-[7px] top-2 bottom-2 w-0.5 bg-border"
+        />
+        {shown.map((release) => {
+          const first = release === releases[0];
+          const running = !first && isRunning(release.version);
+          return (
+            <li key={release.version} className="relative pl-8">
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute left-0 top-1 size-4 rounded-full border-4 border-background",
+                  first ? "bg-primary" : "bg-muted-foreground/30",
+                )}
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-lg font-semibold tabular-nums">
+                  v{release.version}
+                </h2>
+                {first && (
+                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                    Latest
                   </span>
-                  {release.latest && (
-                    <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground leading-tight">
-                      Latest
-                    </span>
-                  )}
-                  <span className="text-xs text-muted-foreground">
-                    {release.dateRange}
+                )}
+                {running && (
+                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                    Your version
                   </span>
-                </div>
-
-                <ul className="space-y-2">
-                  {[...release.changes]
-                    .sort((a, b) =>
-                      a.type === b.type ? 0 : a.type === "feat" ? -1 : 1,
-                    )
-                    .map((change, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm">
-                        <span
-                          className={`shrink-0 mt-0.5 rounded-lg px-2 py-0.5 text-xs font-semibold leading-tight ${typeBadge[change.type]}`}
-                        >
-                          {typeLabel[change.type]}
-                        </span>
-                        <span className="leading-snug text-foreground">
-                          {change.text}
-                        </span>
-                      </li>
-                    ))}
-                </ul>
+                )}
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {fmtRange(release.dateRange)}
+              </p>
+              <Card className="mt-3 gap-4 p-4">
+                {GROUPS.map(({ type, label }) => {
+                  const items = release.changes.filter((c) => c.type === type);
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={type} className="space-y-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                        {label}
+                      </p>
+                      <ul className="space-y-2">
+                        {items.map((c, i) => (
+                          <li
+                            key={i}
+                            className="flex gap-3 text-sm leading-relaxed"
+                          >
+                            <span
+                              aria-hidden
+                              className={cn(
+                                "mt-2 size-1.5 shrink-0 rounded-full",
+                                type === "feat"
+                                  ? "bg-primary"
+                                  : "bg-muted-foreground/50",
+                              )}
+                            />
+                            {c.text}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </Card>
+            </li>
+          );
+        })}
+      </ol>
+
+      {pages > 1 && (
+        <nav
+          aria-label="What's new pages"
+          className="flex items-center justify-between gap-2 border-t border-border pt-4"
+        >
+          <button
+            type="button"
+            onClick={() => go(page - 1)}
+            disabled={page === 1}
+            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30"
+          >
+            <ChevronLeftIcon className="size-4" />
+            Newer
+          </button>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            Page {page} of {pages}
+          </span>
+          <button
+            type="button"
+            onClick={() => go(page + 1)}
+            disabled={page === pages}
+            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30"
+          >
+            Older
+            <ChevronRightIcon className="size-4" />
+          </button>
+        </nav>
+      )}
     </div>
   );
 }
