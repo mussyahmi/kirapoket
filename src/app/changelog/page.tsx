@@ -51,7 +51,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, and the MariSolat icon is the current one",
+        text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, the MariSolat icon is the current one, and exported spreadsheets gain a Your Share column so a bill split with someone else's money adds up correctly",
       },
     ],
   },

@@ -2,6 +2,7 @@ import type { Account, Category, Transaction } from "@/lib/types";
 import {
   incomeSourceOf,
   incomeSourceMeta,
+  ownShare,
   whoseMoneyLabel,
 } from "@/lib/income";
 
@@ -27,6 +28,10 @@ const HEADERS = [
   "Subcategory",
   "Source",
   "Note",
+  // Expenses only: the part counted as your spending. Equals the amount
+  // unless some of the money was someone else's. Last, so existing column
+  // positions don't move for anyone's sheet.
+  "Your Share",
 ];
 
 export function transactionsToCsv(
@@ -59,6 +64,7 @@ export function transactionsToCsv(
         ? incomeSourceMeta(incomeSourceOf(t)).label
         : (whoseMoneyLabel(t, (n) => n.toFixed(2)) ?? ""),
       t.note ?? "",
+      t.type === "expense" ? ownShare(t).toFixed(2) : "",
     ]);
   });
 

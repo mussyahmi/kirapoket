@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { ADMIN_UID } from "@/contexts/AppContext";
-import { getAllUsers } from "@/lib/firestore";
+import { getAllUsers, getEngagementStats } from "@/lib/firestore";
 import { Button } from "@/components/ui/button";
 import { ArrowLeftIcon } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -162,13 +162,21 @@ export default function ProjectionPage() {
   const { user, loading: authLoading } = useAuth();
   const [mau, setMau] = useState<number | null>(null);
 
+  // Activity-based, the same MAU as the admin page: someone who changed
+  // something in the last 30 days, not a browser that still had a session.
+  // The ladder is counted in real users, so a login count would flatter it.
+  // Login-based is only the fallback if the activity log can't be read.
   useEffect(() => {
-    getAllUsers().then((users) => {
-      const count = users.filter(
-        (u) => Date.now() - lastLoginMs(u.lastLogin) < MAU_MS,
-      ).length;
-      setMau(count);
-    });
+    getEngagementStats(new Date(Date.now() - MAU_MS))
+      .then((e) => setMau(e.active.size))
+      .catch(() =>
+        getAllUsers().then((users) =>
+          setMau(
+            users.filter((u) => Date.now() - lastLoginMs(u.lastLogin) < MAU_MS)
+              .length,
+          ),
+        ),
+      );
   }, []);
 
   if (authLoading) return null;

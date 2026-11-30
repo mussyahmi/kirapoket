@@ -223,12 +223,16 @@ export default function AdminPage() {
         u.referralSource ?? (u.referralAsked ? "Skipped" : "Not asked");
       counts[src] ??= { total: 0, active: 0 };
       counts[src].total += 1;
-      if (isActive(u.lastLogin)) counts[src].active += 1;
+      // Same definition as the headline MAU, so the rows add up to it.
+      const stillHere = engagement
+        ? engagement.active.has(u.uid)
+        : isActive(u.lastLogin);
+      if (stillHere) counts[src].active += 1;
     });
     return Object.entries(counts).sort(
       ([, a], [, b]) => b.active - a.active || b.total - a.total,
     );
-  }, [users]);
+  }, [users, engagement]);
 
   const mauPct = users.length ? Math.round((mau / users.length) * 100) : 0;
   const currentTarget =
