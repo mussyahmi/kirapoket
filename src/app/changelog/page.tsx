@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -764,7 +764,7 @@ const releases: Release[] = [
   },
   {
     version: "0.5.x",
-    dateRange: "2026-04-06 – present",
+    dateRange: "2026-04-06 – 2026-04-16",
     changes: [
       {
         type: "feat",
@@ -1066,8 +1066,12 @@ function fmtDate(iso: string): string {
 /** "2026-11-28 – 2026-11-29" → "28 November – 29 November 2026"; "present" → "now". */
 function fmtRange(range: string): string {
   const [from, to] = range.split(" – ");
-  if (!to) return fmtDate(from);
+  // A range that starts and ends on the same day is just that day.
+  if (!to || to === from) return fmtDate(from);
   if (to === "present") return `${fmtDate(from)} – now`;
+  // Same month: "28 – 29 November 2026", not the month twice.
+  if (from.slice(0, 7) === to.slice(0, 7))
+    return `${Number(from.slice(8))} – ${fmtDate(to)}`;
   const sameYear = from.slice(0, 4) === to.slice(0, 4);
   const start = sameYear ? fmtDate(from).replace(/ \d{4}$/, "") : fmtDate(from);
   return `${start} – ${fmtDate(to)}`;
@@ -1092,7 +1096,6 @@ export default function WhatsNewPage() {
 }
 
 function WhatsNew() {
-  const router = useRouter();
   const params = useSearchParams();
   const pages = Math.ceil(releases.length / PER_PAGE);
   const raw = Number(params.get("page") ?? "1");
@@ -1104,10 +1107,16 @@ function WhatsNew() {
     window.scrollTo({ top: 0 });
   }, [page]);
 
+  // pushState, not router.push: this page is prebuilt once for every query
+  // string, so in production Next treats "/changelog" from "/changelog?page=2"
+  // as the page already showing and does nothing, and Newer to page 1 never
+  // moved. pushState is picked up by useSearchParams and keeps back/forward.
   const go = (p: number) =>
-    router.push(p === 1 ? "/changelog" : `/changelog?page=${p}`, {
-      scroll: false,
-    });
+    window.history.pushState(
+      null,
+      "",
+      p === 1 ? "/changelog" : `/changelog?page=${p}`,
+    );
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6 space-y-8">
