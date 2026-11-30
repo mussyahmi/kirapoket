@@ -37,6 +37,7 @@ import { useApp } from "@/contexts/AppContext";
 import {
   sumEarnedIncome,
   isOwnExpense,
+  ownShare,
   nonIncomeInflowBreakdown,
   sumGiftIncome,
   heldForOthersBalance,
@@ -497,8 +498,7 @@ function DashboardPage() {
         : "Withdrawn from savings this cycle";
 
   const totalExpenses = useMemo(
-    () =>
-      cycleTransactions.filter(isOwnExpense).reduce((s, t) => s + t.amount, 0),
+    () => cycleTransactions.reduce((s, t) => s + ownShare(t), 0),
     [cycleTransactions],
   );
 
@@ -532,7 +532,8 @@ function DashboardPage() {
       let cat = categoryMap[t.categoryId];
       while (cat && cat.level !== 1 && cat.parentId)
         cat = categoryMap[cat.parentId];
-      if (cat?.level === 1) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 1)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [cycleTransactions, categoryMap]);
@@ -572,7 +573,8 @@ function DashboardPage() {
       let cat = categoryMap[t.categoryId];
       while (cat && cat.level !== 2 && cat.parentId)
         cat = categoryMap[cat.parentId];
-      if (cat?.level === 2) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 2)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [cycleTransactions, categoryMap]);
@@ -582,7 +584,8 @@ function DashboardPage() {
     for (const t of cycleTransactions) {
       if (!isOwnExpense(t) || !t.categoryId) continue;
       const cat = categoryMap[t.categoryId];
-      if (cat?.level === 3) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 3)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [cycleTransactions, categoryMap]);
@@ -609,7 +612,7 @@ function DashboardPage() {
   const prevIncome = useMemo(() => sumEarnedIncome(prevCycleTx), [prevCycleTx]);
 
   const prevExpenses = useMemo(
-    () => prevCycleTx.filter(isOwnExpense).reduce((s, t) => s + t.amount, 0),
+    () => prevCycleTx.reduce((s, t) => s + ownShare(t), 0),
     [prevCycleTx],
   );
 
@@ -626,7 +629,8 @@ function DashboardPage() {
       let cat = categoryMap[t.categoryId];
       while (cat && cat.level !== 1 && cat.parentId)
         cat = categoryMap[cat.parentId];
-      if (cat?.level === 1) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 1)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [prevCycleTx, categoryMap, hasPrev]);
@@ -639,7 +643,8 @@ function DashboardPage() {
       let cat = categoryMap[t.categoryId];
       while (cat && cat.level !== 2 && cat.parentId)
         cat = categoryMap[cat.parentId];
-      if (cat?.level === 2) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 2)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [prevCycleTx, categoryMap, hasPrev]);
@@ -650,7 +655,8 @@ function DashboardPage() {
     for (const t of prevCycleTx) {
       if (!isOwnExpense(t) || !t.categoryId) continue;
       const cat = categoryMap[t.categoryId];
-      if (cat?.level === 3) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 3)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [prevCycleTx, categoryMap, hasPrev]);

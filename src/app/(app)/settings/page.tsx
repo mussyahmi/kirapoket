@@ -690,7 +690,10 @@ function SettingsPage() {
                   public/) rather than the regular one, which has white corners
                   baked in that show against the dark theme. */}
               <Image
-                src="/marisolat-icon.png"
+                // ?v= busts the service worker's cache-first copy and the
+                // browser cache when MariSolat's logo changes. Bump it with
+                // the file.
+                src="/marisolat-icon.png?v=2"
                 alt=""
                 width={36}
                 height={36}

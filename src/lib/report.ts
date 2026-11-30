@@ -3,9 +3,11 @@ import type { Account, Category, Transaction } from "@/lib/types";
 import {
   sumEarnedIncome,
   isOwnExpense,
+  ownShare,
   nonIncomeInflowBreakdown,
   incomeSourceOf,
   incomeSourceMeta,
+  whoseMoneyLabel,
 } from "./income";
 
 export interface CategoryReportNode {
@@ -74,7 +76,7 @@ function aggregateSpending(
       cat = categoryMap.get(cat.parentId);
     }
     if (cat?.level === targetLevel) {
-      result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
   }
   return result;
@@ -108,9 +110,7 @@ export function buildCycleReport(
       : nonIncome.borrowed > 0
         ? "Borrowed this cycle"
         : "Withdrawn from savings this cycle";
-  const expenses = cycleTx
-    .filter(isOwnExpense)
-    .reduce((s, t) => s + t.amount, 0);
+  const expenses = cycleTx.reduce((s, t) => s + ownShare(t), 0);
 
   const l1Spending = aggregateSpending(cycleTx, categoryMap, 1);
   const l2Spending = aggregateSpending(cycleTx, categoryMap, 2);
@@ -134,9 +134,7 @@ export function buildCycleReport(
     if (prevTx.length > 0) {
       hasPrev = true;
       prevIncome = sumEarnedIncome(prevTx);
-      prevExpenses = prevTx
-        .filter(isOwnExpense)
-        .reduce((s, t) => s + t.amount, 0);
+      prevExpenses = prevTx.reduce((s, t) => s + ownShare(t), 0);
       prevNet = prevIncome - prevExpenses;
       prevL1 = aggregateSpending(prevTx, categoryMap, 1);
       prevL2 = aggregateSpending(prevTx, categoryMap, 2);
@@ -236,9 +234,7 @@ export function buildCycleReport(
       sourceLabel:
         t.type === "income" && incomeSourceOf(t) !== "earned"
           ? incomeSourceMeta(incomeSourceOf(t)).label
-          : t.type === "expense" && t.forOthers
-            ? "For others"
-            : undefined,
+          : whoseMoneyLabel(t, (n) => `RM ${n.toFixed(2)}`),
     };
   });
 

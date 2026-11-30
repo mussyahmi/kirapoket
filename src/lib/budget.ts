@@ -1,5 +1,5 @@
 import type { Category, Transaction } from "@/lib/types";
-import { isOwnExpense } from "./income";
+import { isOwnExpense, ownShare } from "./income";
 
 export type CycleRange = { start: Date; end: Date };
 
@@ -155,7 +155,7 @@ export function computeBudgetImpact(params: {
         t.date >= cycleStartStr &&
         t.date <= cycleEndStr,
     )
-    .reduce((s, t) => s + t.amount, 0);
+    .reduce((s, t) => s + ownShare(t), 0);
 
   return {
     categoryName: cat.name,

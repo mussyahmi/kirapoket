@@ -1,5 +1,9 @@
 import type { Account, Category, Transaction } from "@/lib/types";
-import { incomeSourceOf, incomeSourceMeta } from "@/lib/income";
+import {
+  incomeSourceOf,
+  incomeSourceMeta,
+  whoseMoneyLabel,
+} from "@/lib/income";
 
 function escapeField(value: string): string {
   if (/[",\n\r]/.test(value) || value !== value.trim()) {
@@ -49,13 +53,11 @@ export function transactionsToCsv(
       category?.name ?? "",
       parent?.name ?? "",
       // Income always gets one (including "Earned") so anything reading the
-      // file can tell a tagged row from a blank one. Expenses only when paid
-      // for others.
+      // file can tell a tagged row from a blank one. Expenses only when some
+      // of the money was someone else's.
       t.type === "income"
         ? incomeSourceMeta(incomeSourceOf(t)).label
-        : t.type === "expense" && t.forOthers
-          ? "For others"
-          : "",
+        : (whoseMoneyLabel(t, (n) => n.toFixed(2)) ?? ""),
       t.note ?? "",
     ]);
   });

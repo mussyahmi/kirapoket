@@ -177,7 +177,24 @@ export function TransactionForm({
   const [incomeSource, setIncomeSource] = useState<IncomeSource>(
     DEFAULT_INCOME_SOURCE,
   );
-  const [forOthers, setForOthers] = useState(false);
+  // Expense only. "both" is one payment made partly with money you're
+  // holding for someone else: one row, the balance moves by the whole amount,
+  // and only your part counts as spending.
+  const [whose, setWhose] = useState<"mine" | "others" | "both">("mine");
+  const [othersPart, setOthersPart] = useState("");
+  const forOthers = whose === "others";
+  // Your own part of the amount, what spending and budgets will count. NaN
+  // until an amount is entered.
+  const ownAmount = (() => {
+    const a = parseFloat(amount);
+    if (!Number.isFinite(a)) return NaN;
+    if (whose === "others") return 0;
+    if (whose === "both") {
+      const o = parseFloat(othersPart);
+      return Number.isFinite(o) ? Math.round((a - o) * 100) / 100 : a;
+    }
+    return a;
+  })();
   // Borrowed and withdrawn money usually has to go back. Off by default,
   // because not every withdrawal is replaced and nothing should quietly
   // create an obligation the user did not ask for.
@@ -212,7 +229,10 @@ export function TransactionForm({
     setAccountId(editTx.accountId);
     setToAccountId(editTx.toAccountId ?? "");
     setIncomeSource(editTx.source ?? DEFAULT_INCOME_SOURCE);
-    setForOthers(editTx.forOthers ?? false);
+    setWhose(
+      editTx.forOthers ? "others" : editTx.othersAmount ? "both" : "mine",
+    );
+    setOthersPart(editTx.othersAmount ? String(editTx.othersAmount) : "");
     setNote(editTx.note ?? "");
     if (editTx.categoryId) {
       const path = categoryPath(categories, editTx.categoryId);
@@ -307,7 +327,8 @@ export function TransactionForm({
    * either way so the two can never disagree.
    */
   const budgetHint = useMemo(() => {
-    const amt = parseFloat(amount);
+    // Only your part reaches the budget.
+    const amt = ownAmount;
     // Only once an item is picked. selectedCategoryId falls back to the L2
     // and then the L1, which is right for the transaction that gets saved but
     // wrong here: validate() refuses to save an expense against an L2 that
@@ -331,10 +352,10 @@ export function TransactionForm({
   }, [
     txType,
     forOthers,
+    ownAmount,
     l3Id,
     categories,
     transactions,
-    amount,
     selectedDate,
     userProfile,
     editId,
@@ -597,6 +618,13 @@ export function TransactionForm({
       if (l2Id && l3Categories.length === 0)
         return "This subcategory has no items. Please add items first.";
       if (l2Id && !l3Id) return "Please select an item.";
+      if (whose === "both") {
+        const o = parseFloat(othersPart);
+        if (!othersPart || !Number.isFinite(o) || o <= 0)
+          return "Enter how much was someone else's money.";
+        if (o >= parseFloat(amount))
+          return "Someone else's part must be less than the amount. If it was all theirs, pick \"Someone else's\".";
+      }
     }
     return null;
   };
@@ -628,8 +656,10 @@ export function TransactionForm({
         txType === "income"
           ? sourceMeta.label
           : txType === "expense" && forOthers
-            ? "Paid for others"
-            : undefined,
+            ? "Someone else's money"
+            : txType === "expense" && whose === "both"
+              ? `${formatMoney(amt - ownAmount)} someone else's · ${formatMoney(ownAmount)} yours`
+              : undefined,
       sourceExcluded: txType === "income" && !sourceMeta.isIncome,
       alsoCreates:
         txType === "income" &&
@@ -647,6 +677,8 @@ export function TransactionForm({
     txType,
     sourceMeta,
     forOthers,
+    whose,
+    ownAmount,
     alsoDebt,
     incomeSource,
     debtPerson,
@@ -710,7 +742,8 @@ export function TransactionForm({
   ]);
 
   const confirmBudget = useMemo<BudgetImpact | null>(() => {
-    const amt = parseFloat(amount);
+    // Only your part reaches the budget.
+    const amt = ownAmount;
     if (
       txType !== "expense" ||
       forOthers ||
@@ -736,7 +769,7 @@ export function TransactionForm({
       excludeTransactionId: editId,
     });
   }, [
-    amount,
+    ownAmount,
     txType,
     forOthers,
     selectedCategoryId,
@@ -763,6 +796,10 @@ export function TransactionForm({
         source: txType === "income" ? incomeSource : undefined,
         // Expense only; undefined (not false) so the field is dropped.
         forOthers: txType === "expense" && forOthers ? true : undefined,
+        othersAmount:
+          txType === "expense" && whose === "both"
+            ? parseFloat(othersPart)
+            : undefined,
         note: note.trim() || undefined,
       };
       let savedId: string | undefined;
@@ -1099,7 +1136,10 @@ export function TransactionForm({
                   setL2Id(null);
                   setL3Id(null);
                   if (type !== "income") setIncomeSource(DEFAULT_INCOME_SOURCE);
-                  if (type !== "expense") setForOthers(false);
+                  if (type !== "expense") {
+                    setWhose("mine");
+                    setOthersPart("");
+                  }
                 }}
                 className={cn(
                   "flex-1 py-2 text-sm font-medium capitalize transition-colors",
@@ -1468,17 +1508,20 @@ export function TransactionForm({
           <div className="space-y-2">
             <Label>Whose money?</Label>
             <div className="flex flex-wrap gap-2">
-              {[
-                { value: false, label: "Mine" },
-                { value: true, label: "Someone else's" },
-              ].map((opt) => (
+              {(
+                [
+                  { value: "mine", label: "Mine" },
+                  { value: "others", label: "Someone else's" },
+                  { value: "both", label: "Both" },
+                ] as const
+              ).map((opt) => (
                 <button
-                  key={opt.label}
+                  key={opt.value}
                   type="button"
-                  onClick={() => setForOthers(opt.value)}
+                  onClick={() => setWhose(opt.value)}
                   className={cn(
                     "px-3 py-2 rounded-lg text-sm border transition-colors",
-                    forOthers === opt.value
+                    whose === opt.value
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background hover:bg-muted",
                   )}
@@ -1487,12 +1530,41 @@ export function TransactionForm({
                 </button>
               ))}
             </div>
+            {/* One payment, part yours and part theirs: say how much was
+                theirs and the rest is yours. */}
+            {whose === "both" && (
+              <div className="space-y-2 pt-2">
+                <Label htmlFor="othersPart">
+                  Someone else&apos;s part (MYR)
+                </Label>
+                <Input
+                  id="othersPart"
+                  type="number"
+                  inputMode="decimal"
+                  placeholder="0.00"
+                  min="0.01"
+                  step="0.01"
+                  value={othersPart}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "" || /^\d+(\.\d{0,2})?$/.test(val))
+                      setOthersPart(val);
+                  }}
+                />
+              </div>
+            )}
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-              {forOthers && <InfoIcon className="size-3.5 shrink-0 mt-px" />}
+              {whose !== "mine" && (
+                <InfoIcon className="size-3.5 shrink-0 mt-px" />
+              )}
               <span>
-                {forOthers
+                {whose === "others"
                   ? "Bought with money you're holding for someone else. Excluded from your spending and budgets."
-                  : "Counts towards your spending and budgets."}
+                  : whose === "both"
+                    ? Number.isFinite(ownAmount) && ownAmount > 0
+                      ? `Yours: ${formatMoney(ownAmount)}, counted in your spending and budgets. The rest comes out of money you're holding for someone else.`
+                      : "Paid partly with money you're holding for someone else. Only your part counts in your spending and budgets."
+                    : "Counts towards your spending and budgets."}
               </span>
             </p>
           </div>

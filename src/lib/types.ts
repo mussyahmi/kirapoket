@@ -281,6 +281,12 @@ export interface Transaction {
   // out of spending totals and budgets.
   forOthers?: boolean;
   /**
+   * Expense only, and only when the money was partly someone else's: how much
+   * of `amount` was theirs. The rest counts as your spending. Absent on
+   * all-mine and all-theirs (forOthers) expenses.
+   */
+  othersAmount?: number;
+  /**
    * Expense only. The debts a "Pay all" settled in one payment, so the detail
    * view can list what was actually cleared. The note alone said "Paid Wife
    * for 4 items", which is a count and not a record: a month later nobody can

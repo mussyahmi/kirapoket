@@ -72,8 +72,52 @@ export function isEarnedIncome(tx: Transaction): boolean {
  * stay out of spending totals and budgets.
  */
 export function isOwnExpense(tx: Transaction): boolean {
-  return tx.type === "expense" && !tx.forOthers;
+  return tx.type === "expense" && ownShare(tx) > 0;
 }
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Expense only: how much of it was someone else's money. All of it when
+ * forOthers, the stated part when split, otherwise none.
+ */
+export function othersShare(tx: Transaction): number {
+  if (tx.type !== "expense") return 0;
+  if (tx.forOthers) return tx.amount;
+  const part = tx.othersAmount ?? 0;
+  return cents(Math.min(Math.max(part, 0), tx.amount));
+}
+
+/**
+ * Expense only: your own part, the amount spending totals and budgets count.
+ * 0 for anything that isn't an expense, so it can be summed over any list.
+ * Always sum this rather than `amount` behind isOwnExpense: a split expense
+ * is "own" but only partly.
+ */
+export function ownShare(tx: Transaction): number {
+  if (tx.type !== "expense") return 0;
+  return cents(tx.amount - othersShare(tx));
+}
+
+/**
+ * The "Whose money?" tag for an expense, worded like the form's choice.
+ * Undefined when it was all yours, which is the default and needs no tag.
+ * `money` formats an amount, so each surface keeps its own currency style.
+ */
+export function whoseMoneyLabel(
+  tx: Transaction,
+  money: (n: number) => string,
+): string | undefined {
+  if (tx.type !== "expense") return undefined;
+  if (tx.forOthers) return "Someone else's money";
+  const theirs = othersShare(tx);
+  if (theirs > 0) return `${money(theirs)} someone else's`;
+  return undefined;
+}
+
+/** Paid partly with your money and partly with someone else's. */
+export const isSplitExpense = (tx: Transaction) =>
+  tx.type === "expense" && othersShare(tx) > 0 && ownShare(tx) > 0;
 
 /**
  * Income that is NOT income: borrowed or withdrawn from savings. Refunds are
@@ -132,7 +176,7 @@ export function heldForOthersBalance(txs: Transaction[]): {
   const held = sum(
     txs.filter((t) => t.type === "income" && incomeSourceOf(t) === "held"),
   );
-  const paid = sum(txs.filter((t) => t.type === "expense" && t.forOthers));
+  const paid = cents(txs.reduce((s, t) => s + othersShare(t), 0));
   return { held, paid, left: held - paid };
 }
 

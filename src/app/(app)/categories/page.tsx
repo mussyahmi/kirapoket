@@ -36,7 +36,7 @@ import { useApp } from "@/contexts/AppContext";
 import { Button } from "@/components/ui/button";
 import { CategoryDetailFields } from "@/components/categories/CategoryDetailFields";
 import { CategoryDetailRows } from "@/components/categories/CategoryDetailRows";
-import { isOwnExpense } from "@/lib/income";
+import { isOwnExpense, ownShare } from "@/lib/income";
 import { format } from "date-fns";
 import { useCurrentCycle } from "@/hooks/useCurrentCycle";
 import {
@@ -567,7 +567,7 @@ export default function CategoriesPage() {
     for (const t of transactions) {
       if (!isOwnExpense(t) || !t.categoryId) continue;
       if (t.date < from || t.date > to) continue;
-      out[t.categoryId] = (out[t.categoryId] ?? 0) + t.amount;
+      out[t.categoryId] = (out[t.categoryId] ?? 0) + ownShare(t);
     }
     return out;
   }, [transactions, cycle]);

@@ -107,10 +107,16 @@ export function InstallAppCard() {
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-xs font-semibold">
                   1
                 </span>
+                {/* The icon sits inside the quotes, as one inline-flex unit,
+                    so it centres on the text and matches step 2. */}
                 <span>
                   Tap the{" "}
-                  <ShareIcon className="inline size-3.5 align-text-bottom" />{" "}
-                  <strong>Share</strong> button in Safari&apos;s toolbar
+                  <strong className="inline-flex items-center align-bottom">
+                    &ldquo;
+                    <ShareIcon className="mr-1 size-3.5 shrink-0" />
+                    Share&rdquo;
+                  </strong>
+                  {" button"} in Safari&apos;s toolbar
                 </span>
               </li>
               <li className="flex items-center gap-3">
@@ -119,8 +125,11 @@ export function InstallAppCard() {
                 </span>
                 <span>
                   Scroll and tap{" "}
-                  <PlusSquareIcon className="inline size-3.5 align-text-bottom" />{" "}
-                  <strong>&ldquo;Add to Home Screen&rdquo;</strong>
+                  <strong className="inline-flex items-center align-bottom">
+                    &ldquo;
+                    <PlusSquareIcon className="mr-1 size-3.5 shrink-0" />
+                    Add to Home Screen&rdquo;
+                  </strong>
                 </span>
               </li>
               <li className="flex items-center gap-3">

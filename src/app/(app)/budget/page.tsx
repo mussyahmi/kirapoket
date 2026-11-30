@@ -56,7 +56,7 @@ import { cn } from "@/lib/utils";
 import { l1Color, tint } from "@/lib/palette";
 import { SpendMeter } from "@/components/common/SpendMeter";
 import type { Category, ForecastIncomeItem } from "@/lib/types";
-import { sumEarnedIncome, isOwnExpense } from "@/lib/income";
+import { sumEarnedIncome, isOwnExpense, ownShare } from "@/lib/income";
 
 interface L3EditForm {
   name: string;
@@ -424,7 +424,8 @@ export default function BudgetPage() {
     for (const t of cycleTransactions) {
       if (!isOwnExpense(t) || !t.categoryId) continue;
       const cat = categoryMap[t.categoryId];
-      if (cat?.level === 3) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 3)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [cycleTransactions, categoryMap]);
@@ -436,7 +437,8 @@ export default function BudgetPage() {
       let cat = categoryMap[t.categoryId];
       while (cat && cat.level !== 2 && cat.parentId)
         cat = categoryMap[cat.parentId];
-      if (cat?.level === 2) result[cat.id] = (result[cat.id] ?? 0) + t.amount;
+      if (cat?.level === 2)
+        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
     }
     return result;
   }, [cycleTransactions, categoryMap]);
@@ -459,8 +461,7 @@ export default function BudgetPage() {
   const effectiveIncome = mode === "forecast" ? forecastIncome : actualIncome;
 
   const totalSpent = useMemo(
-    () =>
-      cycleTransactions.filter(isOwnExpense).reduce((s, t) => s + t.amount, 0),
+    () => cycleTransactions.reduce((s, t) => s + ownShare(t), 0),
     [cycleTransactions],
   );
 
@@ -474,11 +475,11 @@ export default function BudgetPage() {
       .filter((t) => isOwnExpense(t) && t.categoryId)
       .reduce((s, t) => {
         const cat = categoryMap[t.categoryId!];
-        if (!cat) return s + t.amount;
+        if (!cat) return s + ownShare(t);
         if (cat.level === 3)
-          return effectiveCatBudget(cat, cycle) === 0 ? s + t.amount : s;
+          return effectiveCatBudget(cat, cycle) === 0 ? s + ownShare(t) : s;
         if (cat.level === 2)
-          return (l2BudgetMap[cat.id] ?? 0) === 0 ? s + t.amount : s;
+          return (l2BudgetMap[cat.id] ?? 0) === 0 ? s + ownShare(t) : s;
         return s;
       }, 0);
   }, [cycleTransactions, categoryMap, l2BudgetMap, cycle]);

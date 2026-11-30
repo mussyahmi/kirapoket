@@ -21,6 +21,7 @@ import {
   CheckCheckIcon,
   ReceiptTextIcon,
   SearchXIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/contexts/AppContext";
@@ -35,8 +36,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  SelectGroup,
-  SelectLabel,
   SelectSeparator,
 } from "@/components/ui/select";
 import {
@@ -48,12 +47,27 @@ import {
 } from "@/components/ui/dialog";
 import { RowSkeleton, LoadError } from "@/components/common/Skeletons";
 import { cn } from "@/lib/utils";
-import { incomeSourceOf, incomeSourceMeta } from "@/lib/income";
-import type { IncomeSource } from "@/lib/types";
-import { l1Color } from "@/lib/palette";
+import {
+  incomeSourceOf,
+  incomeSourceMeta,
+  isSplitExpense,
+  ownShare,
+  whoseMoneyLabel,
+} from "@/lib/income";
+import {
+  PAID_FOR,
+  TX_TYPES,
+  makeTxMatcher,
+  normalizeSources,
+  sourcesLabel,
+  type TxFilterType,
+  type TxPaidFor,
+  type TxFilters,
+} from "@/lib/txFilters";
+import { TransactionFilterSheet } from "@/components/transactions/TransactionFilterSheet";
 import type { Transaction, Debt } from "@/lib/types";
 
-type FilterType = "all" | "expense" | "income" | "transfer";
+type FilterType = TxFilterType;
 
 function TransactionsPage() {
   const {
@@ -80,55 +94,48 @@ function TransactionsPage() {
   // current filters — the toolbar is hidden entirely in the first case.
   const hasAnyTransactions = transactions.length > 0;
 
-  const EDIT_RETURN_KEY = "txFilters:editReturn";
-
-  const hasUrlParams =
-    searchParams.get("account") !== null ||
-    searchParams.get("category") !== null ||
-    searchParams.get("from") !== null ||
-    searchParams.get("to") !== null ||
-    searchParams.get("source") !== null;
-
-  // Read once and immediately clear — only relevant when returning from edit
-  const editReturn = useMemo(() => {
-    try {
-      const raw = sessionStorage.getItem(EDIT_RETURN_KEY);
-      if (!raw) return null;
-      sessionStorage.removeItem(EDIT_RETURN_KEY);
-      return JSON.parse(raw);
-    } catch {
-      return null;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // Filters live in the URL, so back, refresh and the home summary links all
+  // land on the same view. Read once here; written back further down.
+  const param = (k: string) => searchParams.get(k);
+  // Any filter in the URL means "use exactly these". A link with no dates,
+  // like an account's "Transactions" button, means all of its history.
+  const hasUrlFilters = [
+    "type",
+    "account",
+    "category",
+    "source",
+    "for",
+    "q",
+    "from",
+    "to",
+  ].some((k) => param(k) !== null);
 
   const [filterType, setFilterType] = useState<FilterType>(() => {
-    if (hasUrlParams) return "all";
-    return editReturn?.filterType ?? "all";
+    const t = param("type");
+    if (TX_TYPES.some((x) => x.value === t)) return t as FilterType;
+    // A source link only ever means income.
+    if (param("source")) return "income";
+    return param("for") ? "expense" : "all";
   });
-  const [filterAccount, setFilterAccount] = useState<string>(() => {
-    if (hasUrlParams) return searchParams.get("account") ?? "all";
-    return editReturn?.filterAccount ?? "all";
+  const [filterAccount, setFilterAccount] = useState<string>(
+    () => param("account") ?? "all",
+  );
+  const [filterCategory, setFilterCategory] = useState<string>(
+    () => param("category") ?? "all",
+  );
+  // Comma separated, because the home summary reports "borrowed or withdrawn"
+  // as one figure and it has to come back as one list here.
+  const [filterSources, setFilterSources] = useState<string[]>(() =>
+    normalizeSources((param("source") ?? "").split(",")),
+  );
+  const [filterPaidFor, setFilterPaidFor] = useState<TxPaidFor>(() => {
+    const v = param("for");
+    return v === "self" || v === "others" ? v : "any";
   });
-  const [filterCategory, setFilterCategory] = useState<string>(() => {
-    if (hasUrlParams) return searchParams.get("category") ?? "all";
-    return editReturn?.filterCategory ?? "all";
-  });
-  // Income source, arrived at by tapping a line on the home summary. Comma
-  // separated, because "borrowed or withdrawn" is reported as one figure
-  // there and has to come back as one list here.
-  const [filterSources, setFilterSources] = useState<string[]>(() => {
-    const raw = searchParams.get("source");
-    return raw ? raw.split(",").filter(Boolean) : [];
-  });
-  const [dateFrom, setDateFrom] = useState(() => {
-    if (hasUrlParams) return searchParams.get("from") ?? "";
-    return editReturn?.dateFrom ?? "";
-  });
-  const [dateTo, setDateTo] = useState(() => {
-    if (hasUrlParams) return searchParams.get("to") ?? "";
-    return editReturn?.dateTo ?? "";
-  });
+  const [filterQuery, setFilterQuery] = useState(() => param("q") ?? "");
+  // "" on both ends is All time, which the URL keeps as from=&to=.
+  const [dateFrom, setDateFrom] = useState(() => param("from") ?? "");
+  const [dateTo, setDateTo] = useState(() => param("to") ?? "");
 
   // The current salary cycle — used as the default date range and the baseline
   // for deciding whether any filters are actually active.
@@ -195,7 +202,7 @@ function TransactionsPage() {
   const [dateInitDone, setDateInitDone] = useState(false);
   useEffect(() => {
     if (didDefaultDates.current) return;
-    if (hasUrlParams || editReturn?.dateFrom || editReturn?.dateTo) {
+    if (hasUrlFilters) {
       didDefaultDates.current = true;
       setDateInitDone(true);
       return;
@@ -205,7 +212,7 @@ function TransactionsPage() {
     setDateFrom(defaultDates.from);
     setDateTo(defaultDates.to);
     setDateInitDone(true);
-  }, [loadingProfile, hasUrlParams, editReturn, defaultDates]);
+  }, [loadingProfile, hasUrlFilters, defaultDates]);
 
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -225,6 +232,8 @@ function TransactionsPage() {
     filterAccount !== "all" ||
     filterCategory !== "all" ||
     filterSources.length > 0 ||
+    filterPaidFor !== "any" ||
+    filterQuery.trim() !== "" ||
     !datesAtDefault;
 
   // The default view is "this cycle", which is empty for the first few days of
@@ -250,14 +259,11 @@ function TransactionsPage() {
     setFilterAccount("all");
     setFilterCategory("all");
     setFilterSources([]);
+    setFilterPaidFor("any");
+    setFilterQuery("");
     setDateFrom(defaultDates.from);
     setDateTo(defaultDates.to);
     resetVisible();
-    try {
-      sessionStorage.removeItem(EDIT_RETURN_KEY);
-    } catch {
-      /* ignore */
-    }
   };
 
   // The period select is derived from the dates rather than held in its own
@@ -298,59 +304,176 @@ function TransactionsPage() {
     [categories],
   );
 
-  // Build a set of matching categoryIds for the category filter
-  const matchingCategoryIds = useMemo(() => {
-    if (filterCategory === "all") return null;
-    const cat = categoryMap[filterCategory];
-    if (!cat) return new Set<string>();
-    // Every descendant, at any depth. Transactions are tagged on a leaf, so a
-    // filter that only matched the chosen category found nothing whenever a
-    // parent was picked: selecting the Needs root used to come back empty
-    // even though most of the cycle sits under it.
-    const ids = new Set<string>([cat.id]);
-    let added = true;
-    while (added) {
-      added = false;
-      for (const c of categories) {
-        if (c.parentId && ids.has(c.parentId) && !ids.has(c.id)) {
-          ids.add(c.id);
-          added = true;
-        }
-      }
-    }
-    return ids;
-  }, [filterCategory, categoryMap, categories]);
+  const filters: TxFilters = useMemo(
+    () => ({
+      type: filterType,
+      account: filterAccount,
+      category: filterCategory,
+      sources: filterSources,
+      paidFor: filterPaidFor,
+      from: dateFrom,
+      to: dateTo,
+      q: filterQuery,
+    }),
+    [
+      filterType,
+      filterAccount,
+      filterCategory,
+      filterSources,
+      filterPaidFor,
+      dateFrom,
+      dateTo,
+      filterQuery,
+    ],
+  );
+  const defaultFilters: TxFilters = {
+    type: "all",
+    account: "all",
+    category: "all",
+    sources: [],
+    paidFor: "any",
+    from: defaultDates.from,
+    to: defaultDates.to,
+    q: "",
+  };
+  const applyFilters = (f: TxFilters) => {
+    setFilterType(f.type);
+    setFilterAccount(f.account);
+    setFilterCategory(f.category);
+    setFilterSources(f.sources);
+    setFilterPaidFor(f.paidFor);
+    setFilterQuery(f.q);
+    setDateFrom(f.from);
+    setDateTo(f.to);
+    resetVisible();
+  };
 
   const filtered = useMemo(() => {
-    return transactions.filter((t) => {
-      if (filterType !== "all" && t.type !== filterType) return false;
-      if (filterSources.length > 0) {
-        if (t.type !== "income") return false;
-        if (!filterSources.includes(incomeSourceOf(t))) return false;
-      }
-      if (
-        filterAccount !== "all" &&
-        t.accountId !== filterAccount &&
-        t.toAccountId !== filterAccount
-      )
-        return false;
-      if (matchingCategoryIds !== null) {
-        if (!t.categoryId || !matchingCategoryIds.has(t.categoryId))
-          return false;
-      }
-      if (dateFrom && t.date < dateFrom) return false;
-      if (dateTo && t.date > dateTo) return false;
-      return true;
+    const match = makeTxMatcher(filters, categories, categoryMap);
+    return transactions.filter(match);
+  }, [transactions, filters, categories, categoryMap]);
+
+  const totals = useMemo(() => {
+    let out = 0;
+    let inn = 0;
+    for (const t of filtered) {
+      if (t.type === "expense") out += t.amount;
+      else if (t.type === "income") inn += t.amount;
+    }
+    return { out, in: inn };
+  }, [filtered]);
+
+  // The query string for the current filters. Empty when nothing differs from
+  // the default view, so the plain page keeps a plain URL. Dates are always
+  // written alongside any other filter, because a link with no dates means
+  // all time (see hasUrlFilters).
+  const filtersQuery = (() => {
+    if (!hasActiveFilters) return "";
+    const p = new URLSearchParams();
+    if (filterType !== "all") p.set("type", filterType);
+    if (filterAccount !== "all") p.set("account", filterAccount);
+    if (filterCategory !== "all") p.set("category", filterCategory);
+    if (filterSources.length > 0)
+      p.set("source", normalizeSources(filterSources).join(","));
+    if (filterPaidFor !== "any") p.set("for", filterPaidFor);
+    if (filterQuery.trim()) p.set("q", filterQuery.trim());
+    p.set("from", dateFrom);
+    p.set("to", dateTo);
+    return p.toString().replace(/%2C/g, ",");
+  })();
+
+  // Write filters back to the URL. replaceState, not a navigation: Next keeps
+  // useSearchParams in sync without re-rendering the route, and changing a
+  // filter shouldn't stack up history entries for back to walk through.
+  // Holds off while a ?saved= id is waiting: the effect that scrolls to that
+  // row reads it from the URL and rewrites the URL itself once done.
+  const pendingSaved = searchParams.get("saved");
+  useEffect(() => {
+    if (!dateInitDone || pendingSaved) return;
+    const next = filtersQuery
+      ? `/transactions?${filtersQuery}`
+      : "/transactions";
+    if (window.location.pathname + window.location.search !== next)
+      window.history.replaceState(null, "", next);
+  }, [filtersQuery, dateInitDone, pendingSaved]);
+
+  // One pill per active filter, each removable on its own.
+  const customDates = periodValue === "custom";
+  const fmtDay = (d: string) => (d ? format(parseISO(d), "d MMM") : "…");
+  const activePills: { key: string; label: string; clear: () => void }[] = [];
+  if (filterType !== "all")
+    activePills.push({
+      key: "type",
+      label: TX_TYPES.find((t) => t.value === filterType)?.label ?? filterType,
+      clear: () => {
+        setFilterType("all");
+        setFilterSources([]);
+        setFilterPaidFor("any");
+        resetVisible();
+      },
     });
-  }, [
-    transactions,
-    filterType,
-    filterSources,
-    filterAccount,
-    matchingCategoryIds,
-    dateFrom,
-    dateTo,
-  ]);
+  if (filterAccount !== "all")
+    activePills.push({
+      key: "account",
+      label: accounts.find((a) => a.id === filterAccount)?.name ?? "Account",
+      clear: () => {
+        setFilterAccount("all");
+        resetVisible();
+      },
+    });
+  if (filterCategory !== "all")
+    activePills.push({
+      key: "category",
+      label: categoryMap[filterCategory]?.name ?? "Category",
+      clear: () => {
+        setFilterCategory("all");
+        resetVisible();
+      },
+    });
+  if (filterSources.length > 0)
+    activePills.push({
+      key: "source",
+      label: sourcesLabel(filterSources),
+      clear: () => {
+        setFilterSources([]);
+        resetVisible();
+      },
+    });
+  if (filterPaidFor !== "any")
+    activePills.push({
+      key: "for",
+      label: PAID_FOR.find((x) => x.value === filterPaidFor)?.pill ?? "",
+      clear: () => {
+        setFilterPaidFor("any");
+        resetVisible();
+      },
+    });
+  if (filterQuery.trim())
+    activePills.push({
+      key: "q",
+      label: `"${filterQuery.trim()}"`,
+      clear: () => {
+        setFilterQuery("");
+        resetVisible();
+      },
+    });
+  if (customDates)
+    activePills.push({
+      key: "dates",
+      label: `${fmtDay(dateFrom)} – ${fmtDay(dateTo)}`,
+      clear: () => {
+        setDateFrom(defaultDates.from);
+        setDateTo(defaultDates.to);
+        resetVisible();
+      },
+    });
+
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const [filterSession, setFilterSession] = useState(0);
+  const openFilterSheet = () => {
+    setFilterSession((n) => n + 1);
+    setFilterSheetOpen(true);
+  };
 
   // Group by date
   const grouped = useMemo(() => {
@@ -416,8 +539,11 @@ function TransactionsPage() {
     handledSaved.current = savedParam;
     onSavedRef.current(savedParam);
     // Drop the param so a refresh or a back-navigation doesn't re-scroll.
-    router.replace("/transactions", { scroll: false });
-  }, [savedParam, loadingTransactions, grouped, router]);
+    router.replace(
+      filtersQuery ? `/transactions?${filtersQuery}` : "/transactions",
+      { scroll: false },
+    );
+  }, [savedParam, loadingTransactions, grouped, router, filtersQuery]);
 
   useEffect(
     () => subscribeSaved((id) => onSavedRef.current(id)),
@@ -451,6 +577,12 @@ function TransactionsPage() {
             ? `until-${dateTo}`
             : today;
     downloadCsv(`kirapoket-transactions-${rangeSuffix}.csv`, csv);
+    // Export follows the filters, which isn't obvious from a button in the
+    // header, so say so.
+    const n = filtered.length;
+    toast.success(
+      `Exported ${n} transaction${n === 1 ? "" : "s"}${hasActiveFilters ? " (filtered)" : ""}.`,
+    );
   };
 
   const formatMoney = (n: number, type: string) => {
@@ -468,243 +600,135 @@ function TransactionsPage() {
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-semibold">Transactions</h1>
-        <div className="flex items-center gap-2 sm:gap-2">
-          {hasAnyTransactions && hasActiveFilters && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-2"
-              onClick={clearFilters}
-              aria-label="Clear filters"
-            >
-              <XIcon />
-              <span className="hidden sm:inline">Clear filters</span>
-            </Button>
-          )}
-          {hasAnyTransactions && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-2"
-              onClick={handleExport}
-              disabled={filtered.length === 0}
-              aria-label="Export"
-            >
-              <DownloadIcon />
-              <span className="hidden sm:inline">Export</span>
-            </Button>
-          )}
-          {/* No Add button here. Every breakpoint already carries one: the
-              sidebar on desktop, the centre of the bottom nav on a phone, and
-              the empty states below own the action when the list is bare.
-              Keeping a third put two solid primary buttons on screen at once
-              on desktop, against docs/ui-patterns.md. */}
-        </div>
+        {/* No Add button here. Every breakpoint already carries one: the
+            sidebar on desktop, the centre of the bottom nav on a phone, and
+            the empty states below own the action when the list is bare.
+            Keeping a third put two solid primary buttons on screen at once
+            on desktop, against docs/ui-patterns.md. Clear lives with the
+            filters below, so this row never shifts. */}
+        {hasAnyTransactions && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="gap-2"
+            onClick={handleExport}
+            disabled={filtered.length === 0}
+          >
+            <DownloadIcon />
+            Export
+          </Button>
+        )}
       </div>
 
-      {/* Filters, hidden until there is something to filter */}
+      {/* Filters, hidden until there is something to filter. Period stays
+          one tap away since it is the one changed most; the rest sit in the
+          sheet so the list starts near the top of the screen. */}
       {hasAnyTransactions && (
-        <div className="grid grid-cols-2 gap-2">
-          <Select
-            value={filterType}
-            onValueChange={(v) => {
-              setFilterType((v ?? "all") as FilterType);
-              resetVisible();
-            }}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue>
-                {
-                  {
-                    all: "All types",
-                    expense: "Expense",
-                    income: "Income",
-                    transfer: "Transfer",
-                  }[filterType]
-                }
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All types</SelectItem>
-              <SelectItem value="expense">Expense</SelectItem>
-              <SelectItem value="income">Income</SelectItem>
-              <SelectItem value="transfer">Transfer</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select
-            value={filterAccount}
-            onValueChange={(v) => {
-              setFilterAccount(v ?? "all");
-              resetVisible();
-            }}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue>
-                {filterAccount === "all"
-                  ? "All accounts"
-                  : (accounts.find((a) => a.id === filterAccount)?.name ??
-                    "Account")}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All accounts</SelectItem>
-              {accounts.map((a) => (
-                <SelectItem key={a.id} value={a.id}>
-                  {a.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Category filter, full width */}
-          {(() => {
-            const l1Cats = categories
-              .filter((c) => c.level === 1)
-              .sort((a, b) => {
-                const order: Record<string, number> = {
-                  needs: 0,
-                  wants: 1,
-                  savings: 2,
-                };
-                return (order[a.type ?? ""] ?? 9) - (order[b.type ?? ""] ?? 9);
-              });
-            const selectedCat =
-              filterCategory !== "all" ? categoryMap[filterCategory] : null;
-            return (
-              <Select
-                value={filterCategory}
-                onValueChange={(v) => {
-                  setFilterCategory(v ?? "all");
-                  resetVisible();
-                }}
-              >
-                <SelectTrigger className="w-full col-span-2">
-                  <SelectValue>
-                    {selectedCat ? selectedCat.name : "All categories"}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All categories</SelectItem>
-                  {/* §8, a dropdown is just a floating box: it can carry the
-                      same Needs/Wants/Savings grouping the rest of the app
-                      uses. This previously flattened all three roots away and
-                      faked depth with a "·" prefix. */}
-                  {l1Cats.map((l1) => {
-                    const l2s = categories
-                      .filter((c) => c.level === 2 && c.parentId === l1.id)
-                      .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-                    if (l2s.length === 0) return null;
-                    return (
-                      <SelectGroup key={l1.id}>
-                        <SelectSeparator />
-                        <SelectLabel className="flex items-center gap-2">
-                          <span
-                            className="size-2 shrink-0 rounded-full"
-                            style={{ backgroundColor: l1Color(l1.type) }}
-                          />
-                          {l1.name}
-                        </SelectLabel>
-                        {l2s.map((l2) => {
-                          const l3s = categories
-                            .filter(
-                              (c) => c.level === 3 && c.parentId === l2.id,
-                            )
-                            .sort(
-                              (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
-                            );
-                          return [
-                            <SelectItem key={l2.id} value={l2.id}>
-                              {l2.name}
-                            </SelectItem>,
-                            ...l3s.map((l3) => (
-                              <SelectItem
-                                key={l3.id}
-                                value={l3.id}
-                                className="pl-8 text-muted-foreground"
-                              >
-                                {l3.name}
-                              </SelectItem>
-                            )),
-                          ];
-                        })}
-                      </SelectGroup>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            );
-          })()}
-
-          {/* Period presets, the common cases (this cycle, last cycle) are one
-              tap; From/To below stay for anything else. */}
-          <Select value={periodValue} onValueChange={applyPeriod}>
-            <SelectTrigger className="w-full col-span-2">
-              <SelectValue>{periodLabel}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {cyclePresets.map((p) => (
-                <SelectItem key={p.key} value={p.key}>
-                  {p.label}
-                </SelectItem>
-              ))}
-              <SelectSeparator />
-              <SelectItem value="all">All time</SelectItem>
-              {/* Only reachable by editing the dates by hand, but the trigger
-                  needs a matching item to render against. */}
-              {periodValue === "custom" && (
-                <SelectItem value="custom">Custom range</SelectItem>
-              )}
-            </SelectContent>
-          </Select>
-
-          <label className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-            <span className="text-xs text-muted-foreground shrink-0">From</span>
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value);
-                resetVisible();
-              }}
-              className="text-sm pointer-coarse:text-base bg-transparent outline-none w-full [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-            />
-          </label>
-          <label className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
-            <span className="text-xs text-muted-foreground shrink-0">To</span>
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => {
-                setDateTo(e.target.value);
-                resetVisible();
-              }}
-              className="text-sm pointer-coarse:text-base bg-transparent outline-none w-full [&::-webkit-calendar-picker-indicator]:opacity-50 [&::-webkit-calendar-picker-indicator]:cursor-pointer"
-            />
-          </label>
-        </div>
-      )}
-
-      {/* Source has no control of its own, so arriving from the home summary
-          would otherwise filter the list with nothing on screen to say why. */}
-      {filterSources.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {filterSources.map((src) => (
-            <button
-              key={src}
-              type="button"
-              onClick={() => {
-                setFilterSources((prev) => prev.filter((s) => s !== src));
-                resetVisible();
-              }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-medium transition-colors hover:bg-primary/20"
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <Select value={periodValue} onValueChange={applyPeriod}>
+              <SelectTrigger className="min-w-0 flex-1">
+                <SelectValue>{periodLabel}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {cyclePresets.map((p) => (
+                  <SelectItem key={p.key} value={p.key}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+                <SelectSeparator />
+                <SelectItem value="all">All time</SelectItem>
+                {/* Only reachable through custom dates, but the trigger
+                    needs a matching item to render against. */}
+                {periodValue === "custom" && (
+                  <SelectItem value="custom">Custom range</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="outline"
+              className="shrink-0"
+              onClick={openFilterSheet}
             >
-              {incomeSourceMeta(src as IncomeSource).label}
-              <XIcon className="size-3" />
-            </button>
-          ))}
+              <SlidersHorizontalIcon />
+              Filters
+              {activePills.length > 0 && (
+                <span className="rounded-full bg-primary px-2 text-xs font-medium text-primary-foreground tabular-nums">
+                  {activePills.length}
+                </span>
+              )}
+            </Button>
+          </div>
+
+          {/* What is narrowing the list, each removable on its own. */}
+          {activePills.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {activePills.map((p) => (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={p.clear}
+                  aria-label={`Remove filter: ${p.label}`}
+                  className="inline-flex max-w-full items-center gap-1 rounded-full border border-primary bg-primary/10 px-3 py-1 pointer-coarse:py-2 text-xs font-medium transition-colors hover:bg-primary/20"
+                >
+                  <span className="truncate">{p.label}</span>
+                  <XIcon className="size-3 shrink-0" />
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={clearFilters}
+                className="px-2 py-1 pointer-coarse:py-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          {filtered.length > 0 && (
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {filtered.length} transaction{filtered.length === 1 ? "" : "s"}
+              {totals.out > 0 && <> · {formatMoney(totals.out, "")} out</>}
+              {totals.in > 0 && <> · {formatMoney(totals.in, "")} in</>}
+            </p>
+          )}
+
+          {/* Held-for-others money has two sides: it comes in under the Held
+              source and goes out as expenses paid for others. Viewing one
+              side, offer the other for the same dates. */}
+          {filterType === "income" &&
+            normalizeSources(filterSources).join(",") === "held" && (
+              <button
+                type="button"
+                onClick={() =>
+                  applyFilters({
+                    ...filters,
+                    type: "expense",
+                    sources: [],
+                    category: "all",
+                    paidFor: "others",
+                  })
+                }
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                See what you&apos;ve spent from it →
+              </button>
+            )}
         </div>
       )}
+
+      <TransactionFilterSheet
+        open={filterSheetOpen}
+        onOpenChange={setFilterSheetOpen}
+        session={filterSession}
+        value={filters}
+        defaults={defaultFilters}
+        onApply={applyFilters}
+        transactions={transactions}
+        accounts={accounts}
+        categories={categories}
+        categoryMap={categoryMap}
+      />
 
       {/* List */}
       {loadingTransactions ? (
@@ -886,7 +910,15 @@ function TransactionsPage() {
                               ? `${account?.name ?? "—"} → ${toAccount?.name ?? "—"}${tx.note ? ` · ${tx.note}` : ""}`
                               : tx.type === "income"
                                 ? account?.name
-                                : `${account?.name}${tx.note ? ` · ${tx.note}` : ""}`}
+                                : [
+                                    account?.name,
+                                    whoseMoneyLabel(tx, (n) =>
+                                      formatMoney(n, ""),
+                                    ),
+                                    tx.note,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
                           </p>
                         </div>
                         <span
@@ -1038,10 +1070,14 @@ function TransactionsPage() {
                       <span>{incomeSourceMeta(incomeSourceOf(tx)).label}</span>
                     </p>
                   )}
-                  {tx.type === "expense" && tx.forOthers && (
+                  {whoseMoneyLabel(tx, (n) => formatMoney(n, "")) && (
                     <p className="flex items-center gap-2">
                       <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
-                      <span>Paid for others</span>
+                      <span>
+                        {whoseMoneyLabel(tx, (n) => formatMoney(n, ""))}
+                        {isSplitExpense(tx) &&
+                          ` · ${formatMoney(ownShare(tx), "")} yours`}
+                      </span>
                     </p>
                   )}
                   {tx.note && tx.type !== "income" && (

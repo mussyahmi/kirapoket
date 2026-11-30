@@ -10,7 +10,7 @@ interface Release {
 }
 
 // Bump this whenever the changelog is updated for a release.
-const LAST_UPDATED = "29 November 2026";
+const LAST_UPDATED = "30 November 2026";
 
 // Each entry covers a minor version line (0.1.x / 0.2.x / 0.3.x).
 // Patch is bumped on every commit — individual patches are not listed.
@@ -25,9 +25,39 @@ const LAST_UPDATED = "29 November 2026";
 // • NEVER include admin panel features — the changelog is public.
 const releases: Release[] = [
   {
-    version: "0.21.x",
-    dateRange: "2026-11-28 – present",
+    version: "0.22.x",
+    dateRange: "2026-11-30 – present",
     latest: true,
+    changes: [
+      {
+        type: "feat",
+        text: "One payment can now be part your money and part someone else's. Pick Both under Whose money?, say how much was theirs, and it saves as a single transaction: the account goes down by the whole amount, only your part counts towards your spending and budgets, and the rest comes out of the money you are holding for others. Before, a bill paid this way had to be logged twice",
+      },
+      {
+        type: "feat",
+        text: "Filtering your transactions has moved into one Filters panel, so the list starts near the top of the screen instead of under six controls. Pick a type, account, category, income source or whose money it was, search your notes, and the button tells you how many transactions will show before you close it. Whatever is filtering the list appears as a row of tags above it, each one a tap to remove",
+      },
+      {
+        type: "feat",
+        text: "Your transaction list now shows the total for whatever you are looking at: how many transactions, how much went out and how much came in. Filter to one category and last cycle, and that line is your answer",
+      },
+      {
+        type: "feat",
+        text: "Income can now be filtered by where it came from, earned, gift, borrowed and the rest, and expenses by whose money paid for them. Looking at money you are holding for others, one tap shows what you have spent from it",
+      },
+      {
+        type: "fix",
+        text: "Your filters now survive going back, refreshing the page and opening a link from your home screen, instead of resetting to this cycle",
+      },
+      {
+        type: "fix",
+        text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, and the MariSolat icon is the current one",
+      },
+    ],
+  },
+  {
+    version: "0.21.x",
+    dateRange: "2026-11-28 – 2026-11-29",
     changes: [
       {
         type: "feat",

@@ -397,12 +397,20 @@ export function AppShell({
                 href={href}
                 className={cn(
                   "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  // Tinted, not solid: Add Transaction above is the one solid
+                  // primary in the sidebar. Dark text stays readable on the
+                  // tint; the orange icon carries the colour.
                   isActive(href)
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-primary/10 font-semibold text-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon className="size-4 shrink-0" />
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    isActive(href) && "text-primary",
+                  )}
+                />
                 <span className="flex-1">{label}</span>
                 {href === "/debts" && unsettledCount > 0 && (
                   <span className="ml-auto min-w-5 h-5 rounded-full bg-danger text-white text-xs font-semibold flex items-center justify-center px-1">
@@ -418,7 +426,7 @@ export function AppShell({
               className={cn(
                 "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
                 isActive("/admin")
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-primary/10 font-semibold text-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >

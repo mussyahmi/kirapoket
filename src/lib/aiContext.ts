@@ -13,7 +13,12 @@ import type {
   Debt,
   UserProfile,
 } from "@/lib/types";
-import { sumEarnedIncome, isOwnExpense, heldForOthersBalance } from "./income";
+import {
+  sumEarnedIncome,
+  isOwnExpense,
+  ownShare,
+  heldForOthersBalance,
+} from "./income";
 import {
   amountDueNow,
   dueThisCycle,
@@ -85,9 +90,7 @@ export function buildAssistantContext({
     (t) => t.date >= startStr && t.date <= endStr,
   );
   const income = sumEarnedIncome(cycleTx);
-  const expenses = cycleTx
-    .filter(isOwnExpense)
-    .reduce((s, t) => s + t.amount, 0);
+  const expenses = cycleTx.reduce((s, t) => s + ownShare(t), 0);
 
   const lines: string[] = [];
 
@@ -306,9 +309,7 @@ export function buildAssistantContext({
   );
   if (prevTx.length) {
     const pIncome = sumEarnedIncome(prevTx);
-    const pExpenses = prevTx
-      .filter(isOwnExpense)
-      .reduce((s, t) => s + t.amount, 0);
+    const pExpenses = prevTx.reduce((s, t) => s + ownShare(t), 0);
     lines.push(
       `- Last cycle for comparison: income ${rm(pIncome)}, expenses ${rm(pExpenses)}, net ${rm(pIncome - pExpenses)}`,
     );
@@ -329,7 +330,7 @@ export function buildAssistantContext({
   const recentTx = cycleTx.filter(
     (t) => isOwnExpense(t) && t.date >= windowStart,
   );
-  const recentSpend = recentTx.reduce((s, t) => s + t.amount, 0);
+  const recentSpend = recentTx.reduce((s, t) => s + ownShare(t), 0);
   const recentDays = Math.min(daysElapsed, WINDOW);
   const recentRate = recentSpend / recentDays;
 
@@ -362,7 +363,7 @@ export function buildAssistantContext({
     const name = t.categoryId ? catMap[t.categoryId]?.name : undefined;
     if (!name) continue;
     const seen = (recentByCat[name] ??= { total: 0, count: 0 });
-    seen.total += t.amount;
+    seen.total += ownShare(t);
     seen.count += 1;
   }
   const topRecent = Object.entries(recentByCat)
@@ -384,10 +385,10 @@ export function buildAssistantContext({
   for (const t of cycleTx) {
     if (!isOwnExpense(t) || !t.categoryId) continue;
     const root = rootOf(t.categoryId);
-    if (root) l1Spend[root.id] = (l1Spend[root.id] ?? 0) + t.amount;
+    if (root) l1Spend[root.id] = (l1Spend[root.id] ?? 0) + ownShare(t);
     const leaf = catMap[t.categoryId];
     if (leaf?.level === 3) {
-      l3Spend[leaf.id] = (l3Spend[leaf.id] ?? 0) + t.amount;
+      l3Spend[leaf.id] = (l3Spend[leaf.id] ?? 0) + ownShare(t);
       l3Count[leaf.id] = (l3Count[leaf.id] ?? 0) + 1;
     }
   }
@@ -449,7 +450,7 @@ export function buildAssistantContext({
 
   lines.push("SPENDING BY CATEGORY (this cycle):");
   lines.push(
-    "Each line is already a finished sentence: the amount spent, the budget it is measured against, and what is left or how far over. Quote those figures exactly as written and never recompute them. A category saying \"no budget set\" cannot be over or under budget, so describe its spending without any budget comparison.",
+    'Each line is already a finished sentence: the amount spent, the budget it is measured against, and what is left or how far over. Quote those figures exactly as written and never recompute them. A category saying "no budget set" cannot be over or under budget, so describe its spending without any budget comparison.',
   );
   for (const l1 of l1s) {
     const spent = l1Spend[l1.id] ?? 0;
@@ -469,9 +470,7 @@ export function buildAssistantContext({
       const n = l3Count[c.id] ?? 0;
       // The count matters as much as the total: twenty RM25 coffees and one
       // RM500 bill look identical as a sum, and only one of them is a habit.
-      lines.push(
-        `    - ${c.name}: ${budgetLabel(c, l3Spend[c.id] ?? 0, n)}`,
-      );
+      lines.push(`    - ${c.name}: ${budgetLabel(c, l3Spend[c.id] ?? 0, n)}`);
     }
     if (sortedL3.length > shownL3.length) {
       const rest = sortedL3
@@ -687,7 +686,10 @@ export function buildAssistantContext({
     // One line per person, not per entry. Four separate "you owe Wife" lines
     // read as four debts rather than one running tab, and invite the model to
     // quote whichever it happened to latch onto.
-    const byPerson = (arr: Debt[], phrase: (n: string, t: string) => string) => {
+    const byPerson = (
+      arr: Debt[],
+      phrase: (n: string, t: string) => string,
+    ) => {
       const totals = new Map<string, { total: number; n: number }>();
       for (const d of arr) {
         const seen = totals.get(d.personName) ?? { total: 0, n: 0 };
