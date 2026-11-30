@@ -1,5 +1,6 @@
 "use client";
 
+import { compareReleasesDesc, releaseLabel } from "@/lib/release";
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
@@ -184,26 +185,20 @@ export default function AdminPage() {
     return best;
   }, [users]);
 
-  // App-version distribution, newest build first, for spotting stale/cached
+  // App-version distribution, newest release first, for spotting stale/cached
   // builds — sorted by version rather than by count so the tail of old builds
-  // reads in order. Unknown (never reported a version) sorts last.
+  // reads in order. Grouped the way What's new is (releaseLabel), so a chip
+  // always names an entry on that page. Unknown sorts last.
   const versionDist = useMemo(() => {
     const counts: Record<string, number> = {};
     users.forEach((u) => {
-      const v = u.lastAppVersion ?? "unknown";
+      const v = u.lastAppVersion ? releaseLabel(u.lastAppVersion) : "unknown";
       counts[v] = (counts[v] ?? 0) + 1;
     });
-    const parts = (v: string) => v.split(".").map((n) => parseInt(n, 10) || 0);
     return Object.entries(counts).sort(([a], [b]) => {
       if (a === "unknown") return 1;
       if (b === "unknown") return -1;
-      const pa = parts(a);
-      const pb = parts(b);
-      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-        const diff = (pb[i] ?? 0) - (pa[i] ?? 0);
-        if (diff !== 0) return diff;
-      }
-      return 0;
+      return compareReleasesDesc(a, b);
     });
   }, [users]);
 
@@ -544,10 +539,17 @@ export default function AdminPage() {
                 {versionDist.map(([v, count]) => (
                   <span
                     key={v}
+                    // Unknown = signed up but has not opened the app since it
+                    // started recording versions.
+                    title={
+                      v === "unknown"
+                        ? "Has not opened the app since versions were recorded"
+                        : undefined
+                    }
                     className="text-xs tabular-nums rounded-lg bg-muted px-2 py-1"
                   >
                     <span className="font-medium">
-                      {v === "unknown" ? "—" : `v${v}`}
+                      {v === "unknown" ? "Not seen since tracking" : `v${v}`}
                     </span>
                     <span className="text-muted-foreground"> · {count}</span>
                   </span>
@@ -660,7 +662,15 @@ export default function AdminPage() {
                               · {formatDistanceToNow(when, { addSuffix: true })}
                             </>
                           )}
-                          {f.appVersion && <> · v{f.appVersion}</>}
+                          {f.appVersion && (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <span title={`v${f.appVersion}`}>
+                                v{releaseLabel(f.appVersion)}
+                              </span>
+                            </>
+                          )}
                         </p>
                       </div>
                     </div>
@@ -782,7 +792,12 @@ export default function AdminPage() {
                           <p className="text-xs text-muted-foreground mt-0.5">
                             {u.lastLogin && formatTimestamp(u.lastLogin)}
                             {u.lastLogin && u.lastAppVersion && " · "}
-                            {u.lastAppVersion && `v${u.lastAppVersion}`}
+                            {u.lastAppVersion && (
+                              // Same name as What's new; exact build on hover.
+                              <span title={`v${u.lastAppVersion}`}>
+                                v{releaseLabel(u.lastAppVersion)}
+                              </span>
+                            )}
                           </p>
                         )}
                         {/* Counters, never content. Says someone has been
