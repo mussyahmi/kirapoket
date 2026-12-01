@@ -1,3 +1,7 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { quotaStore } from "@/lib/quota";
 import { CloudOffIcon, RotateCcwIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -86,6 +90,13 @@ export function LoadError({
   what: string;
   onRetry?: () => void;
 }) {
+  // When the day's reads are gone, "check your network and try again" is
+  // wrong twice: it is not their network, and the retry cannot succeed.
+  const quotaOut = useSyncExternalStore(
+    quotaStore.subscribe,
+    quotaStore.get,
+    () => false,
+  );
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-16 text-center">
       <div className="bg-danger-soft flex size-16 items-center justify-center rounded-full">
@@ -96,8 +107,9 @@ export function LoadError({
           Couldn&apos;t load your {what}
         </p>
         <p className="text-muted-foreground mx-auto max-w-[34ch] text-sm">
-          Your data is safe, this is a connection problem. Check your network
-          and try again.
+          {quotaOut
+            ? "Your data is safe. KiraPoket is being rate limited right now, so give it a moment before trying again."
+            : "Your data is safe, this is a connection problem. Check your network and try again."}
         </p>
       </div>
       {onRetry && (

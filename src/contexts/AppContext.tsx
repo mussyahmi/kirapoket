@@ -56,6 +56,7 @@ import {
 import { Timestamp } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
 import { ADMIN_UID } from "@/lib/admin";
+import { noteFirestoreError } from "@/lib/quota";
 
 export { ADMIN_UID };
 
@@ -462,6 +463,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoadError((e) => ({ ...e, profile: false }));
     } catch (err) {
       console.error("Failed to load profile", err);
+      noteFirestoreError(err);
       setLoadError((e) => ({ ...e, profile: true }));
     } finally {
       setLoadingProfile(false);
@@ -485,6 +487,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoadError((e) => ({ ...e, accounts: false }));
     } catch (err) {
       console.error("Failed to load accounts", err);
+      noteFirestoreError(err);
       setLoadError((e) => ({ ...e, accounts: true }));
     } finally {
       setLoadingAccounts(false);
@@ -500,6 +503,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoadError((e) => ({ ...e, categories: false }));
     } catch (err) {
       console.error("Failed to load categories", err);
+      noteFirestoreError(err);
       setLoadError((e) => ({ ...e, categories: true }));
     } finally {
       setLoadingCategories(false);
@@ -515,6 +519,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoadError((e) => ({ ...e, transactions: false }));
     } catch (err) {
       console.error("Failed to load transactions", err);
+      noteFirestoreError(err);
       setLoadError((e) => ({ ...e, transactions: true }));
     } finally {
       setLoadingTransactions(false);
@@ -530,6 +535,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setLoadError((e) => ({ ...e, debts: false }));
     } catch (err) {
       console.error("Failed to load debts", err);
+      noteFirestoreError(err);
       setLoadError((e) => ({ ...e, debts: true }));
     } finally {
       setLoadingDebts(false);

@@ -157,8 +157,11 @@ export default function AdminPage() {
   const [seedingDemo, setSeedingDemo] = useState(false);
   // uid currently being granted or revoked assistant access.
   const [togglingAccess, setTogglingAccess] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<Feedback[]>([]);
-  const [loadingFeedback, setLoadingFeedback] = useState(true);
+  // Feedback is fetched when the panel is opened, not with the page. A
+  // hundred documents on every visit to a page nobody opens the panel on is
+  // a hundred documents of the daily read allowance spent on nothing.
+  const [feedback, setFeedback] = useState<Feedback[] | null>(null);
+  const [loadingFeedback, setLoadingFeedback] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   // Assistant usage, counters only. Shows who is actually using it without
   // opening anyone's conversations.
@@ -181,9 +184,6 @@ export default function AdminPage() {
     getAllUsers()
       .then(setUsers)
       .finally(() => setLoading(false));
-    getRecentFeedback(100)
-      .then(setFeedback)
-      .finally(() => setLoadingFeedback(false));
     getAllAiUsage()
       .then(setAiUsage)
       .catch(() => setAiUsage({}));
@@ -711,7 +711,16 @@ export default function AdminPage() {
         {/* Feedback */}
         <div className="rounded-xl border border-border overflow-hidden">
           <button
-            onClick={() => setFeedbackOpen((v) => !v)}
+            onClick={() => {
+              setFeedbackOpen((v) => !v);
+              if (feedback === null && !loadingFeedback) {
+                setLoadingFeedback(true);
+                getRecentFeedback(100)
+                  .then(setFeedback)
+                  .catch(() => setFeedback([]))
+                  .finally(() => setLoadingFeedback(false));
+              }
+            }}
             className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
           >
             <div className="flex items-center justify-center size-8 rounded-lg bg-primary/10 shrink-0">
@@ -722,7 +731,9 @@ export default function AdminPage() {
               <p className="text-xs text-muted-foreground">
                 {loadingFeedback
                   ? "Loading…"
-                  : `${feedback.length} response${feedback.length === 1 ? "" : "s"}`}
+                  : feedback === null
+                    ? "Tap to load"
+                    : `${feedback.length} response${feedback.length === 1 ? "" : "s"}`}
               </p>
             </div>
             {feedbackOpen ? (
@@ -733,12 +744,12 @@ export default function AdminPage() {
           </button>
           {feedbackOpen && (
             <div className="border-t border-border divide-y divide-border max-h-96 overflow-y-auto">
-              {feedback.length === 0 ? (
+              {!feedback || feedback.length === 0 ? (
                 <p className="px-4 py-6 text-center text-xs text-muted-foreground">
                   No feedback yet.
                 </p>
               ) : (
-                feedback.map((f) => {
+                (feedback ?? []).map((f) => {
                   const when = f.createdAt
                     ? typeof f.createdAt === "string"
                       ? new Date(f.createdAt)
@@ -1106,6 +1117,23 @@ export default function AdminPage() {
                           >
                             {u.referralSource ??
                               (u.referralAsked ? "Skipped" : "Not asked")}
+                          </span>
+                          {/* The one-shot marker behind `transaction_start`.
+                              Visible because when that event fails to appear,
+                              the first thing worth knowing is whether the
+                              marker was already spent. */}
+                          <span className="uppercase tracking-wide text-muted-foreground font-medium">
+                            · Add form
+                          </span>
+                          <span
+                            className={cn(
+                              "font-medium",
+                              u.transactionFormSeen
+                                ? "text-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {u.transactionFormSeen ? "Seen" : "Not yet"}
                           </span>
                         </div>
 

@@ -31,6 +31,7 @@ import { LogoMark } from "@/components/common/LogoMark";
 import FeedbackButton from "@/components/common/FeedbackButton";
 import SupportButton from "@/components/common/SupportButton";
 import PullToRefresh from "@/components/common/PullToRefresh";
+import { QuotaNotice } from "@/components/common/QuotaNotice";
 import pkg from "../../../package.json";
 
 // Bottom nav — 4 core daily-use pages
@@ -587,6 +588,10 @@ export function AppShell({
             fullScreenMobile ? "pb-0" : "pb-32",
           )}
         >
+          {/* Above the page, not inside it: when reads are refused every
+              page is blank, so the explanation cannot live in any one of
+              them. */}
+          <QuotaNotice />
           <PullToRefresh onRefresh={refreshAll}>{children}</PullToRefresh>
         </main>
       </div>

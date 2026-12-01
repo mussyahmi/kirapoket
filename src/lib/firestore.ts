@@ -335,17 +335,26 @@ export async function claimDefaultAccountSeed(uid: string): Promise<boolean> {
 }
 
 /**
- * Atomically claims the one-time "opened the add form" marker. Returns true
- * only for the caller that flips `transactionFormSeen` from unset to true, so
- * the activity is logged once per user however many tabs are open.
+ * Records, once ever, that this user opened the add-transaction form.
+ *
+ * The marker and the activity are written in one transaction on purpose. An
+ * earlier version claimed the marker first and logged afterwards, which meant
+ * a failed log — a rate limit, a dropped connection — burned the marker and
+ * lost the event permanently, since every later open saw the flag and did
+ * nothing. Either both land or neither does.
  */
-export async function claimFirstTransactionForm(uid: string): Promise<boolean> {
+export async function markFirstTransactionForm(uid: string): Promise<void> {
   const ref = doc(db, "users", uid);
-  return runTransaction(db, async (tx) => {
+  await runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists() || snap.data().transactionFormSeen) return false;
+    if (!snap.exists() || snap.data().transactionFormSeen) return;
     tx.set(ref, { transactionFormSeen: true }, { merge: true });
-    return true;
+    tx.set(doc(collection(db, "activities")), {
+      userId: uid,
+      type: "transaction_start" satisfies ActivityType,
+      description: "Opened the add transaction form",
+      timestamp: Timestamp.now(),
+    });
   });
 }
 
@@ -734,22 +743,34 @@ export async function getRecentActivities(n = 50): Promise<Activity[]> {
  * why this reads the log instead of adding a field nobody can populate for
  * the users who already exist.
  */
-export async function getEngagementStats(
-  activeSince: Date,
-  max = 3000,
-): Promise<{
+export type EngagementStats = {
   everLogged: Set<string>;
   active: Set<string>;
-  /**
-   * Each user's most recent action type. The scan is already ordered newest
-   * first, so the first row seen for a uid is their last one: "where did this
-   * person stop" falls out of the same documents, at no extra read. Users
-   * whose last action predates the scan window are simply absent.
-   */
   lastAction: Record<string, ActivityType>;
   scanned: number;
   capped: boolean;
-}> {
+};
+
+/**
+ * The scan is the single most expensive read in the app: up to 3000 documents,
+ * every time the admin page mounts. Fifteen visits spends a whole day of the
+ * Spark free tier's 50,000 reads, which is exactly how the app went down on
+ * 1 Dec 2026 — screenshots for a conversation, not users using anything.
+ *
+ * So the result is held for the session and reused. Engagement over thirty
+ * days does not change minute to minute, and the admin page can ask for a
+ * fresh one explicitly when it matters.
+ */
+let engagementCache: { at: number; value: EngagementStats } | null = null;
+const ENGAGEMENT_TTL_MS = 10 * 60 * 1000;
+
+export async function getEngagementStats(
+  activeSince: Date,
+  max = 3000,
+): Promise<EngagementStats> {
+  if (engagementCache && Date.now() - engagementCache.at < ENGAGEMENT_TTL_MS) {
+    return engagementCache.value;
+  }
   const q = query(
     collection(db, "activities"),
     orderBy("timestamp", "desc"),
@@ -775,13 +796,21 @@ export async function getEngagementStats(
     if (ms >= cutoff) active.add(a.userId);
   });
 
-  return {
+  const value: EngagementStats = {
     everLogged,
     active,
+    /**
+     * Each user's most recent action type. The scan is already ordered newest
+     * first, so the first row seen for a uid is their last one: "where did
+     * this person stop" falls out of the same documents, at no extra read.
+     * Users whose last action predates the window are simply absent.
+     */
     lastAction,
     scanned: snap.size,
     capped: snap.size >= max,
   };
+  engagementCache = { at: Date.now(), value };
+  return value;
 }
 
 /** Records a feedback pulse response. Message is omitted when empty. */

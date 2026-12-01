@@ -40,6 +40,10 @@ const releases: Release[] = [
         type: "fix",
         text: "The Filters panel now labels each level of the category picker, Category, Subcategory and Item, the same way the add transaction form does",
       },
+      {
+        type: "fix",
+        text: "If KiraPoket ever can't reach your data, it now says so plainly at the top of the screen and tells you nothing is lost, instead of showing an error that blamed your connection",
+      },
     ],
   },
   {
