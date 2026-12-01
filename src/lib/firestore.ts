@@ -337,25 +337,20 @@ export async function claimDefaultAccountSeed(uid: string): Promise<boolean> {
 /**
  * Records, once ever, that this user opened the add-transaction form.
  *
- * The marker and the activity are written in one transaction on purpose. An
- * earlier version claimed the marker first and logged afterwards, which meant
- * a failed log — a rate limit, a dropped connection — burned the marker and
- * lost the event permanently, since every later open saw the flag and did
- * nothing. Either both land or neither does.
+ * Deliberately two plain writes in this order, not a transaction. The order
+ * is the whole safety property: if the activity fails to write, the marker is
+ * never set, so the next open tries again. Marking first and logging after
+ * was the original shape, and a failed log burned the marker and lost the
+ * event for good.
+ *
+ * A transaction was the second attempt and was worse: it added an RPC that
+ * turned out to fail where plain writes did not, and the atomicity bought
+ * nothing. The worst a race between two tabs can do here is write the row
+ * twice, which is a far cheaper mistake than losing it.
  */
 export async function markFirstTransactionForm(uid: string): Promise<void> {
-  const ref = doc(db, "users", uid);
-  await runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists() || snap.data().transactionFormSeen) return;
-    tx.set(ref, { transactionFormSeen: true }, { merge: true });
-    tx.set(doc(collection(db, "activities")), {
-      userId: uid,
-      type: "transaction_start" satisfies ActivityType,
-      description: "Opened the add transaction form",
-      timestamp: Timestamp.now(),
-    });
-  });
+  await logActivity(uid, "transaction_start", "Opened the add transaction form");
+  await updateUserProfile(uid, { transactionFormSeen: true });
 }
 
 export async function deleteCycleStart(

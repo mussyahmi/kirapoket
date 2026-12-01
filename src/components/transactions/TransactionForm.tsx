@@ -24,6 +24,7 @@ import {
   markFirstTransactionForm,
   getSalaryCycleRange,
 } from "@/lib/firestore";
+import { noteFirestoreError } from "@/lib/quota";
 import { computeBudgetImpact, type BudgetImpact } from "@/lib/budget";
 import {
   INCOME_SOURCES,
@@ -61,6 +62,9 @@ function categoryPath(
   const grandparent = categories.find((c) => c.id === parent?.parentId);
   return { l1: grandparent?.id ?? null, l2: parent?.id ?? null, l3: cat.id };
 }
+
+/** uids already tried this page load, successfully or not. */
+const markerAttempted = new Set<string>();
 
 export function TransactionForm({
   embedded = false,
@@ -124,7 +128,14 @@ export function TransactionForm({
   useEffect(() => {
     if (skipMarker || !ownUid) return;
     if (userProfile?.transactionFormSeen) return;
-    void markFirstTransactionForm(ownUid);
+    // Tried at most once per page load. A `void` with no catch turned a
+    // failed write into an unhandled rejection, which Next renders full
+    // screen in development: measurement must never be able to break the
+    // thing it measures. And without the guard a write that keeps failing
+    // would retry on every open, for nothing.
+    if (markerAttempted.has(ownUid)) return;
+    markerAttempted.add(ownUid);
+    markFirstTransactionForm(ownUid).catch(noteFirestoreError);
   }, [skipMarker, ownUid, userProfile?.transactionFormSeen]);
   /**
    * Names already on the Debts page, offered as taps. The same handful of

@@ -449,7 +449,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         // stops leaves nothing in the log, and the admin funnel cannot tell
         // them apart from someone whose last action simply fell outside the
         // scan window.
-        void logActivity(uid, "signup", "Signed up");
+        logActivity(uid, "signup", "Signed up").catch(noteFirestoreError);
         setUserProfile(bootstrapped);
         setOwnProfile(bootstrapped);
         await ensureDefaultCategories(uid);
