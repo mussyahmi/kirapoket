@@ -1215,7 +1215,11 @@ export function MockShowcase() {
       {/* Device frame. The bezel sits outside the screen so the app inside
           stays at true scale; it is slimmer on a phone, where every pixel of
           width counts. */}
-      <div className="bg-device-bezel relative rounded-[2rem] p-2 shadow-e5 md:rounded-[2.75rem] md:p-3">
+      {/* w-fit so the bezel hugs the screen. The screen is a fixed-width
+          block (393px times the zoom), so in a w-full parent it sat flush
+          left and whatever width was left over piled up as bezel: 8px on the
+          left against 20px on the right at 390, and 36px at 430. */}
+      <div className="bg-device-bezel relative mx-auto w-fit rounded-[2rem] p-2 shadow-e5 md:rounded-[2.75rem] md:p-3">
         <span
           aria-hidden
           className="absolute top-[5px] left-1/2 h-1 w-12 -translate-x-1/2 rounded-full bg-white/20 md:top-[7px] md:w-14"
@@ -1254,9 +1258,20 @@ export function MockShowcase() {
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-8 h-6 bg-gradient-to-b from-background/70 to-transparent"
           />
+          {/* A solid strip the home indicator sits on, and the fade above it.
+              Two elements rather than one gradient because a gradient is
+              never fully opaque where it matters: at h-10 from background/90
+              the old one left the row behind the indicator clearly legible,
+              and a grey bar over live text reads as a stray scrollbar, not
+              as a phone. The strip is taller than the indicator's 8px offset
+              so nothing shows through it. */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-background/90 to-transparent"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-background"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-5 h-12 bg-gradient-to-t from-background to-transparent"
           />
           <span
             aria-hidden
