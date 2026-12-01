@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   ChevronDownIcon,
@@ -78,6 +79,28 @@ function ActivityRow({ activity }: { activity: Activity }) {
   );
 }
 
+const USERS_PAGE = 20;
+
+/**
+ * Three mutually exclusive answers to "what happened to this person", in
+ * funnel order. They partition the user list, so the counts always add up to
+ * the total, and "Stopped" is the one worth reading: those people got far
+ * enough to log something and then left, which is the app failing rather
+ * than the signup page failing.
+ *
+ * Someone active who never logged a transaction counts as Active, not Never
+ * logged: Active is the end state, and double-counting would break the
+ * partition.
+ */
+const SEGMENTS = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Active" },
+  { key: "stopped", label: "Stopped" },
+  { key: "never", label: "Never logged" },
+] as const;
+
+type Segment = (typeof SEGMENTS)[number]["key"];
+
 export default function AdminPage() {
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
@@ -86,6 +109,16 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [sortAsc, setSortAsc] = useState(false);
   const [search, setSearch] = useState("");
+  // The list is one expandable row per user and grows with every signup, so
+  // it pages the same way the transaction list does. Narrowing or re-sorting
+  // starts over: carrying a deep page across a new search would open on
+  // results the admin never scrolled to.
+  const [visibleUsers, setVisibleUsers] = useState(USERS_PAGE);
+  const [segment, setSegment] = useState<Segment>("all");
+  const narrowUsers = (fn: () => void) => {
+    fn();
+    setVisibleUsers(USERS_PAGE);
+  };
   const [expandedUid, setExpandedUid] = useState<string | null>(null);
   const [userActivities, setUserActivities] = useState<
     Record<string, Activity[]>
@@ -229,6 +262,32 @@ export default function AdminPage() {
     );
   }, [users, engagement]);
 
+  /**
+   * Which segment a user falls in. Null until the activity log has loaded,
+   * because every answer depends on it and guessing from lastLogin would put
+   * people in "Never logged" who have logged plenty.
+   */
+  const segmentOf = useMemo(() => {
+    if (!engagement) return null;
+    return (uid: string): Exclude<Segment, "all"> =>
+      engagement.active.has(uid)
+        ? "active"
+        : engagement.everLogged.has(uid)
+          ? "stopped"
+          : "never";
+  }, [engagement]);
+
+  const segmentCounts = useMemo(() => {
+    const counts: Record<Segment, number> = {
+      all: users.length,
+      active: 0,
+      stopped: 0,
+      never: 0,
+    };
+    if (segmentOf) users.forEach((u) => (counts[segmentOf(u.uid)] += 1));
+    return counts;
+  }, [users, segmentOf]);
+
   const mauPct = users.length ? Math.round((mau / users.length) * 100) : 0;
   const currentTarget =
     mau < EARLY_ADOPTER_TARGET ? EARLY_ADOPTER_TARGET : FULL_MONETIZE_TARGET;
@@ -238,18 +297,20 @@ export default function AdminPage() {
 
   const sortedUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const filtered = q
+    let filtered = q
       ? users.filter(
           (u) =>
             u.displayName?.toLowerCase().includes(q) ||
             u.email?.toLowerCase().includes(q),
         )
       : users;
+    if (segment !== "all" && segmentOf)
+      filtered = filtered.filter((u) => segmentOf(u.uid) === segment);
     return [...filtered].sort((a, b) => {
       const diff = lastLoginMs(b.lastLogin) - lastLoginMs(a.lastLogin);
       return sortAsc ? -diff : diff;
     });
-  }, [users, sortAsc, search]);
+  }, [users, sortAsc, search, segment, segmentOf]);
 
   if (authLoading) return null;
   if (!isAdmin) {
@@ -689,7 +750,9 @@ export default function AdminPage() {
               <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
               <Input
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) =>
+                  narrowUsers(() => setSearch(e.target.value))
+                }
                 placeholder="Search users…"
                 className="h-8 pl-8 text-xs bg-background"
               />
@@ -698,11 +761,43 @@ export default function AdminPage() {
               size="sm"
               variant="ghost"
               className="h-8 pointer-coarse:h-11 text-xs gap-1 text-muted-foreground shrink-0"
-              onClick={() => setSortAsc((v) => !v)}
+              onClick={() => narrowUsers(() => setSortAsc((v) => !v))}
             >
               {sortAsc ? "Oldest" : "Recent"} {sortAsc ? "↑" : "↓"}
             </Button>
           </div>
+
+          {/* Segments. Held back until the activity log lands rather than
+              rendered with zeroes, which would read as a finding. */}
+          {segmentOf && (
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 pb-3">
+              {SEGMENTS.map((seg) => (
+                <button
+                  key={seg.key}
+                  type="button"
+                  aria-pressed={segment === seg.key}
+                  onClick={() => narrowUsers(() => setSegment(seg.key))}
+                  className={cn(
+                    "tap-target inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    segment === seg.key
+                      ? "border-primary bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {seg.label}
+                  <span className="tabular-nums opacity-70">
+                    {segmentCounts[seg.key]}
+                  </span>
+                </button>
+              ))}
+              {engagement?.capped && (
+                <p className="w-full pt-1 text-xs text-warning-strong">
+                  Activity log hit the scan cap, so anyone whose last
+                  transaction fell outside it reads as Never logged.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* List */}
           {loading ? (
@@ -735,7 +830,7 @@ export default function AdminPage() {
             </p>
           ) : (
             <div className="divide-y divide-border">
-              {sortedUsers.map((u) => {
+              {sortedUsers.slice(0, visibleUsers).map((u) => {
                 const isExpanded = expandedUid === u.uid;
                 const acts = userActivities[u.uid];
                 const stats = userStats[u.uid];
@@ -1056,6 +1151,15 @@ export default function AdminPage() {
                   </div>
                 );
               })}
+              {visibleUsers < sortedUsers.length && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleUsers((v) => v + USERS_PAGE)}
+                  className="tap-target w-full py-2 text-sm text-muted-foreground link-underline active:bg-muted"
+                >
+                  Load more ({sortedUsers.length - visibleUsers} more)
+                </button>
+              )}
             </div>
           )}
         </div>

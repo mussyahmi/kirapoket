@@ -319,18 +319,29 @@
 /* Landing hero mock: a fixed viewport that pans through the full-height,
    true-scale dashboard replica so nothing has to be shrunk to fit. The inner
    element is translated by its own height minus the window height. */
+/* One way down, once. The showcase swaps to the next page the moment this
+   ends, so the return trip the old loop made would only repeat what the way
+   down had already shown. */
 @keyframes mock-pan {
   0%,
-  7% {
+  10% {
     transform: translateY(0);
   }
-  48%,
-  58% {
-    transform: translateY(calc(-100% + var(--mock-window)));
-  }
-  99%,
+  90%,
   100% {
-    transform: translateY(0);
+    /* min() guards a screen shorter than the window, where the arithmetic
+       turns positive and would pan it up off the top. */
+    transform: translateY(min(0px, calc(-100% + var(--mock-window))));
+  }
+}
+/* Carries the incoming screen in, so a swap is a cut softened rather than a
+   jump. Rides on the same element as the pan. */
+@keyframes mock-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 /* Real device metrics at every width — iPhone 15 / Pixel 8 class, 393 x 852
@@ -338,20 +349,63 @@
    so on a phone the frame rendered fluid-width against a fixed 30rem height,
    which is no phone at all. */
 .mock-window {
-  /* Derive the height from the width so the ratio holds at any size, without
-     percentages (which would resolve against the parent's height) or a size
-     container (which collapsed the box). 4rem = the page gutter plus bezel. */
-  --screen-w: min(393px, calc(100vw - 4rem));
+  /* Always a real device, never a narrowed one. The height is derived from
+     the width so the ratio holds, without percentages (which would resolve
+     against the parent's height) or a size container (which collapsed the
+     box). */
+  --screen-w: 393px;
   width: var(--screen-w);
   --mock-window: calc(var(--screen-w) * 852 / 393);
   height: var(--mock-window);
 }
 
-.mock-pan {
-  animation: mock-pan 34s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+/* Below the width that fits a 393px phone plus the page gutter and bezel
+   (4rem in all), zoom the whole device down instead of squeezing the
+   viewport inside it. The old rule shrank the screen to ~326px on a phone,
+   a width the app never renders at, and the dense rows on Budget collapsed
+   their category names to a single character there. Zoom keeps the layout
+   the one a real phone shows, just smaller on the page.
+
+   Stepped rather than fluid because CSS cannot divide a length by a length
+   to arrive at a unitless scale. Each step is the largest that still fits
+   its band: scale ≈ (viewport − 4rem) / 393. */
+@media (max-width: 28.5rem) {
+  .mock-window {
+    zoom: 0.86;
+  }
 }
+@media (max-width: 25.9rem) {
+  .mock-window {
+    zoom: 0.8;
+  }
+}
+@media (max-width: 23.9rem) {
+  .mock-window {
+    zoom: 0.72;
+  }
+}
+@media (max-width: 21.9rem) {
+  .mock-window {
+    zoom: 0.64;
+  }
+}
+@media (max-width: 19.9rem) {
+  .mock-window {
+    zoom: 0.56;
+  }
+}
+
+.mock-pan {
+  animation:
+    mock-pan var(--mock-seconds, 14s) cubic-bezier(0.65, 0, 0.35, 1) 1 both,
+    mock-fade 400ms ease-out 1 both;
+}
+/* Hovering holds the page still to read it, and holds the swap with it,
+   since the swap is what the pan ending triggers. The fade keeps running:
+   pausing it too froze an arriving screen at half opacity. Order matches
+   the shorthand above — pan first, fade second. */
 .mock-window:hover .mock-pan {
-  animation-play-state: paused;
+  animation-play-state: paused, running;
 }
 @media (prefers-reduced-motion: reduce) {
   .mock-pan {

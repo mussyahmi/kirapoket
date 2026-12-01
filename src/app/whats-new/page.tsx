@@ -29,6 +29,20 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.22.1",
+    dateRange: "2026-12-01",
+    changes: [
+      {
+        type: "feat",
+        text: "The front page now walks through the app itself. Home, Transactions, Budget and Debts each scroll past in turn, and you can tap any of them to jump straight to that one",
+      },
+      {
+        type: "fix",
+        text: "The Filters panel now labels each level of the category picker, Category, Subcategory and Item, the same way the add transaction form does",
+      },
+    ],
+  },
+  {
     version: "0.22.0",
     dateRange: "2026-11-30",
     changes: [

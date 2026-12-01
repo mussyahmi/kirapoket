@@ -219,11 +219,13 @@ function FilterBody({
           </Section>
         )}
 
-        {/* Category, one level at a time like the transaction form. Only
-            expenses carry one, so it gives way to Source for income. */}
+        {/* Category, one level at a time like the transaction form, and
+            carrying the form's three labels so a level reads the same in
+            both places. Only expenses have a category, so this gives way to
+            Source for income. */}
         {showsCategory(draft.type) && l1s.length > 0 && (
-          <Section label="Category">
-            <div className="space-y-3">
+          <>
+            <Section label="Category">
               <div className="flex flex-wrap gap-2">
                 <Pill
                   selected={draft.category === "all"}
@@ -245,7 +247,9 @@ function FilterBody({
                   </Pill>
                 ))}
               </div>
-              {pathL1 && l2s.length > 0 && (
+            </Section>
+            {pathL1 && l2s.length > 0 && (
+              <Section label="Subcategory">
                 <div className="flex flex-wrap gap-2">
                   <Pill
                     selected={draft.category === pathL1}
@@ -263,8 +267,10 @@ function FilterBody({
                     </Pill>
                   ))}
                 </div>
-              )}
-              {pathL2 && l3s.length > 0 && (
+              </Section>
+            )}
+            {pathL2 && l3s.length > 0 && (
+              <Section label="Item">
                 <div className="flex flex-wrap gap-2">
                   <Pill
                     selected={draft.category === pathL2}
@@ -282,9 +288,9 @@ function FilterBody({
                     </Pill>
                   ))}
                 </div>
-              )}
-            </div>
-          </Section>
+              </Section>
+            )}
+          </>
         )}
 
         {/* Expenses paid for someone else stay out of budgets and spending
