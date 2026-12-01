@@ -2,6 +2,16 @@ import { Timestamp } from "firebase/firestore";
 
 export type ActivityType =
   | "login"
+  // Stamped once, when the profile is first bootstrapped. Without it a user
+  // who signs up and does nothing leaves no trace at all, which made the
+  // commonest stall in the funnel the one place nothing could be seen.
+  | "signup"
+  // Stamped once, the first time the add-transaction form is opened. Paired
+  // with transaction_add it separates "never reached the form" from "reached
+  // it and gave up", which are different problems with different fixes. Once
+  // per user on purpose: an event on every open would push real signal out of
+  // the 3000-row scan the admin funnel reads.
+  | "transaction_start"
   | "transaction_add"
   | "transaction_edit"
   | "transaction_delete"
@@ -59,6 +69,9 @@ export interface UserProfile {
   // A starter account is auto-created once so new users aren't blocked by the
   // "add an account" setup wall. Set once; never re-seeds after deletion.
   defaultAccountSeeded?: boolean;
+  // Set once, the first time the add-transaction form is opened. Gates the
+  // one-off `transaction_start` activity.
+  transactionFormSeen?: boolean;
   partnershipId?: string | null;
   // Cooldown state for the periodic feedback pulse (see FeedbackPulse)
   feedbackPrompt?: FeedbackPromptState;

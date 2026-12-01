@@ -38,7 +38,12 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
-import type { Activity, UserProfile, Feedback } from "@/lib/types";
+import type {
+  Activity,
+  ActivityType,
+  UserProfile,
+  Feedback,
+} from "@/lib/types";
 import type { Timestamp } from "firebase/firestore";
 
 const MAU_MS = 30 * 24 * 60 * 60 * 1000;
@@ -80,6 +85,29 @@ function ActivityRow({ activity }: { activity: Activity }) {
 }
 
 const USERS_PAGE = 20;
+
+/** Plain names for the action someone stopped on. */
+const ACTION_LABEL: Record<string, string> = {
+  signup: "Signed up, nothing since",
+  transaction_start: "Opened the add form, never saved",
+  login: "Signed in, did nothing",
+  transaction_add: "Added a transaction",
+  transaction_edit: "Edited a transaction",
+  transaction_delete: "Deleted a transaction",
+  account_add: "Added an account",
+  account_delete: "Deleted an account",
+  account_archive: "Archived an account",
+  category_archive: "Archived a category",
+  debt_add: "Added a debt",
+  debt_settle: "Settled a debt",
+  debt_delete: "Deleted a debt",
+  partner_invite: "Invited a partner",
+  partner_accept: "Accepted a partner",
+  partner_decline: "Declined a partner",
+  partner_cancel: "Cancelled an invite",
+  partner_disconnect: "Disconnected a partner",
+  ai_error: "Hit an assistant error",
+};
 
 /**
  * Three mutually exclusive answers to "what happened to this person", in
@@ -141,6 +169,7 @@ export default function AdminPage() {
   const [engagement, setEngagement] = useState<{
     everLogged: Set<string>;
     active: Set<string>;
+    lastAction: Record<string, ActivityType>;
     scanned: number;
     capped: boolean;
   } | null>(null);
@@ -287,6 +316,25 @@ export default function AdminPage() {
     if (segmentOf) users.forEach((u) => (counts[segmentOf(u.uid)] += 1));
     return counts;
   }, [users, segmentOf]);
+
+  /**
+   * Where the people in the chosen segment stopped, commonest first.
+   *
+   * This is the question the segments raise and could not answer: 35 people
+   * who never logged a transaction is a number, "18 of them stopped right
+   * after adding an account" is a place to look. It costs nothing extra —
+   * the activity scan already in hand carries each user's last action.
+   */
+  const stoppedAt = useMemo(() => {
+    if (!engagement || !segmentOf || segment === "all") return null;
+    const counts: Record<string, number> = {};
+    users.forEach((u) => {
+      if (segmentOf(u.uid) !== segment) return;
+      const key = engagement.lastAction[u.uid] ?? "__gone";
+      counts[key] = (counts[key] ?? 0) + 1;
+    });
+    return Object.entries(counts).sort(([, a], [, b]) => b - a);
+  }, [users, engagement, segmentOf, segment]);
 
   const mauPct = users.length ? Math.round((mau / users.length) * 100) : 0;
   const currentTarget =
@@ -796,6 +844,34 @@ export default function AdminPage() {
                   transaction fell outside it reads as Never logged.
                 </p>
               )}
+              {stoppedAt && stoppedAt.length > 0 && (
+                <div className="w-full space-y-1 pt-2">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                    Where they stopped
+                  </p>
+                  {stoppedAt.map(([key, n]) => (
+                    <div
+                      key={key}
+                      className="flex items-baseline justify-between gap-3 text-xs"
+                    >
+                      <span
+                        className={
+                          key === "__gone"
+                            ? "text-muted-foreground/60"
+                            : "text-foreground"
+                        }
+                      >
+                        {key === "__gone"
+                          ? "Last action older than the scan"
+                          : (ACTION_LABEL[key] ?? key)}
+                      </span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {n}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -1009,6 +1085,29 @@ export default function AdminPage() {
                             {seedingDemo ? "Seeding…" : "Reset demo data"}
                           </Button>
                         )}
+
+                        {/* Where they said they came from. On the profile,
+                            not in the stats, so it shows straight away and
+                            still shows when the stats fail to load. Nothing
+                            else in the panel answers "which channel sent me
+                            this person", which is the question a signup with
+                            no post behind it raises. */}
+                        <div className="flex items-baseline gap-2 text-xs">
+                          <span className="uppercase tracking-wide text-muted-foreground font-medium">
+                            Found us via
+                          </span>
+                          <span
+                            className={cn(
+                              "font-medium",
+                              u.referralSource
+                                ? "text-foreground"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            {u.referralSource ??
+                              (u.referralAsked ? "Skipped" : "Not asked")}
+                          </span>
+                        </div>
 
                         {/* Stats */}
                         {isLoadingActs ? (

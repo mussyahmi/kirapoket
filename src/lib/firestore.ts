@@ -334,6 +334,21 @@ export async function claimDefaultAccountSeed(uid: string): Promise<boolean> {
   });
 }
 
+/**
+ * Atomically claims the one-time "opened the add form" marker. Returns true
+ * only for the caller that flips `transactionFormSeen` from unset to true, so
+ * the activity is logged once per user however many tabs are open.
+ */
+export async function claimFirstTransactionForm(uid: string): Promise<boolean> {
+  const ref = doc(db, "users", uid);
+  return runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists() || snap.data().transactionFormSeen) return false;
+    tx.set(ref, { transactionFormSeen: true }, { merge: true });
+    return true;
+  });
+}
+
 export async function deleteCycleStart(
   uid: string,
   cycleKey: string,
@@ -725,6 +740,13 @@ export async function getEngagementStats(
 ): Promise<{
   everLogged: Set<string>;
   active: Set<string>;
+  /**
+   * Each user's most recent action type. The scan is already ordered newest
+   * first, so the first row seen for a uid is their last one: "where did this
+   * person stop" falls out of the same documents, at no extra read. Users
+   * whose last action predates the scan window are simply absent.
+   */
+  lastAction: Record<string, ActivityType>;
   scanned: number;
   capped: boolean;
 }> {
@@ -736,11 +758,13 @@ export async function getEngagementStats(
   const snap = await getDocs(q);
   const everLogged = new Set<string>();
   const active = new Set<string>();
+  const lastAction: Record<string, ActivityType> = {};
   const cutoff = activeSince.getTime();
 
   snap.docs.forEach((d) => {
     const a = d.data() as Omit<Activity, "id">;
     if (!a.userId) return;
+    lastAction[a.userId] ??= a.type;
     if (a.type === "transaction_add") everLogged.add(a.userId);
     let ms = 0;
     try {
@@ -754,6 +778,7 @@ export async function getEngagementStats(
   return {
     everLogged,
     active,
+    lastAction,
     scanned: snap.size,
     capped: snap.size >= max,
   };

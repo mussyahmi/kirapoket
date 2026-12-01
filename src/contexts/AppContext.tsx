@@ -444,6 +444,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           lastLogin: Timestamp.now(),
         };
         await updateUserProfile(uid, bootstrapped);
+        // The one event everyone gets. Without it, someone who signs up and
+        // stops leaves nothing in the log, and the admin funnel cannot tell
+        // them apart from someone whose last action simply fell outside the
+        // scan window.
+        void logActivity(uid, "signup", "Signed up");
         setUserProfile(bootstrapped);
         setOwnProfile(bootstrapped);
         await ensureDefaultCategories(uid);

@@ -20,7 +20,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { getSalaryCycleRange } from "@/lib/firestore";
+import {
+  claimFirstTransactionForm,
+  getSalaryCycleRange,
+  logActivity,
+} from "@/lib/firestore";
 import { computeBudgetImpact, type BudgetImpact } from "@/lib/budget";
 import {
   INCOME_SOURCES,
@@ -99,9 +103,31 @@ export function TransactionForm({
     loadingAccounts,
     loadingCategories,
     loadingTransactions,
+    isImpersonating,
+    isViewingPartner,
   } = useApp();
 
   const isEdit = !!editId;
+
+  /**
+   * Mark that this user has seen the add form, once ever.
+   *
+   * `transaction_add` says who finished. Nothing said who started, so a user
+   * who never logged anything could equally have never found the form or
+   * opened it and given up halfway — different problems, different fixes.
+   * The claim is atomic and one-shot, so an active user adding ten
+   * transactions a day still contributes exactly one row, and the admin
+   * funnel's 3000-row scan keeps its signal.
+   */
+  const ownUid = userProfile?.uid;
+  const skipMarker = isEdit || isImpersonating || isViewingPartner;
+  useEffect(() => {
+    if (skipMarker || !ownUid) return;
+    if (userProfile?.transactionFormSeen) return;
+    void claimFirstTransactionForm(ownUid).then((won) => {
+      if (won) void logActivity(ownUid, "transaction_start", "Opened the add transaction form");
+    });
+  }, [skipMarker, ownUid, userProfile?.transactionFormSeen]);
   /**
    * Names already on the Debts page, offered as taps. The same handful of
    * people come up again and again, and retyping one is both slower and a
