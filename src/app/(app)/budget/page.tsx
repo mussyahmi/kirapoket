@@ -251,6 +251,35 @@ export default function BudgetPage() {
     }
   });
 
+  /**
+   * Which level-2 groups have their item rows opened out.
+   *
+   * Collapsed by default, because most items under a group say "used up" and
+   * want no decision: seven groups of five rows is a wall, and the bar and
+   * figure on the group itself is the layer worth scanning. The two kinds
+   * that do want a decision — over budget, and no budget set — are never
+   * hidden, so collapsing cannot bury a problem.
+   */
+  const [expandedL2, setExpandedL2] = useState<Set<string>>(() => {
+    if (typeof window === "undefined") return new Set();
+    try {
+      const raw = localStorage.getItem("budget:expandedL2");
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+
+  const toggleL2 = (id: string) => {
+    const next = new Set(expandedL2);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    try {
+      localStorage.setItem("budget:expandedL2", JSON.stringify([...next]));
+    } catch {}
+    setExpandedL2(next);
+  };
+
   const openL3Edit = (cat: Category) => {
     setSelectedL3(null);
     setL3EditTarget(cat);
@@ -1048,6 +1077,23 @@ export default function BudgetPage() {
                               effectiveCatBudget(l3, cycle) > 0 ||
                               (l3SpendingMap[l3.id] ?? 0) > 0,
                           );
+                          // Only the finished rows fold away: a budget that
+                          // is spent to the last ringgit, exactly the ones
+                          // this page labels "(used up)". Everything else
+                          // stays out, whether it wants a decision (over
+                          // budget, or spent with none set) or simply has
+                          // money left — an untouched RM30 budget is the
+                          // clearest "what's left" there is, and an earlier
+                          // cut hid it by treating anything unflagged as
+                          // settled.
+                          const l3sUsedUp = l3sVisible.filter((l3) => {
+                            const b = effectiveCatBudget(l3, cycle);
+                            return b > 0 && b - (l3SpendingMap[l3.id] ?? 0) === 0;
+                          });
+                          const l2Open = expandedL2.has(l2.id);
+                          const l3sShown = l2Open
+                            ? l3sVisible
+                            : l3sVisible.filter((l3) => !l3sUsedUp.includes(l3));
 
                           return (
                             <div key={l2.id} className="space-y-2">
@@ -1116,9 +1162,9 @@ export default function BudgetPage() {
                                 </div>
                               )}
                               {/* L3 rows */}
-                              {l3sVisible.length > 0 && (
+                              {l3sShown.length > 0 && (
                                 <div className="space-y-1 pt-0.5 pl-3 border-l border-border/40">
-                                  {l3sVisible.map((l3) => {
+                                  {l3sShown.map((l3) => {
                                     const l3budget = effectiveCatBudget(
                                       l3,
                                       cycle,
@@ -1191,6 +1237,17 @@ export default function BudgetPage() {
                                     );
                                   })}
                                 </div>
+                              )}
+                              {l3sUsedUp.length > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleL2(l2.id)}
+                                  className="tap-target ml-3 inline-flex items-center text-xs text-muted-foreground link-underline"
+                                >
+                                  {l2Open
+                                    ? "Hide"
+                                    : `${l3sUsedUp.length} used up`}
+                                </button>
                               )}
                             </div>
                           );

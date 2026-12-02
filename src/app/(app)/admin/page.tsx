@@ -71,6 +71,24 @@ function isActive(lastLogin: Timestamp | null | undefined): boolean {
   return Date.now() - lastLoginMs(lastLogin) < MAU_MS;
 }
 
+/**
+ * Opened the app lately, but has nothing to show for it.
+ *
+ * Logging in is not an activity — nothing writes a `login` row, deliberately,
+ * because an event on every app open would push real signal out of the 3000
+ * row scan the funnel reads. So a user who comes back after months and simply
+ * looks around is invisible: the segments only see what they changed.
+ *
+ * `lastLogin` is already on the profile and already loaded, so the state can
+ * be surfaced for nothing. It does not touch MAU, which stays activity-based.
+ */
+function cameBack(
+  u: UserProfile,
+  seg: Exclude<Segment, "all"> | null,
+): boolean {
+  return seg !== "active" && isActive(u.lastLogin);
+}
+
 function ActivityRow({ activity }: { activity: Activity }) {
   return (
     <div className="flex items-start justify-between gap-2 py-2">
@@ -335,6 +353,16 @@ export default function AdminPage() {
     });
     return Object.entries(counts).sort(([, a], [, b]) => b - a);
   }, [users, engagement, segmentOf, segment]);
+
+  /** People in the chosen segment who have opened the app in the last 30 days. */
+  const cameBackCount = useMemo(() => {
+    if (!segmentOf) return 0;
+    return users.filter(
+      (u) =>
+        (segment === "all" || segmentOf(u.uid) === segment) &&
+        cameBack(u, segmentOf(u.uid)),
+    ).length;
+  }, [users, segmentOf, segment]);
 
   const mauPct = users.length ? Math.round((mau / users.length) * 100) : 0;
   const currentTarget =
@@ -827,9 +855,12 @@ export default function AdminPage() {
           </div>
 
           {/* Segments. Held back until the activity log lands rather than
-              rendered with zeroes, which would read as a finding. */}
+              rendered with zeroes, which would read as a finding. pt-3
+              matches the toolbar above: without it the chips sat flush
+              against that row's bottom border and read as a rendering fault
+              rather than as a group. */}
           {segmentOf && (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 pb-3">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-border bg-muted/20 px-3 pt-3 pb-3">
               {SEGMENTS.map((seg) => (
                 <button
                   key={seg.key}
@@ -853,6 +884,13 @@ export default function AdminPage() {
                 <p className="w-full pt-1 text-xs text-warning-strong">
                   Activity log hit the scan cap, so anyone whose last
                   transaction fell outside it reads as Never logged.
+                </p>
+              )}
+              {cameBackCount > 0 && (
+                <p className="w-full pt-1 text-xs text-info-strong">
+                  {cameBackCount} opened the app in the last 30 days without
+                  logging anything. Logging in is not an activity, so they do
+                  not show as active.
                 </p>
               )}
               {stoppedAt && stoppedAt.length > 0 && (
@@ -964,6 +1002,11 @@ export default function AdminPage() {
                           {u.uid === user.uid && (
                             <span className="text-xs font-semibold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                               You
+                            </span>
+                          )}
+                          {segmentOf && cameBack(u, segmentOf(u.uid)) && (
+                            <span className="shrink-0 rounded-full bg-info-soft px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-info-strong">
+                              Came back
                             </span>
                           )}
                         </div>

@@ -29,6 +29,16 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.22.2",
+    dateRange: "2026-12-02",
+    changes: [
+      {
+        type: "feat",
+        text: "On the Budget page, items you have spent to the last ringgit now fold away behind a tap, so each category shows what still has money in it. Anything over budget, or spent without a budget set, always stays in view",
+      },
+    ],
+  },
+  {
     version: "0.22.1",
     dateRange: "2026-12-01",
     changes: [
