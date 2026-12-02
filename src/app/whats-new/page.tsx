@@ -44,6 +44,10 @@ const releases: Release[] = [
         type: "fix",
         text: "The comparison against your last cycle on Home, and the arrows that step back through earlier cycles, now land on the right cycle whatever your salary day is",
       },
+      {
+        type: "fix",
+        text: "A bill paid partly with someone else's money now counts only your share towards it. Settle a RM100 bill with RM60 that was theirs and it shows RM60 still to pay, because that part is money you are holding for them rather than a bill you have met. Before, the bill read as fully paid while your budget counted only your RM40",
+      },
     ],
   },
   {

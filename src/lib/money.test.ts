@@ -245,6 +245,7 @@ test("a bill settled with someone else's money", () => {
       amount: tx.amount,
       yourShare: ownShare(tx),
       creditedToTheBill: bill.paid,
+      stillOutstanding: bill.outstanding,
       billState: bill.state,
       countedAgainstTheBudget: computeBudgetImpact({
         categories,

@@ -189,9 +189,9 @@ const transactions: Transaction[] = [
   tx({ id: "t5", amount: 25, date: "2026-04-02", categoryId: "util" }),
   // Part of the internet bill, with its due date still ahead: partial.
   tx({ id: "t6", amount: 50, date: "2026-04-03", categoryId: "internet" }),
-  // The insurance bill settled in full, but RM60 of the RM100 was someone
-  // else's money. See the note on `splitBillNote` below: the bill is counted
-  // as settled on the full amount, while budgets would count only your RM40.
+  // The insurance bill paid in full from the account, but RM60 of the RM100
+  // was someone else's money, so only RM40 of it is yours. See
+  // `splitBillNote` below: the bill reads as partly paid, not settled.
   tx({
     id: "t7",
     amount: 100,
@@ -568,12 +568,14 @@ const out = {
   },
 
   splitBillNote: {
-    why: "A bill settled partly with someone else's money. `dueThisCycle` credits the bill with the whole amount paid, while `computeBudgetImpact` counts only your own share against the budget. Both are defensible (the bill IS settled; the spending ISN'T all yours) but they are different numbers from the same transaction, so the behaviour is pinned here rather than left for each client to guess.",
+    why: "A bill settled partly with someone else's money counts only your own share, in the bill's paid state and in the budget alike. RM100 paid with RM60 of their money is RM40 of yours, so the bill still shows RM60 outstanding: that part is money you are holding for them, not a commitment you have met. Both figures come from the same place on purpose, because one transaction producing two answers is exactly what a third client would have to guess at.",
     transactionId: "t7",
     expect: {
       amount: 100,
       yourShare: ownShare(transactions.find((t) => t.id === "t7")!),
       creditedToTheBill: due.find((s) => s.category.id === "insurance")?.paid ?? null,
+      stillOutstanding:
+        due.find((s) => s.category.id === "insurance")?.outstanding ?? null,
       billState: due.find((s) => s.category.id === "insurance")?.state ?? null,
       countedAgainstTheBudget: computeBudgetImpact({
         categories,

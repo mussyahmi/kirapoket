@@ -836,24 +836,25 @@
       },
       {
         "categoryId": "insurance",
-        "state": "paid",
-        "paid": 100,
+        "state": "partial",
+        "paid": 40,
         "expected": 100,
-        "outstanding": 0,
+        "outstanding": 60,
         "date": "2026-04-23",
         "daysAway": 18
       }
     ],
-    "outstandingBeforePayday": 2379
+    "outstandingBeforePayday": 2439
   },
   "splitBillNote": {
-    "why": "A bill settled partly with someone else's money. `dueThisCycle` credits the bill with the whole amount paid, while `computeBudgetImpact` counts only your own share against the budget. Both are defensible (the bill IS settled; the spending ISN'T all yours) but they are different numbers from the same transaction, so the behaviour is pinned here rather than left for each client to guess.",
+    "why": "A bill settled partly with someone else's money counts only your own share, in the bill's paid state and in the budget alike. RM100 paid with RM60 of their money is RM40 of yours, so the bill still shows RM60 outstanding: that part is money you are holding for them, not a commitment you have met. Both figures come from the same place on purpose, because one transaction producing two answers is exactly what a third client would have to guess at.",
     "transactionId": "t7",
     "expect": {
       "amount": 100,
       "yourShare": 40,
-      "creditedToTheBill": 100,
-      "billState": "paid",
+      "creditedToTheBill": 40,
+      "stillOutstanding": 60,
+      "billState": "partial",
       "countedAgainstTheBudget": 40
     }
   },

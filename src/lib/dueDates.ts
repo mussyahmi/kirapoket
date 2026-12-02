@@ -1,5 +1,5 @@
 import type { Category, Debt, Transaction } from "./types";
-import { isOwnExpense } from "./income.ts";
+import { isOwnExpense, ownShare } from "./income.ts";
 
 /**
  * Recurring bills, worked out rather than recorded.
@@ -14,6 +14,9 @@ import { isOwnExpense } from "./income.ts";
  * is one: Home Loan budgets RM2,079.00 and costs RM2,079.00. That matters for
  * a category like CelcomDigi, where small top-ups sit alongside the monthly
  * bill and "has anything been spent here" would call it settled after RM5.
+ *
+ * What counts towards a bill is your own share of a payment, the same figure
+ * budgets use. See the note in `dueThisCycle`.
  */
 export type DueState = "paid" | "partial" | "due" | "overdue";
 
@@ -69,7 +72,12 @@ export function dueThisCycle(
   const spentBy: Record<string, number> = {};
   for (const t of cycleTransactions) {
     if (!isOwnExpense(t) || !t.categoryId) continue;
-    spentBy[t.categoryId] = (spentBy[t.categoryId] ?? 0) + t.amount;
+    // Your own share, not the whole amount. A RM100 bill settled with RM60 of
+    // someone else's money has cost you RM40, and RM60 of it is money you are
+    // holding for them rather than a commitment you have met. Counting the
+    // full amount here called the bill paid while `computeBudgetImpact` still
+    // showed RM40 against the budget: one transaction, two answers.
+    spentBy[t.categoryId] = (spentBy[t.categoryId] ?? 0) + ownShare(t);
   }
 
   const now = startOfDay(today);
