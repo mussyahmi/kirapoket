@@ -1308,17 +1308,32 @@ export async function clearAndSeedDemoData(): Promise<void> {
     { merge: true },
   );
 
-  // Account — the balance is written after seeding, from the transactions that
-  // actually landed, so it always matches what the app adds up.
-  const accountRef = await addDoc(collection(db, "accounts"), {
-    userId: uid,
-    name: "Maybank",
-    type: "bank",
-    balance: 0,
-    createdAt: Timestamp.now(),
-    sortOrder: 0,
-  });
-  const accId = accountRef.id;
+  // Accounts — balances are written at the end, from the transactions that
+  // actually landed, so they always match what the app adds up.
+  //
+  // Three rather than one: a single account makes the Accounts card a row
+  // whose total equals itself, and the page nothing worth looking at. Day to
+  // day money, an e-wallet for small spends, and a savings account the
+  // monthly transfer lands in is the shape most people here actually have.
+  const mkAccount = async (
+    name: string,
+    type: Account["type"],
+    sortOrder: number,
+  ) =>
+    (
+      await addDoc(collection(db, "accounts"), {
+        userId: uid,
+        name,
+        type,
+        balance: 0,
+        createdAt: Timestamp.now(),
+        sortOrder,
+      })
+    ).id;
+
+  const accId = await mkAccount("Maybank", "bank", 0);
+  const tngId = await mkAccount("Touch 'n Go", "ewallet", 1);
+  const asbId = await mkAccount("Tabung ASB", "savings", 2);
 
   // ── Categories ────────────────────────────────────────────────────────────
 
@@ -1616,7 +1631,11 @@ export async function clearAndSeedDemoData(): Promise<void> {
     return mapped;
   };
 
-  let balance = 0;
+  const balances: Record<string, number> = {
+    [accId]: 0,
+    [tngId]: 0,
+    [asbId]: 0,
+  };
 
   const tx = async (
     type: string,
@@ -1624,16 +1643,18 @@ export async function clearAndSeedDemoData(): Promise<void> {
     date: string,
     categoryId: string | null,
     note?: string,
+    /** Defaults to the bank account; pass one to spread the money about. */
+    account: string = accId,
   ) => {
     const mapped = realDate(date);
     if (!mapped) return;
-    balance += type === "income" ? amount : -amount;
+    balances[account] += type === "income" ? amount : -amount;
     await addDoc(collection(db, "transactions"), {
       userId: uid,
       type,
       amount,
       date: format(mapped, "yyyy-MM-dd"),
-      accountId: accId,
+      accountId: account,
       ...(categoryId ? { categoryId } : {}),
       ...(note ? { note } : {}),
       createdAt: Timestamp.now(),
@@ -1648,10 +1669,10 @@ export async function clearAndSeedDemoData(): Promise<void> {
   // Food & Drinks — prev 850 (current 762.50 → delta ↓ RM 87.50 green)
   await tx("expense", 200.0, "2026-03-27", groceriesRef.id, "Mydin");
   await tx("expense", 100.0, "2026-03-30", restaurantRef.id, "Family lunch");
-  await tx("expense", 50.0, "2026-04-02", deliveryRef.id, "GrabFood");
+  await tx("expense", 50.0, "2026-04-02", deliveryRef.id, "GrabFood", tngId);
   await tx("expense", 180.0, "2026-04-05", groceriesRef.id, "Aeon");
   await tx("expense", 120.0, "2026-04-10", restaurantRef.id, "Dinner");
-  await tx("expense", 40.0, "2026-04-14", deliveryRef.id, "Foodpanda");
+  await tx("expense", 40.0, "2026-04-14", deliveryRef.id, "Foodpanda", tngId);
   await tx("expense", 90.0, "2026-04-18", groceriesRef.id, "Top-up");
   await tx("expense", 70.0, "2026-04-22", restaurantRef.id, "Lunch");
 
@@ -1737,10 +1758,10 @@ export async function clearAndSeedDemoData(): Promise<void> {
   await tx("expense", 17.9, "2026-05-01", musicRef.id, "Spotify");
 
   // Savings — budget 500, spend 500 → exactly met
-  await tx("expense", 500.0, "2026-04-25", emergencyRef.id, "Monthly savings");
+  await tx("expense", 500.0, "2026-04-25", emergencyRef.id, "Monthly savings", asbId);
 
   // Investments — budget 361.18, spend 361.18 → exactly met
-  await tx("expense", 361.18, "2026-05-01", investRef.id, "ASB top-up");
+  await tx("expense", 361.18, "2026-05-01", investRef.id, "ASB top-up", asbId);
 
   // Unbudgeted — Electronics has no budget so these show as "Unbudgeted spending"
   await tx("expense", 120.0, "2026-04-29", electronicsRef.id, "Car charger");
@@ -1753,5 +1774,72 @@ export async function clearAndSeedDemoData(): Promise<void> {
     "Phone case + accessories",
   );
 
-  await updateDoc(accountRef, { balance: Number(balance.toFixed(2)) });
+  await Promise.all(
+    Object.entries(balances).map(([id, bal]) =>
+      updateDoc(doc(db, "accounts", id), { balance: Number(bal.toFixed(2)) }),
+    ),
+  );
+
+  // ── Debts ─────────────────────────────────────────────────────────────────
+  // The page was filming an empty state: the clear above wipes the debts
+  // collection and nothing ever wrote any back. Both directions, one part
+  // paid on instalments so the "3 left" line has something to derive from,
+  // and two settled so the toggle at the foot has something behind it.
+  const iso = (d: Date) => format(d, "yyyy-MM-dd");
+  const ago = (days: number) => iso(addDays(today, -days));
+
+  const debt = (d: Partial<Debt> & { personName: string; amount: number }) =>
+    addDoc(collection(db, "debts"), {
+      userId: uid,
+      direction: "i_owe",
+      settled: false,
+      createdAt: Timestamp.now(),
+      ...d,
+    });
+
+  await Promise.all([
+    debt({
+      personName: "Aiman",
+      amount: 900,
+      originalAmount: 1200,
+      note: "Car insurance, paid it for me",
+      direction: "i_owe",
+      date: ago(81),
+      dueDate: iso(addDays(today, 9)),
+      installmentAmount: 300,
+      accountId: accId,
+    }),
+    debt({
+      personName: "Hafiz",
+      amount: 180,
+      note: "Concert tickets",
+      direction: "they_owe",
+      date: ago(29),
+    }),
+    debt({
+      personName: "Sofea",
+      amount: 60,
+      note: "Lunch, split bill",
+      direction: "they_owe",
+      date: ago(14),
+    }),
+    debt({
+      personName: "Zaki",
+      amount: 250,
+      note: "Badminton court booking",
+      direction: "they_owe",
+      date: ago(119),
+      settled: true,
+      settledDate: ago(91),
+    }),
+    debt({
+      personName: "Aiman",
+      amount: 400,
+      note: "Flight ticket",
+      direction: "i_owe",
+      date: ago(141),
+      settled: true,
+      settledDate: ago(127),
+    }),
+  ]);
 }
