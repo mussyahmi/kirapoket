@@ -1,5 +1,5 @@
 import type { Category, Transaction } from "@/lib/types";
-import { isOwnExpense, ownShare } from "./income";
+import { isOwnExpense, ownShare } from "./income.ts";
 
 import type { CycleRange } from "./cycle";
 export type { CycleRange };

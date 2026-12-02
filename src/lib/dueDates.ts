@@ -1,5 +1,5 @@
 import type { Category, Debt, Transaction } from "./types";
-import { isOwnExpense } from "./income";
+import { isOwnExpense } from "./income.ts";
 
 /**
  * Recurring bills, worked out rather than recorded.
