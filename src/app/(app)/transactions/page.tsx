@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect, useRef, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { format, parseISO, isToday, isYesterday, subDays } from "date-fns";
+import { format, parseISO, isToday, isYesterday } from "date-fns";
 import {
   PlusIcon,
   ArrowUpRightIcon,
@@ -27,7 +27,11 @@ import { toast } from "sonner";
 import { useApp } from "@/contexts/AppContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
 import { transactionsToCsv, downloadCsv } from "@/lib/csv";
-import { getSalaryCycleRange } from "@/lib/firestore";
+import {
+  DEFAULT_SALARY_DAY,
+  recentCycleRanges,
+  salaryCycleRange,
+} from "@/lib/cycle";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -140,60 +144,35 @@ function TransactionsPage() {
   // The current salary cycle — used as the default date range and the baseline
   // for deciding whether any filters are actually active.
   const defaultDates = useMemo(() => {
-    const salaryDay = userProfile?.salaryDay ?? 25;
-    const { start, end } = getSalaryCycleRange(salaryDay, new Date(), {
+    const salaryDay = userProfile?.salaryDay ?? DEFAULT_SALARY_DAY;
+    const { start, end } = salaryCycleRange(salaryDay, new Date(), {
       cycleStarts: userProfile?.cycleStarts,
     });
     return { from: format(start, "yyyy-MM-dd"), to: format(end, "yyyy-MM-dd") };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userProfile?.salaryDay, userProfile?.cycleStarts]);
 
   // The last few salary cycles, so picking "last cycle" is one tap instead of
-  // two date pickers.
-  //
-  // Stepping back one day from a cycle's start is not enough to leave that
-  // cycle: a manual cycleStarts override can push the start up to a week PAST
-  // the auto salary-day boundary, so start-1 still resolves to the same cycle
-  // and the walk stalls, repeating one range forever. Keep stepping back until
-  // the range actually changes.
+  // two date pickers. The walk back through cycles lives in `recentCycleRanges`,
+  // because an override can make a cycle longer or shorter than a month and
+  // the step is not simply "minus one month".
   const CYCLE_CHOICES = 6;
   const cyclePresets = useMemo(() => {
-    const salaryDay = userProfile?.salaryDay ?? 25;
-    const opts = { cycleStarts: userProfile?.cycleStarts };
-    const out: { key: string; label: string; from: string; to: string }[] = [];
-    let ref = new Date();
-    for (let i = 0; i < CYCLE_CHOICES; i++) {
-      const { start, end } = getSalaryCycleRange(salaryDay, ref, opts);
-      const from = format(start, "yyyy-MM-dd");
-      out.push({
-        key: `cycle-${i}`,
-        label:
-          i === 0
-            ? "This cycle"
-            : i === 1
-              ? "Last cycle"
-              : `${format(start, "d MMM")} – ${format(end, "d MMM yyyy")}`,
-        from,
-        to: format(end, "yyyy-MM-dd"),
-      });
-      // No cycle is longer than ~5 weeks, so 45 days is a safe upper bound.
-      let prev = subDays(start, 1);
-      let guard = 0;
-      while (
-        guard < 45 &&
-        format(
-          getSalaryCycleRange(salaryDay, prev, opts).start,
-          "yyyy-MM-dd",
-        ) === from
-      ) {
-        prev = subDays(prev, 1);
-        guard++;
-      }
-      // Couldn't reach an earlier cycle — stop rather than list a duplicate.
-      if (guard >= 45) break;
-      ref = prev;
-    }
-    return out;
+    const ranges = recentCycleRanges(
+      userProfile?.salaryDay ?? DEFAULT_SALARY_DAY,
+      CYCLE_CHOICES,
+      { cycleStarts: userProfile?.cycleStarts },
+    );
+    return ranges.map(({ start, end }, i) => ({
+      key: `cycle-${i}`,
+      label:
+        i === 0
+          ? "This cycle"
+          : i === 1
+            ? "Last cycle"
+            : `${format(start, "d MMM")} – ${format(end, "d MMM yyyy")}`,
+      from: format(start, "yyyy-MM-dd"),
+      to: format(end, "yyyy-MM-dd"),
+    }));
   }, [userProfile?.salaryDay, userProfile?.cycleStarts]);
 
   // Default the date range to the current salary cycle once the profile loads,

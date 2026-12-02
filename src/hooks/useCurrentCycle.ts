@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useApp } from "@/contexts/AppContext";
-import { getSalaryCycleRange } from "@/lib/firestore";
+import { DEFAULT_SALARY_DAY, salaryCycleRange } from "@/lib/cycle";
 import type { CycleRange } from "@/lib/budget";
 
 /**
@@ -11,10 +11,10 @@ import type { CycleRange } from "@/lib/budget";
  */
 export function useCurrentCycle(): CycleRange {
   const { userProfile } = useApp();
-  const salaryDay = userProfile?.salaryDay ?? 25;
+  const salaryDay = userProfile?.salaryDay ?? DEFAULT_SALARY_DAY;
   const cycleStarts = userProfile?.cycleStarts;
   return useMemo(
-    () => getSalaryCycleRange(salaryDay, new Date(), { cycleStarts }),
+    () => salaryCycleRange(salaryDay, new Date(), { cycleStarts }),
     [salaryDay, cycleStarts],
   );
 }

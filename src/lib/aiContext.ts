@@ -1,11 +1,14 @@
 import {
   format,
   parseISO,
-  addMonths,
   addDays,
   differenceInCalendarDays,
 } from "date-fns";
-import { getSalaryCycleRange } from "@/lib/firestore";
+import {
+  DEFAULT_SALARY_DAY,
+  previousCycleRange,
+  salaryCycleRange,
+} from "@/lib/cycle";
 import type {
   Account,
   Category,
@@ -72,8 +75,8 @@ export function buildAssistantContext({
   transactions: Transaction[];
   debts: Debt[];
 }): string {
-  const salaryDay = userProfile?.salaryDay ?? 25;
-  const { start, end } = getSalaryCycleRange(salaryDay, new Date(), {
+  const salaryDay = userProfile?.salaryDay ?? DEFAULT_SALARY_DAY;
+  const { start, end } = salaryCycleRange(salaryDay, new Date(), {
     cycleStarts: userProfile?.cycleStarts,
   });
   const startStr = format(start, "yyyy-MM-dd");
@@ -298,8 +301,10 @@ export function buildAssistantContext({
   lines.push(`- Net (income - expenses): ${rm(income - expenses)}`);
 
   // Previous cycle, so "is this normal for me?" is answerable at all.
-  const prevRef = addMonths(start, -1);
-  const { start: pStart, end: pEnd } = getSalaryCycleRange(salaryDay, prevRef, {
+  // Steps back from the automatic boundary, which is what the home page has
+  // always done; this used to subtract from the overridden start and could
+  // report a different "last cycle" than the dashboard showed.
+  const { start: pStart, end: pEnd } = previousCycleRange(salaryDay, new Date(), {
     cycleStarts: userProfile?.cycleStarts,
   });
   const pStartStr = format(pStart, "yyyy-MM-dd");

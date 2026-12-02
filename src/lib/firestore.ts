@@ -18,6 +18,12 @@ import {
   Timestamp,
 } from "firebase/firestore";
 import { db } from "./firebase";
+import {
+  cycleIndexOf,
+  salaryCycleRange,
+  type CycleOptions,
+} from "./cycle";
+
 import type {
   Account,
   Activity,
@@ -33,9 +39,7 @@ import type {
 import {
   format,
   startOfDay,
-  endOfDay,
   parseISO,
-  isWithinInterval,
   addDays,
   subMonths,
   setDate,
@@ -854,16 +858,6 @@ export interface UserStats {
   aiTokensMonth: number;
 }
 
-/** Monotonic index of the salary cycle a date falls into, for counting distinct cycles. */
-function cycleIndex(date: Date, salaryDay: number): number {
-  const day = date.getDate();
-  const y = date.getFullYear();
-  const m = date.getMonth();
-  // Cycle start month: this month if on/after salaryDay, else previous month.
-  const startAbsMonth = day >= salaryDay ? y * 12 + m : y * 12 + m - 1;
-  return startAbsMonth;
-}
-
 export async function getUserStats(
   userId: string,
   salaryDay?: number | null,
@@ -925,14 +919,14 @@ export async function getUserStats(
       if (!dateStr) continue;
       const dt = new Date(dateStr);
       if (isNaN(dt.getTime())) continue;
-      const idx = cycleIndex(dt, salaryDay);
+      const idx = cycleIndexOf(dt, salaryDay);
       cycles.add(idx);
       if (idx < firstIdx) firstIdx = idx;
       if (!memberSince || dt < memberSince) memberSince = dt;
     }
     if (cycles.size > 0) {
       activeCycles = cycles.size;
-      const nowIdx = cycleIndex(new Date(), salaryDay);
+      const nowIdx = cycleIndexOf(new Date(), salaryDay);
       totalCycles = Math.max(nowIdx - firstIdx + 1, activeCycles);
     } else {
       activeCycles = 0;
@@ -986,77 +980,13 @@ export async function deleteAllUserData(uid: string): Promise<void> {
   await deleteDoc(doc(db, "users", uid));
 }
 
-/**
- * Returns transactions within the current salary cycle.
- * If salaryDay = 25 and today is March 25, cycle is 25 Mar – 24 Apr.
- * If today is March 10, cycle is 25 Feb – 24 Mar.
- */
-export function getSalaryCycleRange(
-  salaryDay: number,
-  referenceDate: Date = new Date(),
-  options: { cycleStarts?: Record<string, string> } = {},
-): { start: Date; end: Date } {
-  const { cycleStarts } = options;
-  const today = referenceDate;
-  const day = today.getDate();
-  const month = today.getMonth();
-  const year = today.getFullYear();
-
-  const stepMonth = (d: Date, by: number) =>
-    new Date(d.getFullYear(), d.getMonth() + by, salaryDay);
-
-  /**
-   * What a cycle actually starts on: the manual date if one is recorded and
-   * sits within a week of the automatic boundary, otherwise the boundary
-   * itself. A value further out than that is ignored rather than trusted,
-   * so a typo cannot drag a cycle into another month.
-   */
-  const effectiveStart = (autoStart: Date): Date => {
-    const manual = cycleStarts?.[format(autoStart, "yyyy-MM-dd")];
-    if (!manual) return autoStart;
-    const manualDate = parseISO(manual);
-    return isWithinInterval(manualDate, {
-      start: addDays(autoStart, -7),
-      end: addDays(autoStart, 7),
-    })
-      ? manualDate
-      : autoStart;
-  };
-
-  let autoCycleStart: Date =
-    day >= salaryDay
-      ? new Date(year, month, salaryDay)
-      : new Date(year, month - 1, salaryDay);
-
-  /**
-   * A manual start moves a boundary across the reference date, and the cycle
-   * it belongs to moves with it. Salary landing on the 27th when payday is
-   * the 28th starts the new cycle on the 27th, so the 27th is the new
-   * cycle's first day, not the old cycle's last. Picking the boundary purely
-   * from the calendar left that day in neither cycle: the old one ended on
-   * the 26th and the new one had not begun. The same correction runs the
-   * other way for a salary that arrives late.
-   */
-  if (effectiveStart(stepMonth(autoCycleStart, 1)) <= startOfDay(today)) {
-    autoCycleStart = stepMonth(autoCycleStart, 1);
-  } else if (effectiveStart(autoCycleStart) > startOfDay(today)) {
-    autoCycleStart = stepMonth(autoCycleStart, -1);
-  }
-
-  const cycleStart = effectiveStart(autoCycleStart);
-  // Cycle ends the day before the next cycle's actual start
-  const cycleEnd = addDays(effectiveStart(stepMonth(autoCycleStart, 1)), -1);
-
-  return { start: startOfDay(cycleStart), end: endOfDay(cycleEnd) };
-}
-
 export async function getSalaryCycleTransactions(
   userId: string,
   salaryDay: number,
   referenceDate: Date = new Date(),
-  options: { cycleStarts?: Record<string, string> } = {},
+  options: CycleOptions = {},
 ): Promise<Transaction[]> {
-  const { start, end } = getSalaryCycleRange(salaryDay, referenceDate, options);
+  const { start, end } = salaryCycleRange(salaryDay, referenceDate, options);
   const startStr = format(start, "yyyy-MM-dd");
   const endStr = format(end, "yyyy-MM-dd");
 

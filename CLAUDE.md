@@ -10,9 +10,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev      # Start dev server (Turbopack enabled)
 npm run build    # Production build
 npm run lint     # ESLint
+npm test         # Node's own test runner, *.test.ts under src/
+npm run fixtures # Regenerate fixtures/cycle.json from src/lib/cycle.ts
 ```
 
-No test suite is configured.
+Tests run on Node's built-in runner, which strips the types itself, so there
+is no bundler or test framework in `devDependencies`. Only the salary cycle is
+covered so far (`src/lib/cycle.test.ts`).
 
 Deployment: `firebase deploy --only hosting,firestore` (manual, no CI).
 

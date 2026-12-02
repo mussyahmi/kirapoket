@@ -36,6 +36,14 @@ const releases: Release[] = [
         type: "feat",
         text: "On the Budget page, items you have spent to the last ringgit now fold away behind a tap, so each category shows what still has money in it. Anything over budget, or spent without a budget set, always stays in view",
       },
+      {
+        type: "fix",
+        text: "If your salary day is the 29th, 30th or 31st, a cycle now falls back to the last day of a shorter month, the way Settings always said it would. Before, the cycle could run into the month after, so Home could show a cycle that had not started yet and leave the day's spending out of it, and two cycles could overlap and count the same transaction twice",
+      },
+      {
+        type: "fix",
+        text: "The comparison against your last cycle on Home, and the arrows that step back through earlier cycles, now land on the right cycle whatever your salary day is",
+      },
     ],
   },
   {

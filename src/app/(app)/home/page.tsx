@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   format,
-  addMonths,
   differenceInDays,
   differenceInCalendarDays,
   startOfDay,
@@ -44,7 +43,16 @@ import {
 } from "@/lib/income";
 import { amountDueNow, dueThisCycle } from "@/lib/dueDates";
 import { toast } from "sonner";
-import { getSalaryCycleRange, deleteCycleStart } from "@/lib/firestore";
+import { deleteCycleStart } from "@/lib/firestore";
+import {
+  DEFAULT_SALARY_DAY,
+  cycleReferenceDate,
+  cycleStartKey,
+  manualStartFor,
+  nextCycleStartKey,
+  previousCycleRange,
+  salaryCycleRange,
+} from "@/lib/cycle";
 import {
   Card,
   CardAction,
@@ -150,28 +158,25 @@ function DashboardPage() {
     () => searchParams.get("onboarding") === "done",
   );
 
-  const salaryDay = userProfile?.salaryDay ?? 25;
+  const salaryDay = userProfile?.salaryDay ?? DEFAULT_SALARY_DAY;
   const cycleStarts = userProfile?.cycleStarts;
 
   const cycleOptions = { cycleStarts };
 
   // Determine reference date based on offset
-  const referenceDate = useMemo(() => {
-    const base = new Date();
-    if (cycleOffset === 0) return base;
-    const { start } = getSalaryCycleRange(salaryDay, base, cycleOptions);
-    const shifted = addMonths(start, cycleOffset);
-    return new Date(shifted.getFullYear(), shifted.getMonth(), salaryDay + 5);
+  const referenceDate = useMemo(
+    () => cycleReferenceDate(salaryDay, cycleOffset, cycleOptions),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cycleOffset, salaryDay, cycleStarts]);
+    [cycleOffset, salaryDay, cycleStarts],
+  );
 
   // Auto-computed cycle start key (without manual override) — used as the map key.
-  const autoCycleStartKey = useMemo(() => {
-    const { start } = getSalaryCycleRange(salaryDay, referenceDate);
-    return format(start, "yyyy-MM-dd");
-  }, [salaryDay, referenceDate]);
+  const autoCycleStartKey = useMemo(
+    () => cycleStartKey(salaryDay, referenceDate),
+    [salaryDay, referenceDate],
+  );
 
-  const { start, end } = getSalaryCycleRange(
+  const { start, end } = salaryCycleRange(
     salaryDay,
     referenceDate,
     cycleOptions,
@@ -179,42 +184,14 @@ function DashboardPage() {
   const startStr = format(start, "yyyy-MM-dd");
   const endStr = format(end, "yyyy-MM-dd");
 
-  /**
-   * `getSalaryCycleRange` ignores a manual start more than a week from its
-   * automatic boundary. The banner printed the raw stored value regardless,
-   * so an out-of-range date showed as the cycle start while the cycle itself
-   * carried on using the automatic one. Validating the same way here means a
-   * value the range rejects simply does not display.
-   */
-  const validManualStart = (key: string, value: string | undefined) => {
-    if (!value) return undefined;
-    return Math.abs(differenceInCalendarDays(parseISO(value), parseISO(key))) <=
-      7
-      ? value
-      : undefined;
-  };
+  const currentCycleManualStart = manualStartFor(autoCycleStartKey, cycleStarts);
 
-  const currentCycleManualStart = validManualStart(
-    autoCycleStartKey,
-    cycleStarts?.[autoCycleStartKey],
+  const autoNextStartKey = useMemo(
+    () => nextCycleStartKey(autoCycleStartKey, salaryDay),
+    [autoCycleStartKey, salaryDay],
   );
 
-  // The next cycle's automatic start. Built the same way the range function
-  // builds it rather than with addMonths, which clamps: on salaryDay 31 the
-  // range rolls into the 1st and addMonths would stop at the 30th, and the
-  // two would disagree about which key a manual start belongs under.
-  const autoNextStartKey = useMemo(() => {
-    const s = parseISO(autoCycleStartKey);
-    return format(
-      new Date(s.getFullYear(), s.getMonth() + 1, salaryDay),
-      "yyyy-MM-dd",
-    );
-  }, [autoCycleStartKey, salaryDay]);
-
-  const nextCycleManualStart = validManualStart(
-    autoNextStartKey,
-    cycleStarts?.[autoNextStartKey],
-  );
+  const nextCycleManualStart = manualStartFor(autoNextStartKey, cycleStarts);
 
   /**
    * The days just before salary day. Today still belongs to the cycle that is
@@ -295,10 +272,11 @@ function DashboardPage() {
     try {
       const [{ buildCycleReport }, { generateMonthlyReportPdf }] =
         await Promise.all([import("@/lib/report"), import("@/lib/pdf")]);
-      // Use AUTO start of current cycle shifted back; safe for any salaryDay (including 28-31).
-      const autoStart = parseISO(autoCycleStartKey);
-      const prevRef = addMonths(autoStart, -1);
-      const prevRange = getSalaryCycleRange(salaryDay, prevRef, cycleOptions);
+      const prevRange = previousCycleRange(
+        salaryDay,
+        referenceDate,
+        cycleOptions,
+      );
       const report = buildCycleReport(
         transactions,
         categories,
@@ -592,13 +570,9 @@ function DashboardPage() {
 
   // Previous-cycle comparison
   const prevCycleTx = useMemo(() => {
-    // Use the AUTO start of current cycle (not the override-adjusted `start`),
-    // shifted back one month — guaranteed to land in the prev cycle for any salaryDay.
-    const autoStart = parseISO(autoCycleStartKey);
-    const prevRef = addMonths(autoStart, -1);
-    const { start: pStart, end: pEnd } = getSalaryCycleRange(
+    const { start: pStart, end: pEnd } = previousCycleRange(
       salaryDay,
-      prevRef,
+      referenceDate,
       cycleOptions,
     );
     const pStartStr = format(pStart, "yyyy-MM-dd");

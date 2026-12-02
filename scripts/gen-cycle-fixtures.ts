@@ -1,0 +1,159 @@
+/**
+ * Regenerates `fixtures/cycle.json` from the current implementation.
+ *
+ *   node scripts/gen-cycle-fixtures.ts
+ *
+ * The fixtures exist so that a second and third client can be held to the
+ * same answers as this one. They are generated rather than hand-written
+ * because the point is to pin the behaviour that actually shipped, not the
+ * behaviour someone believed had shipped. Read the diff before committing a
+ * regeneration: a changed expectation means every user's totals moved.
+ */
+
+import { format, parseISO } from "date-fns";
+import {
+  cycleIndexOf,
+  cycleStartKey,
+  nextCycleStartKey,
+  previousCycleRange,
+  recentCycleRanges,
+  salaryCycleRange,
+  type CycleKey,
+} from "../src/lib/cycle.ts";
+
+type Case = {
+  name: string;
+  why: string;
+  salaryDay: number;
+  reference: string;
+  cycleStarts?: Record<CycleKey, string>;
+};
+
+/**
+ * Every case is here because a comment in the source says it is hard, or
+ * because it is a boundary the calendar makes awkward. Dates are local
+ * midnight, the same as the app's own `parseISO` of a stored `yyyy-MM-dd`.
+ */
+const CASES: Case[] = [
+  {
+    name: "reference on salary day",
+    why: "The salary day belongs to the cycle it opens, not the one it closes.",
+    salaryDay: 25,
+    reference: "2026-03-25",
+  },
+  {
+    name: "reference the day before salary day",
+    why: "Still the old cycle; the boundary has not been reached.",
+    salaryDay: 25,
+    reference: "2026-03-24",
+  },
+  {
+    name: "reference mid-cycle",
+    why: "The ordinary case, and the one the docstring names.",
+    salaryDay: 25,
+    reference: "2026-03-10",
+  },
+  {
+    name: "salary day 31 into a 30-day month",
+    why: "There is no 31 April, so the boundary falls back to the 30th. It must not roll forward into May, which is what Settings promises and what the overflow used to do.",
+    salaryDay: 31,
+    reference: "2026-04-15",
+  },
+  {
+    name: "salary day 31 into February",
+    why: "The widest fallback a calendar asks for: three days, to 28 February.",
+    salaryDay: 31,
+    reference: "2026-02-10",
+  },
+  {
+    name: "salary day 29 in a non-leap February",
+    why: "29 Feb 2027 does not exist, so the boundary is the 28th. In 2028 it is the 29th.",
+    salaryDay: 29,
+    reference: "2027-02-15",
+  },
+  {
+    name: "across the year boundary",
+    why: "December to January has to behave like any other month step.",
+    salaryDay: 25,
+    reference: "2026-01-10",
+  },
+  {
+    name: "salary arrived early, reference on the early day",
+    why: "Payday is the 28th, salary landed the 27th. The 27th is the new cycle's first day, not the old one's last. Picking the boundary from the calendar alone left that day in neither cycle.",
+    salaryDay: 28,
+    reference: "2026-03-27",
+    cycleStarts: { "2026-03-28": "2026-03-27" },
+  },
+  {
+    name: "salary arrived late",
+    why: "The same correction has to run the other way.",
+    salaryDay: 28,
+    reference: "2026-04-01",
+    cycleStarts: { "2026-03-28": "2026-04-02" },
+  },
+  {
+    name: "override beyond tolerance is ignored",
+    why: "A fortnight out is a typo. Trusting it would drag the cycle into another month.",
+    salaryDay: 25,
+    reference: "2026-03-10",
+    cycleStarts: { "2026-02-25": "2026-03-11" },
+  },
+  {
+    name: "override exactly at the tolerance edge",
+    why: "Seven days is accepted, eight is not. Worth pinning which side of the line this sits on.",
+    salaryDay: 25,
+    reference: "2026-03-10",
+    cycleStarts: { "2026-02-25": "2026-03-04" },
+  },
+  {
+    name: "override on the next boundary pulls it back before today",
+    why: "The boundary ahead moves behind the reference date, so the cycle the reference belongs to changes.",
+    salaryDay: 28,
+    reference: "2026-03-26",
+    cycleStarts: { "2026-03-28": "2026-03-24" },
+  },
+  {
+    name: "override on both the current and next boundary",
+    why: "A cycle shortened at one end and lengthened at the other is no longer about a month long.",
+    salaryDay: 25,
+    reference: "2026-03-10",
+    cycleStarts: { "2026-02-25": "2026-02-28", "2026-03-25": "2026-03-22" },
+  },
+];
+
+const iso = (d: Date) => format(d, "yyyy-MM-dd");
+
+const cases = CASES.map((c) => {
+  const ref = parseISO(c.reference);
+  const opts = { cycleStarts: c.cycleStarts };
+  const range = salaryCycleRange(c.salaryDay, ref, opts);
+  const autoKey = cycleStartKey(c.salaryDay, ref);
+  const prev = previousCycleRange(c.salaryDay, ref, opts);
+  return {
+    ...c,
+    expect: {
+      start: iso(range.start),
+      end: iso(range.end),
+      autoKey,
+      nextAutoKey: nextCycleStartKey(autoKey, c.salaryDay),
+      cycleIndex: cycleIndexOf(ref, c.salaryDay),
+      previous: { start: iso(prev.start), end: iso(prev.end) },
+      recent3: recentCycleRanges(c.salaryDay, 3, opts, ref).map((r) => ({
+        start: iso(r.start),
+        end: iso(r.end),
+      })),
+    },
+  };
+});
+
+const out = {
+  $comment:
+    "Generated by scripts/gen-cycle-fixtures.ts. Shared contract for every " +
+    "client: any implementation of the salary cycle must reproduce these " +
+    "exactly. A changed expectation means users' totals moved.",
+  generatedFrom: "src/lib/cycle.ts",
+  version: 1,
+  cases,
+};
+
+process.stdout.write(JSON.stringify(out, null, 2) + "\n");

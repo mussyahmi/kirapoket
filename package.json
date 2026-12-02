@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\"",
+    "fixtures": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-cycle-fixtures.ts > fixtures/cycle.json"
   },
   "dependencies": {
     "@base-ui/react": "^1.3.0",

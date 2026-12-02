@@ -20,10 +20,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import {
-  markFirstTransactionForm,
-  getSalaryCycleRange,
-} from "@/lib/firestore";
+import { markFirstTransactionForm } from "@/lib/firestore";
+import { DEFAULT_SALARY_DAY, salaryCycleRange } from "@/lib/cycle";
 import { noteFirestoreError } from "@/lib/quota";
 import { computeBudgetImpact, type BudgetImpact } from "@/lib/budget";
 import {
@@ -371,8 +369,8 @@ export function TransactionForm({
     // form will reject, and can raise a red over-budget alarm for a category
     // the spend is not going to land in.
     if (txType !== "expense" || forOthers || !l3Id) return null;
-    const salaryDay = userProfile?.salaryDay ?? 25;
-    const { start, end } = getSalaryCycleRange(salaryDay, selectedDate, {
+    const salaryDay = userProfile?.salaryDay ?? DEFAULT_SALARY_DAY;
+    const { start, end } = salaryCycleRange(salaryDay, selectedDate, {
       cycleStarts: userProfile?.cycleStarts,
     });
     return computeBudgetImpact({
@@ -788,9 +786,9 @@ export function TransactionForm({
     )
       return null;
     // Fall back to the default cycle when no salary day is set (matches the
-    // budget page's ?? 25) so budget impact still shows before setup.
-    const salaryDay = userProfile?.salaryDay ?? 25;
-    const { start, end } = getSalaryCycleRange(salaryDay, selectedDate, {
+    // budget page's default) so budget impact still shows before setup.
+    const salaryDay = userProfile?.salaryDay ?? DEFAULT_SALARY_DAY;
+    const { start, end } = salaryCycleRange(salaryDay, selectedDate, {
       cycleStarts: userProfile?.cycleStarts,
     });
     return computeBudgetImpact({

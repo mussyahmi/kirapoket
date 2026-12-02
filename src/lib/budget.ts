@@ -1,7 +1,8 @@
 import type { Category, Transaction } from "@/lib/types";
 import { isOwnExpense, ownShare } from "./income";
 
-export type CycleRange = { start: Date; end: Date };
+import type { CycleRange } from "./cycle";
+export type { CycleRange };
 
 export const ALL_WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
 
