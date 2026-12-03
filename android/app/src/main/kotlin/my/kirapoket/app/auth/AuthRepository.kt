@@ -1,10 +1,12 @@
 package my.kirapoket.app.auth
 
 import android.content.Context
+import android.util.Log
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.ClearCredentialException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.NoCredentialException
@@ -162,11 +164,19 @@ class AuthRepository(
      */
     suspend fun signOut() {
         auth.signOut()
-        runCatching {
+        try {
             credentialManager.clearCredentialState(ClearCredentialStateRequest())
+        } catch (e: ClearCredentialException) {
+            // Swallowed on purpose, and only this exception. Firebase has
+            // already signed out, so the user is out either way; failing the
+            // whole sign-out because the credential provider sulked would
+            // leave them looking at a signed-in screen they asked to leave.
+            Log.w(TAG, "Could not clear the saved credential state", e)
         }
     }
 }
+
+private const val TAG = "KiraAuth"
 
 private fun FirebaseUser?.toAuthState(): AuthState =
     if (this == null) {
