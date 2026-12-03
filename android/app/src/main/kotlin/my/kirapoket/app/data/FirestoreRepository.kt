@@ -3,6 +3,7 @@ package my.kirapoket.app.data
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -99,6 +100,14 @@ class FirestoreRepository(
      * depend on each other, and on a phone the round trips dominate.
      * Transactions are range-queried on `date` so a long-standing account
      * does not pull its whole history down to show one month.
+     *
+     * Every read in this class is `Source.SERVER`. The default source falls
+     * back to the on-device cache when the server cannot be reached, and a
+     * query against an empty cache succeeds with no documents: offline, or
+     * over the daily quota, the dashboard then showed RM0 and "no salary
+     * day" as though that were the user's data. Server-only turns that into
+     * an error the screen can name. Revisit once there are writes worth
+     * showing offline; then read the cache on purpose and say it is stale.
      */
     suspend fun loadCycle(
         uid: String,
@@ -134,7 +143,7 @@ class FirestoreRepository(
      * to [loadCycle] rather than letting it read the document again.
      */
     suspend fun loadProfile(uid: String): Profile = withContext(Dispatchers.IO) {
-        val doc = db.collection("users").document(uid).get().await()
+        val doc = db.collection("users").document(uid).get(Source.SERVER).await()
 
         @Suppress("UNCHECKED_CAST")
         val starts = (doc.get("cycleStarts") as? Map<String, Any?>)
@@ -154,7 +163,7 @@ class FirestoreRepository(
     private suspend fun loadAccounts(uid: String): List<Account> =
         db.collection("accounts")
             .whereEqualTo("userId", uid)
-            .get()
+            .get(Source.SERVER)
             .await()
             .documents
             .map { d ->
@@ -172,7 +181,7 @@ class FirestoreRepository(
     private suspend fun loadCategories(uid: String): Pair<List<Category>, Set<String>> {
         val docs = db.collection("categories")
             .whereEqualTo("userId", uid)
-            .get()
+            .get(Source.SERVER)
             .await()
             .documents
 
@@ -195,7 +204,7 @@ class FirestoreRepository(
             .whereGreaterThanOrEqualTo("date", startDate)
             .whereLessThanOrEqualTo("date", endDate)
             .orderBy("date", Query.Direction.DESCENDING)
-            .get()
+            .get(Source.SERVER)
             .await()
             .documents
             .map { it.toTransaction() }

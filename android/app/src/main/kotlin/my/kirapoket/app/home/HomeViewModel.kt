@@ -1,5 +1,6 @@
 package my.kirapoket.app.home
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -85,9 +86,11 @@ class HomeViewModel(
 
                 _state.value = summarise(data, cycle, salaryDay, profile.hasSalaryDay, today)
             } catch (e: FirebaseFirestoreException) {
+                Log.w(TAG, "Dashboard load failed: ${e.code}", e)
                 loadedFor = null // let a retry actually retry
                 _state.value = HomeState(loading = false, error = e.friendlyMessage())
             } catch (e: Exception) {
+                Log.w(TAG, "Dashboard load failed", e)
                 loadedFor = null
                 _state.value = HomeState(
                     loading = false,
@@ -130,6 +133,8 @@ class HomeViewModel(
         )
     }
 }
+
+private const val TAG = "KiraHome"
 
 /**
  * Firestore's own messages are for developers. These are the two cases a user
