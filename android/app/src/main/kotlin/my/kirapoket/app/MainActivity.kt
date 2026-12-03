@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -183,36 +184,45 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                 }
             },
         ) { padding ->
-            when {
-                tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
-                    data = data,
-                    cycle = cycle,
-                    onEdit = { tx ->
-                        editingId = tx.id
-                        opened += 1
-                        formOpen = true
-                    },
-                    onDelete = { tx, done ->
-                        home.delete(uid, tx) { outcome ->
-                            done()
-                            notice = when (outcome) {
-                                is SaveOutcome.Saved -> "Transaction deleted."
-                                is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
-                                null -> "Could not delete it. Nothing was changed; try again."
+            // Pull down on either tab to read again from the server: the one
+            // way to see what the website or another phone changed. Never
+            // automatic: each read is every category again, against a daily
+            // quota. Before the first load there is nothing to refresh, and
+            // Home's error state has its own Retry.
+            PullToRefreshBox(
+                isRefreshing = homeState.refreshing,
+                onRefresh = { home.refresh(uid) { notice = it } },
+                modifier = Modifier.padding(padding),
+            ) {
+                when {
+                    tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
+                        data = data,
+                        cycle = cycle,
+                        onEdit = { tx ->
+                            editingId = tx.id
+                            opened += 1
+                            formOpen = true
+                        },
+                        onDelete = { tx, done ->
+                            home.delete(uid, tx) { outcome ->
+                                done()
+                                notice = when (outcome) {
+                                    is SaveOutcome.Saved -> "Transaction deleted."
+                                    is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
+                                    null -> "Could not delete it. Nothing was changed; try again."
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.padding(padding),
-                )
-                // Until Home has loaded, both tabs show Home's own loading
-                // and error states: the list has nothing of its own to show.
-                else -> HomeScreen(
-                    state = homeState,
-                    signedInAs = signedInAs,
-                    onRetry = { home.retry(uid) },
-                    onSignOut = onSignOut,
-                    modifier = Modifier.padding(padding),
-                )
+                        },
+                    )
+                    // Until Home has loaded, both tabs show Home's own loading
+                    // and error states: the list has nothing of its own to show.
+                    else -> HomeScreen(
+                        state = homeState,
+                        signedInAs = signedInAs,
+                        onRetry = { home.retry(uid) },
+                        onSignOut = onSignOut,
+                    )
+                }
             }
         }
     }

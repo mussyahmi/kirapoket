@@ -52,6 +52,8 @@ data class HomeState(
     val outstanding: Double = 0.0,
     /** What the figures were computed from; the add-expense form starts from it. */
     val data: CycleData? = null,
+    /** A pull-to-refresh is reading; what is on screen stays until it lands. */
+    val refreshing: Boolean = false,
 )
 
 class HomeViewModel(
@@ -77,38 +79,62 @@ class HomeViewModel(
         viewModelScope.launch {
             _state.value = HomeState(loading = true)
             try {
-                // Two round trips, in this order and not collapsible: the
-                // salary day decides the cycle, and the cycle decides which
-                // transactions are worth asking for.
-                val profile = repository.loadProfile(uid)
-                val salaryDay = profile.effectiveSalaryDay
-                val cycle = salaryCycleRange(
-                    salaryDay = salaryDay,
-                    referenceDate = today,
-                    cycleStarts = profile.cycleStarts,
-                )
-
-                val data = repository.loadCycle(
-                    uid = uid,
-                    profile = profile,
-                    startDate = cycleKey(cycle.start),
-                    endDate = cycleKey(cycle.end),
-                )
-
-                _state.value = summarise(data, cycle, salaryDay, profile.hasSalaryDay, today)
-            } catch (e: FirebaseFirestoreException) {
-                Log.w(TAG, "Dashboard load failed: ${e.code}", e)
-                loadedFor = null // let a retry actually retry
-                _state.value = HomeState(loading = false, error = e.friendlyMessage())
+                _state.value = fetch(uid, today)
             } catch (e: Exception) {
                 Log.w(TAG, "Dashboard load failed", e)
-                loadedFor = null
-                _state.value = HomeState(
-                    loading = false,
-                    error = "Could not reach your data. Check your connection.",
-                )
+                loadedFor = null // let a retry actually retry
+                _state.value = HomeState(loading = false, error = e.friendlyMessage())
             }
         }
+    }
+
+    /**
+     * Reads everything again from the server, for a pull-to-refresh: the
+     * way to see what the website or another phone changed, since this
+     * screen otherwise only folds in its own writes.
+     *
+     * Unlike [load], what is on screen stays while it reads, and stays if the
+     * read fails: a dashboard that was right a minute ago is better than an
+     * error page. [onFailed] gets a sentence for the snackbar instead.
+     * "Today" is taken afresh, so a phone left open past payday moves on to
+     * the new cycle.
+     */
+    fun refresh(uid: String, onFailed: (String) -> Unit) {
+        val current = _state.value
+        if (current.refreshing || current.data == null) return
+        _state.value = current.copy(refreshing = true)
+        viewModelScope.launch {
+            try {
+                _state.value = fetch(uid, LocalDate.now())
+                loadedFor = uid
+            } catch (e: Exception) {
+                Log.w(TAG, "Refresh failed", e)
+                _state.value = _state.value.copy(refreshing = false)
+                onFailed("Couldn't refresh. ${e.friendlyMessage()}")
+            }
+        }
+    }
+
+    /**
+     * Two round trips, in this order and not collapsible: the salary day
+     * decides the cycle, and the cycle decides which transactions are worth
+     * asking for.
+     */
+    private suspend fun fetch(uid: String, today: LocalDate): HomeState {
+        val profile = repository.loadProfile(uid)
+        val salaryDay = profile.effectiveSalaryDay
+        val cycle = salaryCycleRange(
+            salaryDay = salaryDay,
+            referenceDate = today,
+            cycleStarts = profile.cycleStarts,
+        )
+        val data = repository.loadCycle(
+            uid = uid,
+            profile = profile,
+            startDate = cycleKey(cycle.start),
+            endDate = cycleKey(cycle.end),
+        )
+        return summarise(data, cycle, salaryDay, profile.hasSalaryDay, today)
     }
 
     fun retry(uid: String) = load(uid, force = true)
@@ -211,6 +237,10 @@ private const val TAG = "KiraHome"
  * Firestore's own messages are for developers. These are the two cases a user
  * can actually act on, and anything else stays vague rather than alarming.
  */
+private fun Exception.friendlyMessage(): String =
+    (this as? FirebaseFirestoreException)?.friendlyMessage()
+        ?: "Could not reach your data. Check your connection."
+
 private fun FirebaseFirestoreException.friendlyMessage(): String = when (code) {
     FirebaseFirestoreException.Code.PERMISSION_DENIED ->
         "This account cannot read that data. Try signing out and back in."
