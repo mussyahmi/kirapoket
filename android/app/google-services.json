@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "438330924079",
+    "project_id": "kira-poket",
+    "storage_bucket": "kira-poket.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:438330924079:android:776413346711479c81fada",
+        "android_client_info": {
+          "package_name": "my.kirapoket"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "438330924079-qgq5t08rs6vq4ihtppanvg3md3mjgfkb.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "my.kirapoket",
+            "certificate_hash": "5eb3176f165344c6028bfd2fe369d97cff23e611"
+          }
+        },
+        {
+          "client_id": "438330924079-rd8tcf0cud35c6rtgb4tooes8nt45e6g.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDrD6RA-2jlwkJXxtfJidpJQEe6in8IdaE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "438330924079-rd8tcf0cud35c6rtgb4tooes8nt45e6g.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

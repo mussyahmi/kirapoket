@@ -4,6 +4,9 @@ plugins {
     // refuses to apply alongside it. The compose compiler plugin is still
     // applied separately.
     alias(libs.plugins.kotlin.compose)
+    // Reads app/google-services.json and generates the Firebase config
+    // resources. Without it, FirebaseApp.initializeApp finds nothing.
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -58,4 +61,17 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    // collectAsStateWithLifecycle: stops collecting when the app is backgrounded.
+    implementation(libs.androidx.lifecycle.runtime.compose)
+
+    // Auth. Firebase holds the session; Credential Manager is the UI that
+    // gets a Google ID token to hand it.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
+    // Turns Firebase's Task API into something a coroutine can await.
+    implementation(libs.kotlinx.coroutines.play.services)
 }

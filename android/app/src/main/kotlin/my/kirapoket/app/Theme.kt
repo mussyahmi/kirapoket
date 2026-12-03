@@ -73,9 +73,36 @@ class KiraColors(private val tokens: Tokens, private val dark: Boolean) {
 val LocalKiraColors: ProvidableCompositionLocal<KiraColors> =
     staticCompositionLocalOf { error("KiraTheme is missing from this tree") }
 
+val LocalKiraSpacing: ProvidableCompositionLocal<KiraSpacing> =
+    staticCompositionLocalOf { error("KiraTheme is missing from this tree") }
+
+/**
+ * The spacing ramp, named.
+ *
+ * The values come from the web's own ramp in `tokens.json`, in its order:
+ * 2, 4, 8, 12, 16, 24, 32, 48, 64. Named rather than indexed, because
+ * `space[5]` at a call site tells a reader nothing, and the whole point of a
+ * ramp whose steps are 25% apart is that choosing between them is meaningful.
+ */
+class KiraSpacing(private val ramp: List<Int>) {
+    private fun step(i: Int): Dp = ramp.getOrElse(i) { 0 }.dp
+
+    val xxs = step(0) // 2
+    val xs = step(1) // 4
+    val sm = step(2) // 8
+    val md = step(3) // 12
+    val lg = step(4) // 16
+    val xl = step(5) // 24
+    val xxl = step(6) // 32
+    val xxxl = step(7) // 48
+}
+
 object KiraTheme {
     val colors: KiraColors
         @Composable get() = LocalKiraColors.current
+
+    val spacing: KiraSpacing
+        @Composable get() = LocalKiraSpacing.current
 
     /** Android's 48dp floor, not the web's 44px. A deliberate divergence. */
     val touchTarget: Dp
@@ -120,7 +147,10 @@ fun KiraPoketTheme(
         )
     }
 
-    CompositionLocalProvider(LocalKiraColors provides remember(dark) { KiraColors(tokens, dark) }) {
+    CompositionLocalProvider(
+        LocalKiraColors provides remember(dark) { KiraColors(tokens, dark) },
+        LocalKiraSpacing provides remember { KiraSpacing(tokens.spacing) },
+    ) {
         MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
     }
 }
