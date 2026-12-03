@@ -1,4 +1,6 @@
 .gradle/
+# Kotlin compiler daemon session files, written by every build.
+.kotlin/
 build/
 local.properties
 .idea/
