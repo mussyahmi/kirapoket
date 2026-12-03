@@ -112,6 +112,40 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n my.kirapoket/my.kirapoket.app.MainActivity
 ```
 
+## Release builds
+
+```bash
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release.apk
+./gradlew :app:bundleRelease     # .aab, what Play takes
+```
+
+Release builds are shrunk by R8 (`isMinifyEnabled`, `isShrinkResources`);
+the rules R8 cannot infer are in `app/proguard-rules.pro`. Test a release
+build on a phone before trusting it: shrinking breaks things by reflection
+that the debug build never exercises. Sign-in, the dashboard, the list and
+the form were checked on a release build when this was set up.
+
+**The upload key is not in this repo.** It is `~/.kirapoket/upload.jks`,
+and its passwords are in `~/.gradle/gradle.properties` as
+`KIRAPOKET_UPLOAD_*`. `app/build.gradle.kts` reads them from there; without
+them the release still builds, unsigned. Back both files up somewhere other
+than this laptop. With Play App Signing a lost upload key can be reset
+through Play support, but it is days of waiting, not a minute.
+
+**Google sign-in checks the signing key.** Every key that signs a build
+people install has to have its SHA-1 (and SHA-256) on the Firebase Android
+app, or sign-in fails with a generic error. Registered so far: the debug key
+and the upload key. Play App Signing re-signs builds with Google's own key,
+so once the app is on Play, copy that key's fingerprints from Play Console
+(Test and release, App integrity) into Firebase too:
+
+```bash
+firebase apps:android:sha:create 1:438330924079:android:776413346711479c81fada <sha>
+```
+
+Installing a release build over a debug one fails, because the keys differ:
+`adb uninstall my.kirapoket` first, and sign in again.
+
 ## Where this is up to
 
 Done: the project, and the whole money layer ported into `:core` and passing

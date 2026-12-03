@@ -27,9 +27,39 @@ android {
         versionName = "0.1.0"
     }
 
+    // The upload key lives outside the repo (~/.kirapoket/upload.jks), its
+    // passwords in ~/.gradle/gradle.properties, so neither can be committed.
+    // Without them, `assembleRelease` still builds, unsigned: a clone or CI
+    // can check the release compiles without holding the key.
+    val upload = listOf(
+        "KIRAPOKET_UPLOAD_STORE_FILE",
+        "KIRAPOKET_UPLOAD_STORE_PASSWORD",
+        "KIRAPOKET_UPLOAD_KEY_ALIAS",
+        "KIRAPOKET_UPLOAD_KEY_PASSWORD",
+    ).associateWith { providers.gradleProperty(it).orNull }
+    signingConfigs {
+        if (upload.values.all { it != null }) {
+            create("upload") {
+                storeFile = file(upload.getValue("KIRAPOKET_UPLOAD_STORE_FILE")!!)
+                storePassword = upload["KIRAPOKET_UPLOAD_STORE_PASSWORD"]
+                keyAlias = upload["KIRAPOKET_UPLOAD_KEY_ALIAS"]
+                keyPassword = upload["KIRAPOKET_UPLOAD_KEY_PASSWORD"]
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8: strips unused code and resources, which is most of
+            // Firebase and Compose. Rules for what reflection needs are in
+            // proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 
