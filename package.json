@@ -8,9 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\"",
-    "fixtures": "npm run fixtures:cycle && npm run fixtures:money && npm run fixtures:tokens",
+    "fixtures": "npm run fixtures:cycle && npm run fixtures:money && npm run fixtures:balance && npm run fixtures:tokens",
     "fixtures:cycle": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-cycle-fixtures.ts > fixtures/cycle.json",
     "fixtures:money": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-money-fixtures.ts > fixtures/money.json",
+    "fixtures:balance": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-balance-fixtures.ts > fixtures/balance.json",
     "fixtures:tokens": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/gen-token-fixtures.ts > fixtures/tokens.json"
   },
   "dependencies": {

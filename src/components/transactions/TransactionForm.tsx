@@ -24,6 +24,7 @@ import { markFirstTransactionForm } from "@/lib/firestore";
 import { DEFAULT_SALARY_DAY, salaryCycleRange } from "@/lib/cycle";
 import { noteFirestoreError } from "@/lib/quota";
 import { computeBudgetImpact, type BudgetImpact } from "@/lib/budget";
+import { isAmountInput, validateTransactionDraft } from "@/lib/txValidation";
 import {
   INCOME_SOURCES,
   DEFAULT_INCOME_SOURCE,
@@ -635,32 +636,21 @@ export function TransactionForm({
     );
   };
 
-  const validate = (): string | null => {
-    if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0)
-      return "Please enter a valid amount.";
-    if (!date) return "Please select a date.";
-    if (!accountId) return "Please select an account.";
-    if (txType === "transfer" && !toAccountId)
-      return "Please select a destination account.";
-    if (txType === "transfer" && accountId === toAccountId)
-      return "Source and destination accounts must differ.";
-    if (txType === "expense") {
-      if (!l1Id) return "Please select a category.";
-      if (l2Categories.length > 0 && !l2Id)
-        return "Please select a subcategory.";
-      if (l2Id && l3Categories.length === 0)
-        return "This subcategory has no items. Please add items first.";
-      if (l2Id && !l3Id) return "Please select an item.";
-      if (whose === "both") {
-        const o = parseFloat(othersPart);
-        if (!othersPart || !Number.isFinite(o) || o <= 0)
-          return "Enter how much was someone else's money.";
-        if (o >= parseFloat(amount))
-          return "Someone else's part must be less than the amount. If it was all theirs, pick \"Someone else's\".";
-      }
-    }
-    return null;
-  };
+  const validate = (): string | null =>
+    validateTransactionDraft({
+      type: txType,
+      amount,
+      date,
+      accountId,
+      toAccountId,
+      l1Id,
+      l2Id,
+      l3Id,
+      l2Count: l2Categories.length,
+      l3Count: l3Categories.length,
+      whose,
+      othersPart,
+    });
 
   // Summary + per-account balance changes shown in the confirmation sheet
   const accountName = (id: string) =>
@@ -1200,7 +1190,7 @@ export function TransactionForm({
             value={amount}
             onChange={(e) => {
               const val = e.target.value;
-              if (val === "" || /^\d+(\.\d{0,2})?$/.test(val)) setAmount(val);
+              if (isAmountInput(val)) setAmount(val);
             }}
             required
           />
@@ -1580,8 +1570,7 @@ export function TransactionForm({
                   value={othersPart}
                   onChange={(e) => {
                     const val = e.target.value;
-                    if (val === "" || /^\d+(\.\d{0,2})?$/.test(val))
-                      setOthersPart(val);
+                    if (isAmountInput(val)) setOthersPart(val);
                   }}
                 />
               </div>

@@ -57,6 +57,16 @@ import { Timestamp } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
 import { ADMIN_UID } from "@/lib/admin";
 import { noteFirestoreError } from "@/lib/quota";
+import {
+  addedActivity,
+  balanceEffect,
+  deleteBalanceEffect,
+  deletedActivity,
+  editBalanceEffect,
+  editedActivity,
+  onlyKnownAccounts,
+  type BalanceEffect,
+} from "@/lib/balance";
 
 export { ADMIN_UID };
 
@@ -709,24 +719,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [impersonatedUid, userProfile]);
 
-  // Returns"L1 > L2 > L3" for a given categoryId, or"" if not found
-  const categoryPath = useCallback(
-    (categoryId: string | undefined, cats: Category[]): string => {
-      if (!categoryId) return "";
-      const cat = cats.find((c) => c.id === categoryId);
-      if (!cat) return "";
-      if (cat.level === 1) return cat.name;
-      const parent = cats.find((c) => c.id === cat.parentId);
-      if (!parent) return cat.name;
-      if (parent.level === 1) return `${parent.name} > ${cat.name}`;
-      const grandparent = cats.find((c) => c.id === parent.parentId);
-      return grandparent
-        ? `${grandparent.name} > ${parent.name} > ${cat.name}`
-        : `${parent.name} > ${cat.name}`;
-    },
-    [],
-  );
-
   // ── Account CRUD ──────────────────────────────────────────────────────────
 
   // `accounts` stays the full list so a transaction pointing at an archived
@@ -871,65 +863,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ── Transaction CRUD ──────────────────────────────────────────────────────
 
+  /** Applies a balance effect to the in-memory accounts, as the batch will. */
+  const applyEffectLocally = useCallback((effect: BalanceEffect) => {
+    setAccounts((prev) =>
+      prev.map((acc) =>
+        effect[acc.id] !== undefined
+          ? { ...acc, balance: round2(acc.balance + effect[acc.id]) }
+          : acc,
+      ),
+    );
+  }, []);
+
   const createTransaction = useCallback(
     async (data: Omit<Transaction, "id" | "userId" | "createdAt">) => {
       if (!uid) throw new Error("Not authenticated");
 
       // Overdraws are allowed (tracked balances are often behind reality); the
       // confirm dialog already warns before this point. Balance may go negative.
-      const tx = await addTransaction(uid, data);
-      setTransactions((prev) => sortTransactions([tx, ...prev]));
-      const path = categoryPath(data.categoryId, categories);
-      void logActivity(
+      // The transaction, its balance change and its activity entry go in one
+      // batch; see `addSideEffects` for why the balance is an increment.
+      const effect = onlyKnownAccounts(
+        balanceEffect(data),
+        accounts.map((a) => a.id),
+      );
+      const tx = await addTransaction(
         uid,
-        "transaction_add",
-        `Added ${data.type} RM ${data.amount.toFixed(2)}${path ? ` · ${path}` : ""}`,
+        data,
+        effect,
+        addedActivity(data, categories),
       );
-
-      // Update account balance(s)
-      setAccounts((prev) =>
-        prev.map((acc) => {
-          if (data.type === "expense" && acc.id === data.accountId)
-            return { ...acc, balance: acc.balance - data.amount };
-          if (data.type === "income" && acc.id === data.accountId)
-            return { ...acc, balance: acc.balance + data.amount };
-          if (data.type === "transfer") {
-            if (acc.id === data.accountId)
-              return { ...acc, balance: acc.balance - data.amount };
-            if (acc.id === data.toAccountId)
-              return { ...acc, balance: acc.balance + data.amount };
-          }
-          return acc;
-        }),
-      );
-
-      // Persist balance changes to Firestore
-      if (data.type === "expense" || data.type === "income") {
-        const acc = accounts.find((a) => a.id === data.accountId);
-        if (acc) {
-          const newBalance = round2(
-            data.type === "income"
-              ? acc.balance + data.amount
-              : acc.balance - data.amount,
-          );
-          await updateAccount(data.accountId, { balance: newBalance });
-        }
-      } else if (data.type === "transfer") {
-        const from = accounts.find((a) => a.id === data.accountId);
-        const to = accounts.find((a) => a.id === data.toAccountId);
-        if (from)
-          await updateAccount(data.accountId, {
-            balance: round2(from.balance - data.amount),
-          });
-        if (to && data.toAccountId)
-          await updateAccount(data.toAccountId, {
-            balance: round2(to.balance + data.amount),
-          });
-      }
-
+      setTransactions((prev) => sortTransactions([tx, ...prev]));
+      applyEffectLocally(effect);
       return tx;
     },
-    [uid, accounts, categories, categoryPath],
+    [uid, accounts, categories, applyEffectLocally],
   );
 
   const editTransaction = useCallback(
@@ -937,130 +904,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       id: string,
       data: Partial<Omit<Transaction, "id" | "userId" | "createdAt">>,
     ) => {
+      if (!uid) throw new Error("Not authenticated");
       const old = transactions.find((t) => t.id === id);
+      const updated = old ? { ...old, ...data } : undefined;
 
       // Overdraws are allowed — the confirm dialog warns before saving; no hard block.
-      await updateTransaction(id, data);
+      // Without the old transaction there is nothing to net against, so the
+      // balance is left alone, as it always was.
+      const effect =
+        old && updated
+          ? onlyKnownAccounts(
+              editBalanceEffect(old, updated),
+              accounts.map((a) => a.id),
+            )
+          : {};
+      await updateTransaction(
+        uid,
+        id,
+        data,
+        effect,
+        old && updated
+          ? editedActivity(old, updated, categories)
+          : `Edited transaction`,
+      );
       setTransactions((prev) =>
         sortTransactions(
           prev.map((t) => (t.id === id ? { ...t, ...data } : t)),
         ),
       );
-
-      if (!old) return;
-      const updated = { ...old, ...data };
-
-      // Revert old balance effect then apply new
-      const balanceChanges: Record<string, number> = {};
-
-      const revert = (tx: Transaction, factor: 1 | -1) => {
-        if (tx.type === "expense")
-          balanceChanges[tx.accountId] =
-            (balanceChanges[tx.accountId] ?? 0) + factor * tx.amount;
-        if (tx.type === "income")
-          balanceChanges[tx.accountId] =
-            (balanceChanges[tx.accountId] ?? 0) - factor * tx.amount;
-        if (tx.type === "transfer") {
-          balanceChanges[tx.accountId] =
-            (balanceChanges[tx.accountId] ?? 0) + factor * tx.amount;
-          if (tx.toAccountId)
-            balanceChanges[tx.toAccountId] =
-              (balanceChanges[tx.toAccountId] ?? 0) - factor * tx.amount;
-        }
-      };
-
-      revert(old, 1); // undo old
-      revert(updated, -1); // apply new
-
-      setAccounts((prev) =>
-        prev.map((acc) =>
-          balanceChanges[acc.id] !== undefined
-            ? { ...acc, balance: acc.balance + balanceChanges[acc.id] }
-            : acc,
-        ),
-      );
-
-      for (const [accId, delta] of Object.entries(balanceChanges)) {
-        if (delta === 0) continue;
-        const acc = accounts.find((a) => a.id === accId);
-        if (acc)
-          await updateAccount(accId, { balance: round2(acc.balance + delta) });
-      }
-
-      if (uid) {
-        const path = categoryPath(updated.categoryId, categories);
-        const amountChanged =
-          old.amount !== updated.amount
-            ? ` RM ${old.amount.toFixed(2)} → RM ${updated.amount.toFixed(2)}`
-            : ` RM ${updated.amount.toFixed(2)}`;
-        void logActivity(
-          uid,
-          "transaction_edit",
-          `Edited ${updated.type}${amountChanged}${path ? ` · ${path}` : ""}`,
-        );
-      }
+      applyEffectLocally(effect);
     },
-    [transactions, accounts, uid, categories, categoryPath],
+    [transactions, accounts, uid, categories, applyEffectLocally],
   );
 
   const removeTransaction = useCallback(
     async (id: string) => {
+      if (!uid) throw new Error("Not authenticated");
       const tx = transactions.find((t) => t.id === id);
-      await deleteTransaction(id);
-      setTransactions((prev) => prev.filter((t) => t.id !== id));
-      if (tx && uid) {
-        const path = categoryPath(tx.categoryId, categories);
-        void logActivity(
-          uid,
-          "transaction_delete",
-          `Deleted ${tx.type} RM ${tx.amount.toFixed(2)}${path ? ` · ${path}` : ""}`,
-        );
-      }
-
-      if (!tx) return;
-
-      // Revert account balance(s)
-      setAccounts((prev) =>
-        prev.map((acc) => {
-          if (tx.type === "expense" && acc.id === tx.accountId)
-            return { ...acc, balance: acc.balance + tx.amount };
-          if (tx.type === "income" && acc.id === tx.accountId)
-            return { ...acc, balance: acc.balance - tx.amount };
-          if (tx.type === "transfer") {
-            if (acc.id === tx.accountId)
-              return { ...acc, balance: acc.balance + tx.amount };
-            if (acc.id === tx.toAccountId)
-              return { ...acc, balance: acc.balance - tx.amount };
-          }
-          return acc;
-        }),
+      const effect = tx
+        ? onlyKnownAccounts(
+            deleteBalanceEffect(tx),
+            accounts.map((a) => a.id),
+          )
+        : {};
+      await deleteTransaction(
+        uid,
+        id,
+        effect,
+        tx ? deletedActivity(tx, categories) : `Deleted transaction`,
       );
-
-      // Persist to Firestore
-      if (tx.type === "expense" || tx.type === "income") {
-        const acc = accounts.find((a) => a.id === tx.accountId);
-        if (acc) {
-          const newBalance = round2(
-            tx.type === "expense"
-              ? acc.balance + tx.amount
-              : acc.balance - tx.amount,
-          );
-          await updateAccount(tx.accountId, { balance: newBalance });
-        }
-      } else if (tx.type === "transfer") {
-        const from = accounts.find((a) => a.id === tx.accountId);
-        const to = accounts.find((a) => a.id === tx.toAccountId);
-        if (from)
-          await updateAccount(tx.accountId, {
-            balance: round2(from.balance + tx.amount),
-          });
-        if (to && tx.toAccountId)
-          await updateAccount(tx.toAccountId, {
-            balance: round2(to.balance - tx.amount),
-          });
-      }
+      setTransactions((prev) => prev.filter((t) => t.id !== id));
+      applyEffectLocally(effect);
     },
-    [transactions, accounts, uid, categories, categoryPath],
+    [transactions, accounts, uid, categories, applyEffectLocally],
   );
 
   // ── Debt CRUD ─────────────────────────────────────────────────────────────

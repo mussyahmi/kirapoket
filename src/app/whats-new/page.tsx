@@ -29,6 +29,16 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.22.3",
+    dateRange: "2026-12-03",
+    changes: [
+      {
+        type: "fix",
+        text: "Account balances now stay right when KiraPoket is open in two places at once, say on your phone and your laptop. Before, saving, editing or deleting a transaction on one could quietly undo a balance change made on the other, so a balance drifted away from your transactions with nothing to show why",
+      },
+    ],
+  },
+  {
     version: "0.22.2",
     dateRange: "2026-12-02",
     changes: [

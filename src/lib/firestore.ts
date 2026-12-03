@@ -15,7 +15,9 @@ import {
   deleteField,
   getCountFromServer,
   runTransaction,
+  increment,
   Timestamp,
+  type WriteBatch,
 } from "firebase/firestore";
 import { db } from "./firebase";
 import {
@@ -23,6 +25,7 @@ import {
   salaryCycleRange,
   type CycleOptions,
 } from "./cycle";
+import type { BalanceEffect } from "./balance";
 
 import type {
   Account,
@@ -503,9 +506,40 @@ export async function getTransactions(
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Transaction);
 }
 
+/**
+ * The balance change and the activity entry that go with a transaction
+ * write, added to the same batch so all three land together or not at all.
+ *
+ * `increment`, never "balance = loaded value + delta": two clients (a phone
+ * and a browser) each writing a balance they computed from what they loaded
+ * overwrite each other, and the loser's change vanishes from the balance
+ * without a trace. Increments from both commute.
+ *
+ * The effect must already be filtered to accounts that exist
+ * (`onlyKnownAccounts`): an update to a missing document fails the batch.
+ */
+function addSideEffects(
+  batch: WriteBatch,
+  userId: string,
+  effect: BalanceEffect,
+  activity: { type: ActivityType; description: string },
+): void {
+  for (const [accountId, delta] of Object.entries(effect)) {
+    batch.update(doc(db, "accounts", accountId), { balance: increment(delta) });
+  }
+  batch.set(doc(collection(db, "activities")), {
+    userId,
+    type: activity.type,
+    description: activity.description,
+    timestamp: Timestamp.now(),
+  });
+}
+
 export async function addTransaction(
   userId: string,
   data: Omit<Transaction, "id" | "userId" | "createdAt">,
+  effect: BalanceEffect,
+  activityDescription: string,
 ): Promise<Transaction> {
   const payload: Record<string, unknown> = {
     userId,
@@ -514,19 +548,35 @@ export async function addTransaction(
   for (const [k, v] of Object.entries(data)) {
     if (v !== undefined) payload[k] = v;
   }
-  const ref = await addDoc(collection(db, "transactions"), payload);
+  const ref = doc(collection(db, "transactions"));
+  const batch = writeBatch(db);
+  batch.set(ref, payload);
+  addSideEffects(batch, userId, effect, {
+    type: "transaction_add",
+    description: activityDescription,
+  });
+  await batch.commit();
   return { id: ref.id, ...payload } as Transaction;
 }
 
 export async function updateTransaction(
+  userId: string,
   id: string,
   data: Partial<Omit<Transaction, "id" | "userId" | "createdAt">>,
+  effect: BalanceEffect,
+  activityDescription: string,
 ): Promise<void> {
   const payload: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(data)) {
     payload[k] = v === undefined ? deleteField() : v;
   }
-  await updateDoc(doc(db, "transactions", id), payload);
+  const batch = writeBatch(db);
+  batch.update(doc(db, "transactions", id), payload);
+  addSideEffects(batch, userId, effect, {
+    type: "transaction_edit",
+    description: activityDescription,
+  });
+  await batch.commit();
 }
 
 // ─── Assistant conversations ──────────────────────────────────────────────────
@@ -610,8 +660,19 @@ export async function deleteAllConversations(userId: string): Promise<number> {
   return snap.size;
 }
 
-export async function deleteTransaction(id: string): Promise<void> {
-  await deleteDoc(doc(db, "transactions", id));
+export async function deleteTransaction(
+  userId: string,
+  id: string,
+  effect: BalanceEffect,
+  activityDescription: string,
+): Promise<void> {
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "transactions", id));
+  addSideEffects(batch, userId, effect, {
+    type: "transaction_delete",
+    description: activityDescription,
+  });
+  await batch.commit();
 }
 
 /**
