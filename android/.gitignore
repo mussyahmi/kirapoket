@@ -6,3 +6,10 @@ local.properties
 .DS_Store
 
 *.hprof
+
+# Written by Android Studio's `updateDaemonJvm`, not by a decision here. It
+# pins the Gradle daemon to one JDK version and lists foojay URLs to download
+# it from, which is exactly the "Gradle fetches a toolchain" dependency the
+# README argues against. Kept out of the repo so a clone builds with whatever
+# JDK is on JAVA_HOME; harmless to keep locally, and Studio rewrites it anyway.
+gradle/gradle-daemon-jvm.properties
