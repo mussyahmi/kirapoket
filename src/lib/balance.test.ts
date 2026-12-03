@@ -25,6 +25,17 @@ import {
   type BalanceTx,
 } from "./balance.ts";
 import { isAmountInput, validateTransactionDraft } from "./txValidation.ts";
+import {
+  dayNet,
+  dayNetLabel,
+  formatRinggit,
+  groupByDate,
+  sortTransactions,
+  txRowAmount,
+  txRowSubtitle,
+  txRowTitle,
+} from "./txList.ts";
+import type { Transaction } from "./types.ts";
 
 const fixture = JSON.parse(
   readFileSync(new URL("../../fixtures/balance.json", import.meta.url), "utf8"),
@@ -83,6 +94,28 @@ test("the amount field accepts what the fixture says", () => {
   for (const c of fixture.amountInput) {
     assert.equal(isAmountInput(c.value), c.accepted, JSON.stringify(c.value));
   }
+});
+
+test("ringgit are printed as the fixture says", () => {
+  for (const c of fixture.money) assert.equal(formatRinggit(c.n), c.expect, String(c.n));
+});
+
+test("the list sorts, groups and words rows as the fixture says", () => {
+  const l = fixture.list;
+  const txs: Transaction[] = l.transactions;
+  const sorted = sortTransactions(txs);
+  assert.deepEqual(sorted.map((t) => t.id), l.sortedIds);
+  const groups = groupByDate(sorted);
+  assert.deepEqual(
+    groups.map(([date, g]) => ({ date, ids: g.map((t) => t.id), net: dayNet(g), netLabel: dayNetLabel(dayNet(g)) })),
+    l.groups,
+  );
+  const map = Object.fromEntries(categories.map((c) => [c.id, c]));
+  const name = (id: string) => l.accounts[id];
+  assert.deepEqual(
+    sorted.map((t) => ({ id: t.id, title: txRowTitle(t, map), subtitle: txRowSubtitle(t, name), amount: txRowAmount(t) })),
+    l.rows,
+  );
 });
 
 // ── Invariants ─────────────────────────────────────────────────────────────

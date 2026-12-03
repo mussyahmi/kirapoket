@@ -57,6 +57,7 @@ import { Timestamp } from "firebase/firestore";
 import { useAuth } from "./AuthContext";
 import { ADMIN_UID } from "@/lib/admin";
 import { noteFirestoreError } from "@/lib/quota";
+import { sortTransactions } from "@/lib/txList";
 import {
   addedActivity,
   balanceEffect,
@@ -72,15 +73,6 @@ export { ADMIN_UID };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function sortTransactions(txs: Transaction[]): Transaction[] {
-  return [...txs].sort((a, b) => {
-    const dateCompare = b.date.localeCompare(a.date);
-    if (dateCompare !== 0) return dateCompare;
-    const aTime = a.time ?? "00:00";
-    const bTime = b.time ?? "00:00";
-    return bTime.localeCompare(aTime);
-  });
-}
 
 interface AppContextValue {
   accounts: Account[];

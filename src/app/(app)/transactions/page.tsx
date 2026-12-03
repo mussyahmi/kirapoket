@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  dayNet,
+  dayNetLabel,
+  groupByDate,
+  txRowAmount,
+  txRowSubtitle,
+  txRowTitle,
+} from "@/lib/txList";
 import { useMemo, useState, useEffect, useRef, Suspense } from "react";
 import { flushSync } from "react-dom";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -455,15 +463,7 @@ function TransactionsPage() {
   };
 
   // Group by date
-  const grouped = useMemo(() => {
-    const map = new Map<string, Transaction[]>();
-    for (const t of filtered) {
-      const date = t.date;
-      if (!map.has(date)) map.set(date, []);
-      map.get(date)!.push(t);
-    }
-    return Array.from(map.entries()).sort(([a], [b]) => b.localeCompare(a));
-  }, [filtered]);
+  const grouped = useMemo(() => groupByDate(filtered), [filtered]);
 
   // After a save — add or edit — bring the affected row into view. The sheet
   // closes over the list without navigating, so the page keeps whatever scroll
@@ -808,16 +808,7 @@ function TransactionsPage() {
                       : format(parseISO(date), "EEEE, d MMMM yyyy")}
                 </p>
                 {(() => {
-                  const net = txs.reduce((sum, t) => {
-                    if (t.type === "income") return sum + t.amount;
-                    if (t.type === "expense") return sum - t.amount;
-                    return sum;
-                  }, 0);
-                  const formatted = new Intl.NumberFormat("ms-MY", {
-                    style: "currency",
-                    currency: "MYR",
-                    minimumFractionDigits: 2,
-                  }).format(Math.abs(net));
+                  const net = dayNet(txs);
                   return (
                     <p
                       className={cn(
@@ -829,8 +820,7 @@ function TransactionsPage() {
                             : "text-muted-foreground",
                       )}
                     >
-                      {net > 0 ? "+" : net < 0 ? "-" : ""}
-                      {formatted}
+                      {dayNetLabel(net)}
                     </p>
                   );
                 })()}
@@ -838,13 +828,6 @@ function TransactionsPage() {
               <Card className="py-0">
                 <CardContent className="divide-y divide-border p-0">
                   {txs.map((tx) => {
-                    const account = accounts.find((a) => a.id === tx.accountId);
-                    const toAccount = tx.toAccountId
-                      ? accounts.find((a) => a.id === tx.toAccountId)
-                      : null;
-                    const category = tx.categoryId
-                      ? categoryMap[tx.categoryId]
-                      : null;
                     return (
                       <div
                         key={tx.id}
@@ -875,29 +858,13 @@ function TransactionsPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate">
-                            {tx.type === "expense"
-                              ? (category?.name ?? "Expense")
-                              : tx.type === "income"
-                                ? tx.note
-                                  ? tx.note.charAt(0).toUpperCase() +
-                                    tx.note.slice(1)
-                                  : "Income"
-                                : "Transfer"}
+                            {txRowTitle(tx, categoryMap)}
                           </p>
                           <p className="text-xs text-muted-foreground truncate">
-                            {tx.type === "transfer"
-                              ? `${account?.name ?? "—"} → ${toAccount?.name ?? "—"}${tx.note ? ` · ${tx.note}` : ""}`
-                              : tx.type === "income"
-                                ? account?.name
-                                : [
-                                    account?.name,
-                                    whoseMoneyLabel(tx, (n) =>
-                                      formatMoney(n, ""),
-                                    ),
-                                    tx.note,
-                                  ]
-                                    .filter(Boolean)
-                                    .join(" · ")}
+                            {txRowSubtitle(
+                              tx,
+                              (id) => accounts.find((a) => a.id === id)?.name,
+                            )}
                           </p>
                         </div>
                         <span
@@ -910,7 +877,7 @@ function TransactionsPage() {
                                 : "text-danger",
                           )}
                         >
-                          {formatMoney(tx.amount, tx.type)}
+                          {txRowAmount(tx)}
                         </span>
                       </div>
                     );

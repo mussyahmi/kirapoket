@@ -646,6 +646,236 @@
       "accepted": false
     }
   ],
+  "money": [
+    {
+      "n": 1911.6,
+      "expect": "RM 1,911.60"
+    },
+    {
+      "n": -12,
+      "expect": "-RM 12.00"
+    },
+    {
+      "n": 0,
+      "expect": "RM 0.00"
+    },
+    {
+      "n": 1234567.891,
+      "expect": "RM 1,234,567.89"
+    },
+    {
+      "n": 0.005,
+      "expect": "RM 0.01"
+    },
+    {
+      "n": 12.345,
+      "expect": "RM 12.35"
+    },
+    {
+      "n": 2.675,
+      "expect": "RM 2.68"
+    },
+    {
+      "n": 0.125,
+      "expect": "RM 0.13"
+    },
+    {
+      "n": 1.005,
+      "expect": "RM 1.01"
+    },
+    {
+      "n": 99.995,
+      "expect": "RM 100.00"
+    }
+  ],
+  "list": {
+    "why": "The transaction list: newest first by date then time (missing time counts as 00:00), grouped by day, each day headed by its net (income in, expenses out, transfers neither, whole amounts), each row worded the same on every client.",
+    "accounts": {
+      "bank": "Maybank",
+      "tng": "Touch 'n Go"
+    },
+    "transactions": [
+      {
+        "userId": "u1",
+        "accountId": "bank",
+        "createdAt": "",
+        "id": "a",
+        "type": "expense",
+        "amount": 12.5,
+        "date": "2026-12-02",
+        "time": "08:15",
+        "categoryId": "groceries",
+        "note": "Pasar"
+      },
+      {
+        "userId": "u1",
+        "accountId": "bank",
+        "createdAt": "",
+        "id": "b",
+        "type": "income",
+        "amount": 4500,
+        "date": "2026-11-25",
+        "time": "09:00",
+        "note": "gaji November"
+      },
+      {
+        "userId": "u1",
+        "accountId": "bank",
+        "createdAt": "",
+        "id": "c",
+        "type": "transfer",
+        "amount": 200,
+        "date": "2026-12-02",
+        "time": "19:40",
+        "toAccountId": "tng"
+      },
+      {
+        "userId": "u1",
+        "accountId": "bank",
+        "createdAt": "",
+        "id": "d",
+        "type": "expense",
+        "amount": 100,
+        "date": "2026-12-02",
+        "othersAmount": 60,
+        "categoryId": "groceries"
+      },
+      {
+        "userId": "u1",
+        "accountId": "bank",
+        "createdAt": "",
+        "id": "e",
+        "type": "expense",
+        "amount": 30,
+        "date": "2026-11-30",
+        "forOthers": true,
+        "note": "Barang mak"
+      },
+      {
+        "userId": "u1",
+        "accountId": "gone",
+        "createdAt": "",
+        "id": "f",
+        "type": "expense",
+        "amount": 9.9,
+        "date": "2026-11-30",
+        "time": "12:00",
+        "categoryId": "missing"
+      },
+      {
+        "userId": "u1",
+        "accountId": "bank",
+        "createdAt": "",
+        "id": "g",
+        "type": "income",
+        "amount": 50,
+        "date": "2026-11-30",
+        "time": "12:00"
+      },
+      {
+        "userId": "u1",
+        "accountId": "gone",
+        "createdAt": "",
+        "id": "h",
+        "type": "transfer",
+        "amount": 20,
+        "date": "2026-11-25",
+        "toAccountId": "gone",
+        "note": "top up"
+      }
+    ],
+    "sortedIds": [
+      "c",
+      "a",
+      "d",
+      "f",
+      "g",
+      "e",
+      "b",
+      "h"
+    ],
+    "groups": [
+      {
+        "date": "2026-12-02",
+        "ids": [
+          "c",
+          "a",
+          "d"
+        ],
+        "net": -112.5,
+        "netLabel": "-RM 112.50"
+      },
+      {
+        "date": "2026-11-30",
+        "ids": [
+          "f",
+          "g",
+          "e"
+        ],
+        "net": 10.100000000000001,
+        "netLabel": "+RM 10.10"
+      },
+      {
+        "date": "2026-11-25",
+        "ids": [
+          "b",
+          "h"
+        ],
+        "net": 4500,
+        "netLabel": "+RM 4,500.00"
+      }
+    ],
+    "rows": [
+      {
+        "id": "c",
+        "title": "Transfer",
+        "subtitle": "Maybank → Touch 'n Go",
+        "amount": "RM 200.00"
+      },
+      {
+        "id": "a",
+        "title": "Groceries",
+        "subtitle": "Maybank · Pasar",
+        "amount": "-RM 12.50"
+      },
+      {
+        "id": "d",
+        "title": "Groceries",
+        "subtitle": "Maybank · RM 60.00 someone else's",
+        "amount": "-RM 100.00"
+      },
+      {
+        "id": "f",
+        "title": "Expense",
+        "subtitle": "",
+        "amount": "-RM 9.90"
+      },
+      {
+        "id": "g",
+        "title": "Income",
+        "subtitle": "Maybank",
+        "amount": "+RM 50.00"
+      },
+      {
+        "id": "e",
+        "title": "Expense",
+        "subtitle": "Maybank · Someone else's money · Barang mak",
+        "amount": "-RM 30.00"
+      },
+      {
+        "id": "b",
+        "title": "Gaji November",
+        "subtitle": "Maybank",
+        "amount": "+RM 4,500.00"
+      },
+      {
+        "id": "h",
+        "title": "Transfer",
+        "subtitle": "— → — · top up",
+        "amount": "RM 20.00"
+      }
+    ]
+  },
   "categories": [
     {
       "userId": "u1",
