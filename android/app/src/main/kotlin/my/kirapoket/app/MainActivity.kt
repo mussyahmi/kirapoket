@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import my.kirapoket.core.TxType
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.app.expense.AddExpenseScreen
 import my.kirapoket.app.expense.AddExpenseViewModel
@@ -140,7 +141,12 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                 if (before != null) home.recordEdited(before, after) else home.recordAdded(after)
             }
             notice = when (outcome) {
-                is SaveOutcome.Saved -> if (before != null) "Changes saved." else "Expense saved."
+                is SaveOutcome.Saved -> when {
+                    before != null -> "Changes saved."
+                    formState.saved?.type == TxType.INCOME -> "Income saved."
+                    formState.saved?.type == TxType.TRANSFER -> "Transfer saved."
+                    else -> "Expense saved."
+                }
                 // Said plainly: it is on the phone, not yet on the server, and
                 // the website will not show it until it is.
                 is SaveOutcome.Queued -> "Saved on this phone. It will sync when you're back online."
@@ -168,7 +174,7 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                             opened += 1
                             formOpen = true
                         },
-                    ) { Text("Add expense") }
+                    ) { Text("Add transaction") }
                 }
             },
             bottomBar = {

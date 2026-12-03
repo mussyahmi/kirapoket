@@ -16,6 +16,8 @@ import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.BudgetImpact
 import my.kirapoket.core.Category
 import my.kirapoket.core.CycleRange
+import my.kirapoket.core.DEFAULT_INCOME_SOURCE
+import my.kirapoket.core.IncomeSource
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.TransactionDraft
 import my.kirapoket.core.TxType
@@ -25,6 +27,7 @@ import my.kirapoket.core.categoryPath
 import my.kirapoket.core.computeBudgetImpact
 import my.kirapoket.core.editBalanceEffect
 import my.kirapoket.core.editedActivity
+import my.kirapoket.core.incomeSourceMeta
 import my.kirapoket.core.projectedBalance
 import my.kirapoket.core.cycleKey
 import my.kirapoket.core.isAmountInput
@@ -35,7 +38,8 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
- * The add-expense form: what has been picked, and what saving it would do.
+ * The transaction form, for an expense, income or a transfer: what has been
+ * picked, and what saving it would do.
  *
  * Every rule comes from `:core`, ported from the web and held to
  * `fixtures/balance.json`: what the amount field accepts, what is refused
@@ -44,10 +48,15 @@ import java.time.format.DateTimeFormatter
  */
 
 data class ExpenseForm(
+    val type: TxType = TxType.EXPENSE,
     val amount: String = "",
     val date: LocalDate,
     val time: LocalTime,
     val accountId: String = "",
+    /** Transfer only: where the money goes. */
+    val toAccountId: String = "",
+    /** Income only: where the money came from, which decides if it counts as income. */
+    val source: IncomeSource = DEFAULT_INCOME_SOURCE,
     val l1Id: String? = null,
     val l2Id: String? = null,
     val l3Id: String? = null,
@@ -68,11 +77,17 @@ data class AccountImpact(val account: Account, val before: Double, val after: Do
 
 /** Everything the confirm sheet shows, worked out once when it opens. */
 data class ExpensePreview(
+    val type: TxType,
     val amount: Double,
     val date: LocalDate,
     val time: LocalTime,
     val accountName: String,
+    /** Transfer only. */
+    val toAccountName: String?,
     val categoryPath: String,
+    /** Income only: the source's label, and whether it stays out of the income total. */
+    val sourceLabel: String?,
+    val sourceExcluded: Boolean,
     val note: String,
     /** Every account the save moves; on an edit that changes nothing, the one picked. */
     val impacts: List<AccountImpact>,
@@ -84,7 +99,7 @@ class AddExpenseViewModel(
     private val uid: String,
     private val data: CycleData,
     private val cycle: CycleRange,
-    /** The expense being edited, or null to add a new one. */
+    /** The transaction being edited, or null to add a new one. */
     private val editing: Transaction? = null,
     private val repository: FirestoreRepository = FirestoreRepository(),
     today: LocalDate = LocalDate.now(),
@@ -99,12 +114,16 @@ class AddExpenseViewModel(
     val form: StateFlow<ExpenseForm> = _form.asStateFlow()
 
     /**
-     * Active accounts, plus the one being edited if it has since been
-     * archived: dropping it would silently move the expense. The web's rule.
+     * Active accounts, plus either account of the row being edited if it has
+     * since been archived: dropping it would silently move the money. The
+     * web's rule.
      */
-    val accounts: List<Account> = data.activeAccounts + listOfNotNull(
-        editing?.let { e -> data.accounts.firstOrNull { it.id == e.accountId && it.archived } },
-    )
+    val accounts: List<Account> = data.activeAccounts + data.accounts.filter { a ->
+        a.archived && editing != null && (a.id == editing.accountId || a.id == editing.toAccountId)
+    }
+
+    /** A transfer's destinations: anywhere but where it comes from, as on the web. */
+    fun toAccounts(form: ExpenseForm): List<Account> = accounts.filter { it.id != form.accountId }
     val confirmBeforeSaving: Boolean = data.profile.confirmBeforeSaving
 
     private val active = data.activeCategories
@@ -115,10 +134,13 @@ class AddExpenseViewModel(
             c.parentId?.let { p -> data.categories.firstOrNull { it.id == p } }
         }.toList().reversed()
         return ExpenseForm(
+            type = tx.type,
             amount = amountText(tx.amount),
             date = LocalDate.parse(tx.date),
             time = tx.time?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: now.withSecond(0).withNano(0),
             accountId = tx.accountId,
+            toAccountId = tx.toAccountId.orEmpty(),
+            source = tx.source ?: DEFAULT_INCOME_SOURCE,
             l1Id = chain.getOrNull(0)?.id,
             l2Id = chain.getOrNull(1)?.id,
             l3Id = chain.getOrNull(2)?.id,
@@ -153,7 +175,37 @@ class AddExpenseViewModel(
 
     fun setDate(date: LocalDate) = _form.update { it.copy(date = date, error = null) }
     fun setTime(time: LocalTime) = _form.update { it.copy(time = time) }
-    fun setAccount(id: String) = _form.update { it.copy(accountId = id, error = null) }
+    /**
+     * The web's type switch: the category picks go, since an income or a
+     * transfer has none, and a source only belongs to income.
+     */
+    fun setType(type: TxType) = _form.update {
+        if (it.type == type) {
+            it
+        } else {
+            it.copy(
+                type = type,
+                l1Id = null,
+                l2Id = null,
+                l3Id = null,
+                source = if (type == TxType.INCOME) it.source else DEFAULT_INCOME_SOURCE,
+                error = null,
+            )
+        }
+    }
+
+    fun setSource(source: IncomeSource) = _form.update { it.copy(source = source, error = null) }
+
+    /**
+     * Picking as the source the account that was the destination clears the
+     * destination: the web hides it from the list, which would leave a pick
+     * that cannot be seen.
+     */
+    fun setAccount(id: String) = _form.update {
+        it.copy(accountId = id, toAccountId = if (it.toAccountId == id) "" else it.toAccountId, error = null)
+    }
+
+    fun setToAccount(id: String) = _form.update { it.copy(toAccountId = id, error = null) }
     fun setNote(note: String) = _form.update { it.copy(note = note) }
 
     /** Tapping the picked root again keeps it: there is no "no category" for an expense. */
@@ -173,10 +225,11 @@ class AddExpenseViewModel(
     // ── Saving ────────────────────────────────────────────────────────────
 
     private fun ExpenseForm.toDraft() = TransactionDraft(
-        type = TxType.EXPENSE,
+        type = type,
         amount = amount,
         date = date.toString(),
         accountId = accountId,
+        toAccountId = toAccountId,
         l1Id = l1Id,
         l2Id = l2Id,
         l3Id = l3Id,
@@ -184,13 +237,20 @@ class AddExpenseViewModel(
         l3Count = level3(this).size,
     )
 
+    /**
+     * The web's `doSave` payload: a destination only for a transfer, a source
+     * only for income, and a category for anything but a transfer (an income
+     * keeps one it was logged with before income stopped asking).
+     */
     private fun ExpenseForm.toTransaction() = (editing ?: Transaction()).copy(
-        type = TxType.EXPENSE,
+        type = type,
         amount = amount.toDouble(),
         date = date.toString(),
         time = time.format(HH_MM),
         accountId = accountId,
-        categoryId = l3Id ?: l2Id ?: l1Id,
+        toAccountId = toAccountId.takeIf { type == TxType.TRANSFER },
+        categoryId = (l3Id ?: l2Id ?: l1Id).takeIf { type != TxType.TRANSFER },
+        source = source.takeIf { type == TxType.INCOME },
         note = note.trim().ifEmpty { null },
     )
 
@@ -202,12 +262,18 @@ class AddExpenseViewModel(
         val effect = effect(tx)
         val moved = data.accounts.filter { it.id in effect }
         val inLoadedCycle = !form.date.isBefore(cycle.start) && !form.date.isAfter(cycle.end)
+        val sourceMeta = tx.source?.let(::incomeSourceMeta)
         return ExpensePreview(
+            type = tx.type,
             amount = tx.amount,
             date = form.date,
             time = form.time,
             accountName = account.name,
-            categoryPath = categoryPath(tx.categoryId, data.categories),
+            toAccountName = tx.toAccountId?.let { id -> accounts.firstOrNull { it.id == id }?.name },
+            // The web shows a path for an expense only.
+            categoryPath = if (tx.type == TxType.EXPENSE) categoryPath(tx.categoryId, data.categories) else "",
+            sourceLabel = sourceMeta?.label,
+            sourceExcluded = sourceMeta != null && !sourceMeta.isIncome,
             note = form.note.trim(),
             impacts = moved.ifEmpty { listOf(account) }.map {
                 AccountImpact(it, it.balance, projectedBalance(it.balance, effect, it.id))
@@ -216,7 +282,7 @@ class AddExpenseViewModel(
             // screen loaded: the phone holds one cycle's transactions, and a
             // budget figure for another cycle computed from them would be
             // wrong rather than missing.
-            budget = if (form.l3Id != null && inLoadedCycle) {
+            budget = if (tx.type == TxType.EXPENSE && form.l3Id != null && inLoadedCycle) {
                 computeBudgetImpact(
                     categories = data.categories,
                     transactions = data.transactions,
@@ -233,7 +299,7 @@ class AddExpenseViewModel(
         )
     }
 
-    /** What saving moves: the whole amount for a new expense, the difference for an edit. */
+    /** What saving moves: the whole amount for a new row, the difference for an edit. */
     private fun effect(tx: Transaction): BalanceEffect = onlyKnownAccounts(
         editing?.let { editBalanceEffect(it, tx) } ?: balanceEffect(tx),
         data.accounts.map { it.id },
@@ -264,12 +330,14 @@ class AddExpenseViewModel(
                     repository.addTransaction(
                         uid = uid,
                         fields = buildMap {
-                            put("type", "expense")
+                            put("type", tx.type.wire())
                             put("amount", tx.amount)
                             put("date", tx.date)
                             put("time", form.time.format(HH_MM))
                             put("accountId", tx.accountId)
+                            tx.toAccountId?.let { put("toAccountId", it) }
                             tx.categoryId?.let { put("categoryId", it) }
+                            tx.source?.let { put("source", it.wire()) }
                             tx.note?.let { put("note", it) }
                         },
                         effect = effect(tx),
@@ -277,11 +345,15 @@ class AddExpenseViewModel(
                     )
                 } else {
                     // Only what this form controls. A null deletes the field,
-                    // so clearing the note clears it, as on the web.
+                    // so clearing the note clears it, and switching a
+                    // transfer to income drops its destination, as on the web.
                     repository.updateTransaction(
                         uid = uid,
                         id = editing.id,
                         fields = mapOf(
+                            "type" to tx.type.wire(),
+                            "toAccountId" to tx.toAccountId,
+                            "source" to tx.source?.wire(),
                             "amount" to tx.amount,
                             "date" to tx.date,
                             "time" to form.time.format(HH_MM),
@@ -302,7 +374,7 @@ class AddExpenseViewModel(
                     it.copy(
                         saving = false,
                         confirming = false,
-                        error = "Could not save this expense. Nothing was changed; try again.",
+                        error = "Could not save this transaction. Nothing was changed; try again.",
                     )
                 }
             }
@@ -313,6 +385,10 @@ class AddExpenseViewModel(
 /** An amount as the web's edit form shows it: `String(12.5)`, so "12.5", and "4500". */
 private fun amountText(amount: Double): String =
     java.math.BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString()
+
+/** How Firestore spells a type or a source: the web's lowercase strings. */
+private fun TxType.wire() = name.lowercase()
+private fun IncomeSource.wire() = name.lowercase()
 
 private val ROOT_ORDER = mapOf("needs" to 0, "wants" to 1, "savings" to 2)
 private val HH_MM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

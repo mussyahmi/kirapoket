@@ -26,6 +26,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -63,6 +66,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.kirapoket.app.KiraTheme
 import my.kirapoket.core.isAmountInput
 import my.kirapoket.core.Category
+import my.kirapoket.core.INCOME_SOURCES
+import my.kirapoket.core.TxType
+import my.kirapoket.core.incomeSourceMeta
+import my.kirapoket.core.leavesShort
 import my.kirapoket.core.formatRinggit
 import java.time.Instant
 import java.time.LocalDate
@@ -71,13 +78,21 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * Add an expense. The web form's order and words, so someone who uses both
- * never has to relearn either: amount, date, account, category, note.
+ * Add or edit a transaction. The web form's order and words, so someone who
+ * uses both never has to relearn either: type, amount, date, source (income),
+ * account, destination (transfer), category (expense), note.
  *
  * Draws only. Every rule (what is accepted, what is refused and why, what
  * the balances become) comes from [AddExpenseViewModel], which takes it from
  * `:core`.
  */
+
+/** The switch's three choices, in the web's order. */
+private val TYPES = listOf(
+    TxType.EXPENSE to "Expense",
+    TxType.INCOME to "Income",
+    TxType.TRANSFER to "Transfer",
+)
 
 private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy")
 private val clock = DateTimeFormatter.ofPattern("h:mm a")
@@ -115,7 +130,7 @@ fun AddExpenseScreen(
         ) {
             TextButton(onClick = onClose) { Text("Cancel") }
             Text(
-                text = if (viewModel.isEdit) "Edit expense" else "Add expense",
+                text = if (viewModel.isEdit) "Edit transaction" else "Add transaction",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = space.xs),
             )
@@ -128,6 +143,26 @@ fun AddExpenseScreen(
                 .padding(horizontal = space.xl, vertical = space.md),
             verticalArrangement = Arrangement.spacedBy(space.xl),
         ) {
+            // The web's segmented Type switch, first, because it decides
+            // which of the sections below exist at all.
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                TYPES.forEachIndexed { i, (type, label) ->
+                    SegmentedButton(
+                        selected = form.type == type,
+                        onClick = { viewModel.setType(type) },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = TYPES.size),
+                        // The brand fill says which is picked; a tick as well
+                        // would push the three words off-centre.
+                        icon = {},
+                        colors = SegmentedButtonDefaults.colors(
+                            activeContainerColor = MaterialTheme.colorScheme.primary,
+                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                        label = { Text(label) },
+                    )
+                }
+            }
+
             // Amount: the reason the screen exists, so it is the biggest thing on it.
             OutlinedTextField(
                 value = TextFieldValue(form.amount, amountCaret),
@@ -178,7 +213,25 @@ fun AddExpenseScreen(
                 }
             }
 
-            Section("Account") {
+            // Income only: a loan or an EPF withdrawal arrives the way a salary
+            // does, and only earned and gift count as income. The hint under
+            // the pills says which this one is.
+            if (form.type == TxType.INCOME) {
+                Section("Source") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                        INCOME_SOURCES.forEach { src ->
+                            Pill(
+                                selected = form.source == src.value,
+                                onClick = { viewModel.setSource(src.value) },
+                                label = { Text(src.label) },
+                            )
+                        }
+                    }
+                    Muted(incomeSourceMeta(form.source).hint)
+                }
+            }
+
+            Section(if (form.type == TxType.TRANSFER) "From account" else "Account") {
                 if (viewModel.accounts.isEmpty()) {
                     Muted("No accounts yet. Add one on the website first.")
                 } else {
@@ -194,11 +247,32 @@ fun AddExpenseScreen(
                 }
             }
 
-            Section("Category") {
-                if (viewModel.level1.isEmpty()) {
-                    Muted("No categories. Add them on the website first.")
-                } else {
-                    Pills(viewModel.level1, form.l1Id, viewModel::pickL1)
+            if (form.type == TxType.TRANSFER) {
+                Section("To account") {
+                    val destinations = viewModel.toAccounts(form)
+                    if (destinations.isEmpty()) {
+                        Muted("A transfer needs a second account. Add one on the website first.")
+                    } else {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                            destinations.forEach { a ->
+                                Pill(
+                                    selected = form.toAccountId == a.id,
+                                    onClick = { viewModel.setToAccount(a.id) },
+                                    label = { Text(a.name) },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (form.type == TxType.EXPENSE) {
+                Section("Category") {
+                    if (viewModel.level1.isEmpty()) {
+                        Muted("No categories. Add them on the website first.")
+                    } else {
+                        Pills(viewModel.level1, form.l1Id, viewModel::pickL1)
+                    }
                 }
             }
 
@@ -250,7 +324,7 @@ fun AddExpenseScreen(
                     when {
                         viewModel.confirmBeforeSaving -> "Review"
                         viewModel.isEdit -> "Save changes"
-                        else -> "Save expense"
+                        else -> "Save ${TYPES.first { it.first == form.type }.second.lowercase()}"
                     },
                 )
             }
@@ -442,24 +516,38 @@ private fun ConfirmSheet(
                 style = MaterialTheme.typography.titleMedium,
             )
 
+            // The web's headline: the type, then the amount signed and
+            // coloured by it. Money out red, in green, moved blue.
+            val (sign, accent) = when (preview.type) {
+                TxType.EXPENSE -> "-" to colors.dangerStrong
+                TxType.INCOME -> "+" to colors.successStrong
+                TxType.TRANSFER -> "" to colors.infoStrong
+            }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "EXPENSE",
+                    text = preview.type.name,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "-${formatRinggit(preview.amount)}",
+                    text = "$sign${formatRinggit(preview.amount)}",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = colors.dangerStrong,
+                    color = accent,
                 )
             }
 
             Panel {
                 Detail("Date", "${preview.date.format(dayMonthYear)}, ${preview.time.format(clock)}")
-                Detail("Account", preview.accountName)
+                if (preview.type == TxType.TRANSFER) {
+                    Detail("Accounts", "${preview.accountName}  →  ${preview.toAccountName.orEmpty()}")
+                } else {
+                    Detail("Account", preview.accountName)
+                }
                 if (preview.categoryPath.isNotEmpty()) Detail("Category", preview.categoryPath)
+                preview.sourceLabel?.let { label ->
+                    Detail("Source", label, under = "Not counted as income".takeIf { preview.sourceExcluded })
+                }
                 if (preview.note.isNotEmpty()) Detail("Note", preview.note)
             }
 
@@ -468,7 +556,7 @@ private fun ConfirmSheet(
                 // One panel per account that moves: an edit that switches
                 // account moves two, one back and one out.
                 for (impact in preview.impacts) {
-                    val short = impact.after < 0
+                    val short = leavesShort(impact.before, impact.after)
                     Panel(tint = if (short) colors.dangerSoft else null) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(impact.account.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -523,7 +611,18 @@ private fun ConfirmSheet(
                     onClick = onSave,
                     enabled = !saving,
                     modifier = Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget),
-                ) { Text(if (saving) "Saving…" else "Save") }
+                ) {
+                    // The web's label: saving past zero is allowed, and the
+                    // button says so rather than pretending nothing is wrong.
+                    val anyShort = preview.impacts.any { leavesShort(it.before, it.after) }
+                    Text(
+                        when {
+                            saving -> "Saving…"
+                            anyShort -> "Save anyway"
+                            else -> "Save"
+                        },
+                    )
+                }
             }
         }
     }
@@ -553,12 +652,18 @@ private fun Panel(tint: androidx.compose.ui.graphics.Color? = null, content: @Co
     ) { content() }
 }
 
+/** A label and its value; [under] is a muted second line beneath the value. */
 @Composable
-private fun Detail(label: String, value: String) {
+private fun Detail(label: String, value: String, under: String? = null) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(KiraTheme.spacing.md))
-        Text(value, style = MaterialTheme.typography.bodySmall)
+        Column(horizontalAlignment = Alignment.End) {
+            Text(value, style = MaterialTheme.typography.bodySmall)
+            under?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 

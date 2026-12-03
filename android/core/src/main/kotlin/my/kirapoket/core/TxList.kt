@@ -101,12 +101,12 @@ fun txRowAmount(tx: Transaction): String {
 
 /**
  * Whether the phone's form can edit [tx] without losing anything. Its form
- * knows amount, date, time, account, category and note, so: an expense that
- * was all yours, and did not settle debts. Anything else is edited on the
- * web, where the form shows every field. Android-only, so not in the fixture.
+ * knows type, amount, date, time, account, destination, source, category and
+ * note, but not whose money an expense was, nor debts a payment settled. So:
+ * any income or transfer, and an expense that was all yours, as long as it
+ * settled no debts. Anything else is edited on the web, where the form shows
+ * every field. Android-only, so not in the fixture.
  */
 fun canEditOnPhone(tx: Transaction): Boolean =
-    tx.type == TxType.EXPENSE &&
-        !tx.forOthers &&
-        (tx.othersAmount ?: 0.0) <= 0.0 &&
-        tx.settledDebtIds.isNullOrEmpty()
+    tx.settledDebtIds.isNullOrEmpty() &&
+        (tx.type != TxType.EXPENSE || (!tx.forOthers && (tx.othersAmount ?: 0.0) <= 0.0))
