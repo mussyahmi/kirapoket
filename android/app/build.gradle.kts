@@ -1,0 +1,61 @@
+plugins {
+    alias(libs.plugins.android.application)
+    // No `kotlin.android` plugin: AGP 9 has built-in Kotlin support and
+    // refuses to apply alongside it. The compose compiler plugin is still
+    // applied separately.
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace = "my.kirapoket"
+    // 37, because the Compose and AndroidX versions in the catalog refuse to
+    // compile against anything older. The build says so plainly if this slips
+    // behind the libraries.
+    compileSdk = 37
+    // Minor SDK versions are a real thing now: the libraries need 37.1 or
+    // later, and android-37.2 is what is installed.
+    compileSdkMinor = 2
+
+    defaultConfig {
+        applicationId = "my.kirapoket"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = "0.1.0"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    // The money maths. The app module holds no arithmetic of its own: that is
+    // the whole point of :core being a separate, fixture-tested module.
+    implementation(project(":core"))
+
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.compose.material3)
+}

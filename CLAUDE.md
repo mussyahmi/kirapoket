@@ -43,6 +43,27 @@ Two React Contexts are the entire data layer — no Redux, no SWR, no server act
 
 All Firestore reads/writes are in `src/lib/firestore.ts`. Types are in `src/lib/types.ts`.
 
+### The Android client
+
+`android/` is a second client in this repo, not a second repo. Kotlin and
+Jetpack Compose, two Gradle modules:
+
+- `android/core` — the money maths, ported from `src/lib/`. No Android, no
+  Firebase, no clock except as a default argument.
+- `android/app` — Compose UI, and no arithmetic of its own.
+
+It lives here so that `fixtures/*.json` is one file rather than two. Those
+fixtures are the contract between the clients: the web implementation
+generates them (`npm run fixtures`), and `android/core`'s tests read the same
+files directly, so a changed expectation fails the Kotlin build too.
+
+```bash
+cd android && ./gradlew build   # compile, lint and test; needs JAVA_HOME
+```
+
+Read `android/README.md` before touching it: AGP 9 and Gradle 9 differ from
+most guides, and the porting traps are written down there.
+
 ### Data model key points
 
 - **Salary cycle** — configurable salary day + grace days; drives the home dashboard date range

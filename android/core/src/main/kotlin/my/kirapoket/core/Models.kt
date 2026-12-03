@@ -1,0 +1,87 @@
+package my.kirapoket.core
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * The shapes the money maths works on, ported from `src/lib/types.ts`.
+ *
+ * Only the fields the arithmetic actually reads are here. A Firestore
+ * document carries more (userId, createdAt, notes, archival flags), and the
+ * app layer is welcome to model those; `:core` deliberately does not, because
+ * a field this module cannot see is a field it cannot accidentally depend on.
+ *
+ * `@Serializable` with defaults throughout, so the same classes parse the
+ * golden fixtures and an absent field means what it means on the web: absent,
+ * not invalid.
+ */
+
+@Serializable
+enum class TxType {
+    @SerialName("expense") EXPENSE,
+    @SerialName("income") INCOME,
+    @SerialName("transfer") TRANSFER,
+}
+
+/**
+ * Where an inflow came from. Not every ringgit that lands in an account is
+ * income: a loan disbursement, an EPF withdrawal and a refund all arrive the
+ * same way a salary does, and counting them together makes a cycle you
+ * borrowed your way through look like a cycle you earned your way through.
+ */
+@Serializable
+enum class IncomeSource {
+    @SerialName("earned") EARNED,
+    @SerialName("gift") GIFT,
+    @SerialName("returned") RETURNED,
+    @SerialName("borrowed") BORROWED,
+    @SerialName("withdrawn") WITHDRAWN,
+    @SerialName("held") HELD,
+}
+
+@Serializable
+enum class BudgetType {
+    @SerialName("cycle") CYCLE,
+    @SerialName("daily") DAILY,
+}
+
+@Serializable
+data class Transaction(
+    val id: String = "",
+    val type: TxType = TxType.EXPENSE,
+    val amount: Double = 0.0,
+    /** `yyyy-MM-dd`. Compared as text, which sorts chronologically. */
+    val date: String = "",
+    val categoryId: String? = null,
+    /** Income only. Absent means earned, for rows logged before this existed. */
+    val source: IncomeSource? = null,
+    /** Expense only: paid entirely with someone else's money. */
+    val forOthers: Boolean = false,
+    /** Expense only: how much of [amount] was theirs. */
+    val othersAmount: Double? = null,
+)
+
+@Serializable
+data class Category(
+    val id: String = "",
+    val name: String = "",
+    val level: Int = 2,
+    val parentId: String? = null,
+    val budget: Double? = null,
+    val budgetType: BudgetType? = null,
+    /** The day count a per-day budget was saved with, before weekdays existed. */
+    val budgetDays: Int? = null,
+    /** 0 = Sunday, matching JavaScript's `getDay()`. */
+    val budgetWeekdays: List<Int>? = null,
+    /** Legacy: one cycle's picked dates, read only to pre-select weekdays. */
+    val budgetSelectedDates: List<String>? = null,
+    /** Day of the month a recurring bill falls due, 1 to 31. */
+    val dueDay: Int? = null,
+)
+
+/** Only the part of a debt that `amountDueNow` needs. */
+@Serializable
+data class DebtDue(
+    val amount: Double = 0.0,
+    val installmentAmount: Double? = null,
+)
