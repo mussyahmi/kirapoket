@@ -12,6 +12,10 @@ import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.core.CycleRange
 import my.kirapoket.core.DueStatus
+import my.kirapoket.core.Transaction
+import my.kirapoket.core.balanceEffect
+import my.kirapoket.core.onlyKnownAccounts
+import my.kirapoket.core.projectedBalance
 import my.kirapoket.core.cycleKey
 import my.kirapoket.core.dueThisCycle
 import my.kirapoket.core.isOwnExpense
@@ -41,6 +45,8 @@ data class HomeState(
     val transactionCount: Int = 0,
     val due: List<DueStatus> = emptyList(),
     val outstanding: Double = 0.0,
+    /** What the figures were computed from; the add-expense form starts from it. */
+    val data: CycleData? = null,
 )
 
 class HomeViewModel(
@@ -102,6 +108,36 @@ class HomeViewModel(
 
     fun retry(uid: String) = load(uid, force = true)
 
+    /**
+     * Counts a transaction this phone just saved, without reading anything
+     * back. A re-fetch would cost every category again (around a hundred
+     * reads on a seeded account) against a daily quota this project has run
+     * out of, and after an offline save a server read would fail outright and
+     * put an error where the dashboard was. The figures are recomputed by
+     * `:core` from the same data plus the new row, exactly as a reload would.
+     */
+    fun recordSaved(tx: Transaction, today: LocalDate = LocalDate.now()) {
+        val current = _state.value
+        val data = current.data ?: return
+        val cycle = current.cycle ?: return
+        // Balances move whatever the date; the cycle's figures only if it
+        // falls inside the cycle on screen.
+        val effect = onlyKnownAccounts(balanceEffect(tx), data.accounts.map { it.id })
+        val accounts = data.accounts.map { it.copy(balance = projectedBalance(it.balance, effect, it.id)) }
+        val date = LocalDate.parse(tx.date)
+        val inCycle = !date.isBefore(cycle.start) && !date.isAfter(cycle.end)
+        _state.value = summarise(
+            data.copy(
+                accounts = accounts,
+                transactions = if (inCycle) listOf(tx) + data.transactions else data.transactions,
+            ),
+            cycle,
+            current.salaryDay,
+            current.salaryDayIsReal,
+            today,
+        )
+    }
+
     private fun summarise(
         data: CycleData,
         cycle: CycleRange,
@@ -130,6 +166,7 @@ class HomeViewModel(
             transactionCount = data.transactions.size,
             due = due,
             outstanding = outstandingBeforePayday(due),
+            data = data,
         )
     }
 }

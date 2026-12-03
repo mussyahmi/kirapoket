@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import my.kirapoket.app.KiraPoketTheme
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.money
 import my.kirapoket.core.CycleRange
 import my.kirapoket.core.DueState
 import java.time.LocalDate
@@ -41,8 +42,6 @@ import java.time.temporal.ChronoUnit
 
 private val dayMonth: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM")
 
-/** Ringgit, the way the web writes them. */
-private fun money(amount: Double): String = "RM%,.2f".format(amount)
 
 @Composable
 fun HomeScreen(
@@ -135,6 +134,9 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = onSignOut) { Text("Sign out") }
+            // Room for the Add expense button, which floats over the bottom
+            // of this column and would otherwise sit on top of Sign out.
+            Spacer(Modifier.height(space.xxxl + space.xl))
         }
     }
 }

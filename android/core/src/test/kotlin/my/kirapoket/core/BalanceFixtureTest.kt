@@ -1,0 +1,152 @@
+package my.kirapoket.core
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.math.roundToLong
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/**
+ * Balance effects and activity lines, held to `fixtures/balance.json`, which
+ * the web client generates from `src/lib/balance.ts`. If these fail, the two
+ * clients would write different balances for the same save.
+ */
+class BalanceFixtureTest {
+
+    @Serializable data class SaveExpect(val save: Map<String, Double>, val delete: Map<String, Double>)
+    @Serializable data class SaveCase(val name: String, val tx: Transaction, val expect: SaveExpect)
+    @Serializable data class EditCase(
+        val name: String,
+        val before: Transaction,
+        val after: Transaction,
+        val expect: Map<String, Double>,
+    )
+    @Serializable data class KnownCase(
+        val effect: Map<String, Double>,
+        val known: List<String>,
+        val expect: Map<String, Double>,
+    )
+    @Serializable data class PathCase(val categoryId: String?, val expect: String)
+    @Serializable data class One(val tx: Transaction, val expect: String)
+    @Serializable data class Two(val before: Transaction, val after: Transaction, val expect: String)
+    @Serializable data class Activity(
+        val added: One,
+        val addedWithoutCategory: One,
+        val editedAmount: Two,
+        val editedSameAmount: Two,
+        val deleted: One,
+    )
+    @Serializable data class Draft(
+        val type: TxType,
+        val amount: String,
+        val date: String,
+        val accountId: String,
+        val toAccountId: String,
+        val l1Id: String?,
+        val l2Id: String?,
+        val l3Id: String?,
+        val l2Count: Int,
+        val l3Count: Int,
+        val whose: String,
+        val othersPart: String,
+    ) {
+        fun toDraft() = TransactionDraft(
+            type, amount, date, accountId, toAccountId, l1Id, l2Id, l3Id, l2Count, l3Count,
+            Whose.valueOf(whose.uppercase()), othersPart,
+        )
+    }
+    @Serializable data class ValidationCase(val name: String, val draft: Draft, val expect: String?)
+    @Serializable data class AmountCase(val value: String, val accepted: Boolean)
+    @Serializable data class Fixture(
+        val save: List<SaveCase>,
+        val edit: List<EditCase>,
+        val onlyKnownAccounts: KnownCase,
+        val validation: List<ValidationCase>,
+        val amountInput: List<AmountCase>,
+        val categories: List<Category>,
+        val categoryPath: List<PathCase>,
+        val activity: Activity,
+    )
+
+    private val fixture: Fixture by lazy {
+        val text = javaClass.getResourceAsStream("/fixtures/balance.json")
+            ?.bufferedReader()?.readText()
+            ?: error("fixtures/balance.json is missing; run `npm run fixtures` in the web repo.")
+        Json { ignoreUnknownKeys = true }.decodeFromString<Fixture>(text)
+    }
+
+    @Test
+    fun `save and delete effects match the web`() {
+        for (c in fixture.save) {
+            assertEquals(c.expect.save, balanceEffect(c.tx), c.name)
+            assertEquals(c.expect.delete, deleteBalanceEffect(c.tx), c.name)
+        }
+    }
+
+    @Test
+    fun `edit effects match the web`() {
+        for (c in fixture.edit) assertEquals(c.expect, editBalanceEffect(c.before, c.after), c.name)
+    }
+
+    @Test
+    fun `effects on unknown accounts are dropped`() {
+        val c = fixture.onlyKnownAccounts
+        assertEquals(c.expect, onlyKnownAccounts(c.effect, c.known))
+    }
+
+    @Test
+    fun `category paths match the web`() {
+        for (c in fixture.categoryPath) {
+            assertEquals(c.expect, categoryPath(c.categoryId, fixture.categories), "${c.categoryId}")
+        }
+    }
+
+    @Test
+    fun `activity lines match the web`() {
+        val a = fixture.activity
+        val cats = fixture.categories
+        assertEquals(a.added.expect, addedActivity(a.added.tx, cats))
+        assertEquals(a.addedWithoutCategory.expect, addedActivity(a.addedWithoutCategory.tx, cats))
+        assertEquals(a.editedAmount.expect, editedActivity(a.editedAmount.before, a.editedAmount.after, cats))
+        assertEquals(
+            a.editedSameAmount.expect,
+            editedActivity(a.editedSameAmount.before, a.editedSameAmount.after, cats),
+        )
+        assertEquals(a.deleted.expect, deletedActivity(a.deleted.tx, cats))
+    }
+
+    @Test
+    fun `form validation matches the web`() {
+        for (c in fixture.validation) assertEquals(c.expect, validateTransactionDraft(c.draft.toDraft()), c.name)
+    }
+
+    @Test
+    fun `the amount field accepts what the web accepts`() {
+        for (c in fixture.amountInput) assertEquals(c.accepted, isAmountInput(c.value), "\"${c.value}\"")
+    }
+
+    // ── Invariants ────────────────────────────────────────────────────────
+
+    private val allTxs by lazy {
+        fixture.save.map { it.tx } + fixture.edit.flatMap { listOf(it.before, it.after) }
+    }
+
+    @Test
+    fun `a transfer with both ends creates or destroys no money`() {
+        allTxs.filter { it.type == TxType.TRANSFER && it.toAccountId != null }.forEach {
+            assertEquals(0L, (balanceEffect(it).values.sum() * 100).roundToLong())
+        }
+    }
+
+    @Test
+    fun `deleting is the exact reverse of saving`() {
+        allTxs.forEach { t ->
+            assertEquals(balanceEffect(t).mapValues { -it.value }, deleteBalanceEffect(t))
+        }
+    }
+
+    @Test
+    fun `an edit to itself moves nothing`() {
+        allTxs.forEach { assertEquals(emptyMap(), editBalanceEffect(it, it)) }
+    }
+}

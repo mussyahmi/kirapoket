@@ -87,7 +87,16 @@ data class BudgetImpact(
     val budget: Double,
     val spent: Double,
     val projected: Double,
-)
+) {
+    /** Past the budget once this is saved. The web's confirm dialog rule. */
+    val isOver: Boolean get() = projected > budget
+
+    /** What is left after this, or by how much it is over: always positive. */
+    val leftOrOver: Double get() = kotlin.math.abs(budget - projected)
+
+    /** How full the bar is, 0 to 1. Capped: an overspent bar is full, not wider. */
+    val usedFraction: Double get() = (projected / budget).coerceIn(0.0, 1.0)
+}
 
 /**
  * Budget impact of adding [amount] to [categoryId] within the given cycle.

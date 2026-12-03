@@ -1,6 +1,9 @@
 package my.kirapoket.app.data
 
+import android.util.Log
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
@@ -9,6 +12,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.BudgetType
 import my.kirapoket.core.Category
 import my.kirapoket.core.DEFAULT_SALARY_DAY
@@ -38,6 +43,8 @@ data class Profile(
     val salaryDay: Int?,
     /** Per-cycle manual boundary overrides, keyed by the automatic start. */
     val cycleStarts: Map<String, String>,
+    /** Show the confirm sheet before saving. On unless the user turned it off. */
+    val confirmBeforeSaving: Boolean = true,
 ) {
     /**
      * The salary day to compute with, and whether it is real.
@@ -58,6 +65,9 @@ data class Account(
     val archived: Boolean,
     /** Money already committed to an envelope: real, but not free to spend. */
     val earmarked: Boolean,
+    val sortOrder: Int? = null,
+    /** Milliseconds, for ordering only; absent sorts last. */
+    val createdAt: Long? = null,
 )
 
 /** Everything one cycle's dashboard needs, fetched together. */
@@ -71,8 +81,15 @@ data class CycleData(
      *  because `:core`'s Category does not model it. */
     val archivedCategoryIds: Set<String> = emptySet(),
 ) {
-    /** Accounts minus archived ones: for totals and pickers. */
-    val activeAccounts: List<Account> get() = accounts.filter { !it.archived }
+    /**
+     * Accounts minus archived ones: for totals and pickers. In the web's
+     * order: oldest first, then by the user's own `sortOrder`, unset last.
+     */
+    val activeAccounts: List<Account>
+        get() = accounts
+            .filter { !it.archived }
+            .sortedBy { it.createdAt ?: Long.MAX_VALUE }
+            .sortedBy { it.sortOrder ?: Int.MAX_VALUE }
 
     /**
      * Categories minus archived ones, and minus the children of an archived
@@ -157,7 +174,62 @@ class FirestoreRepository(
             // throwing, which would look like "no salary day set".
             salaryDay = doc.getLong("salaryDay")?.toInt(),
             cycleStarts = starts,
+            confirmBeforeSaving = doc.getBoolean("confirmBeforeSaving") ?: true,
         )
+    }
+
+    /**
+     * Saves a new transaction, its balance change and its activity entry in
+     * one batch, exactly as the web client does (`addTransaction` in
+     * `src/lib/firestore.ts`). The balance is an `increment`, never a value
+     * computed from what was loaded: the web may have moved it since.
+     *
+     * Firestore applies the batch to its local cache at once and sends it
+     * when it can; the commit only completes on the server's answer. So this
+     * waits a few seconds for that answer and, failing it, reports
+     * [SaveOutcome.Queued] rather than an error. The write is not lost: the
+     * SDK retries it when the phone is back online.
+     */
+    suspend fun addTransaction(
+        uid: String,
+        fields: Map<String, Any>,
+        effect: BalanceEffect,
+        activityDescription: String,
+    ): SaveOutcome {
+        val batch = db.batch()
+        val txRef = db.collection("transactions").document()
+        batch.set(txRef, fields + mapOf("userId" to uid, "createdAt" to Timestamp.now()))
+        for ((accountId, delta) in effect) {
+            batch.update(
+                db.collection("accounts").document(accountId),
+                "balance",
+                FieldValue.increment(delta),
+            )
+        }
+        batch.set(
+            db.collection("activities").document(),
+            mapOf(
+                "userId" to uid,
+                "type" to "transaction_add",
+                "description" to activityDescription,
+                "timestamp" to Timestamp.now(),
+            ),
+        )
+
+        val commit = batch.commit()
+        // `await()` on a Task<Void> returns null even on success, so the
+        // block returns true to tell "answered" apart from "timed out". A
+        // rejection before the timeout throws, which the caller reports.
+        val answered = withTimeoutOrNull(SERVER_WAIT_MS) { commit.await(); true } ?: false
+        return if (answered) {
+            SaveOutcome.Saved(txRef.id)
+        } else {
+            // Still pending. Log a later rejection (rules, a deleted account)
+            // rather than dropping it on the floor: the user was told it is
+            // waiting, so a refusal must at least leave a trace.
+            commit.addOnFailureListener { Log.w(TAG, "Queued save was rejected", it) }
+            SaveOutcome.Queued(txRef.id)
+        }
     }
 
     private suspend fun loadAccounts(uid: String): List<Account> =
@@ -174,6 +246,8 @@ class FirestoreRepository(
                     balance = d.getDouble("balance") ?: 0.0,
                     archived = d.getBoolean("archived") ?: false,
                     earmarked = d.getBoolean("earmarked") ?: false,
+                    sortOrder = d.getLong("sortOrder")?.toInt(),
+                    createdAt = d.getTimestamp("createdAt")?.toDate()?.time,
                 )
             }
 
@@ -228,6 +302,8 @@ private fun DocumentSnapshot.toCategory(): Category = Category(
     budgetSelectedDates = (get("budgetSelectedDates") as? List<*>)
         ?.mapNotNull { it as? String },
     dueDay = getLong("dueDay")?.toInt(),
+    type = getString("type"),
+    sortOrder = getLong("sortOrder")?.toInt(),
 )
 
 private fun DocumentSnapshot.toTransaction(): Transaction = Transaction(
@@ -239,6 +315,8 @@ private fun DocumentSnapshot.toTransaction(): Transaction = Transaction(
     },
     amount = getDouble("amount") ?: 0.0,
     date = getString("date").orEmpty(),
+    accountId = getString("accountId").orEmpty(),
+    toAccountId = getString("toAccountId"),
     categoryId = getString("categoryId"),
     // Absent means "earned", for rows logged before sources existed. Mapping
     // an unknown string to null rather than to EARNED would be a lie of a
@@ -255,3 +333,17 @@ private fun DocumentSnapshot.toTransaction(): Transaction = Transaction(
     forOthers = getBoolean("forOthers") ?: false,
     othersAmount = getDouble("othersAmount"),
 )
+
+/** What became of a save. */
+sealed interface SaveOutcome {
+    val id: String
+
+    /** The server has it. */
+    data class Saved(override val id: String) : SaveOutcome
+
+    /** On this phone and on its way; Firestore sends it when it can. */
+    data class Queued(override val id: String) : SaveOutcome
+}
+
+private const val SERVER_WAIT_MS = 4_000L
+private const val TAG = "KiraData"

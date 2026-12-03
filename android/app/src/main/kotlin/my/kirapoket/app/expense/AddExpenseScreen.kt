@@ -1,0 +1,553 @@
+package my.kirapoket.app.expense
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.money
+import my.kirapoket.core.Category
+import my.kirapoket.core.projectedBalance
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+
+/**
+ * Add an expense. The web form's order and words, so someone who uses both
+ * never has to relearn either: amount, date, account, category, note.
+ *
+ * Draws only. Every rule (what is accepted, what is refused and why, what
+ * the balances become) comes from [AddExpenseViewModel], which takes it from
+ * `:core`.
+ */
+
+private val dayMonthYear = DateTimeFormatter.ofPattern("d MMM yyyy")
+private val clock = DateTimeFormatter.ofPattern("h:mm a")
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AddExpenseScreen(
+    viewModel: AddExpenseViewModel,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val form by viewModel.form.collectAsStateWithLifecycle()
+    val space = KiraTheme.spacing
+    val today = remember { LocalDate.now() }
+
+    BackHandler(onBack = onClose)
+
+    var showCalendar by remember { mutableStateOf(false) }
+    // The amount is the first thing typed, nearly always: open with the
+    // keyboard already up for it.
+    val amountFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { amountFocus.requestFocus() }
+    var showClock by remember { mutableStateOf(false) }
+
+    Column(modifier.fillMaxSize().statusBarsPadding().imePadding()) {
+        // Header: the title, and the way out. Text rather than an arrow: the
+        // app carries no icon set, and "Cancel" says what happens to the form.
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = space.sm, vertical = space.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = onClose) { Text("Cancel") }
+            Text(
+                text = "Add expense",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = space.xs),
+            )
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = space.xl, vertical = space.md),
+            verticalArrangement = Arrangement.spacedBy(space.xl),
+        ) {
+            // Amount: the reason the screen exists, so it is the biggest thing on it.
+            OutlinedTextField(
+                value = form.amount,
+                onValueChange = viewModel::setAmount,
+                label = { Text("Amount (MYR)") },
+                prefix = { Text("RM ") },
+                placeholder = { Text("0.00") },
+                singleLine = true,
+                textStyle = MaterialTheme.typography.headlineSmall,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth().focusRequester(amountFocus),
+            )
+
+            Section("Date") {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(space.sm),
+                ) {
+                    val yesterday = today.minusDays(1)
+                    val picked = form.date != today && form.date != yesterday
+                    Pill(
+                        selected = form.date == today,
+                        onClick = { viewModel.setDate(today) },
+                        label = { Text("Today") },
+                    )
+                    Pill(
+                        selected = form.date == yesterday,
+                        onClick = { viewModel.setDate(yesterday) },
+                        label = { Text("Yesterday") },
+                    )
+                    Pill(
+                        selected = picked,
+                        onClick = { showCalendar = true },
+                        label = { Text(if (picked) form.date.format(dayMonthYear) else "Pick a date") },
+                    )
+                    // Same row as the date, as on the web: it answers the same
+                    // question and, prefilled with now, is rarely touched.
+                    Pill(
+                        selected = false,
+                        onClick = { showClock = true },
+                        label = { Text(form.time.format(clock)) },
+                    )
+                }
+            }
+
+            Section("Account") {
+                if (viewModel.accounts.isEmpty()) {
+                    Muted("No accounts yet. Add one on the website first.")
+                } else {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                        viewModel.accounts.forEach { a ->
+                            Pill(
+                                selected = form.accountId == a.id,
+                                onClick = { viewModel.setAccount(a.id) },
+                                label = { Text(a.name) },
+                            )
+                        }
+                    }
+                }
+            }
+
+            Section("Category") {
+                if (viewModel.level1.isEmpty()) {
+                    Muted("No categories. Add them on the website first.")
+                } else {
+                    Pills(viewModel.level1, form.l1Id, viewModel::pickL1)
+                }
+            }
+
+            // Each level appears below the fold on a phone, so picking the
+            // one above scrolls it into view, as the web's `queueReveal` does.
+            val l2 = viewModel.level2(form)
+            if (l2.isNotEmpty()) {
+                Section("Subcategory", revealOn = form.l1Id) { Pills(l2, form.l2Id, viewModel::pickL2) }
+            }
+
+            val l3 = viewModel.level3(form)
+            if (form.l2Id != null && l3.isNotEmpty()) {
+                Section("Item", revealOn = form.l2Id) { Pills(l3, form.l3Id, viewModel::pickL3) }
+            }
+
+            OutlinedTextField(
+                value = form.note,
+                onValueChange = viewModel::setNote,
+                label = { Text("Note (optional)") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        // The one solid button, pinned so it is reachable with the keyboard up.
+        // The error sits directly above it: it is about the press just made.
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = space.xl, vertical = space.md),
+        ) {
+            form.error?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = KiraTheme.colors.dangerStrong,
+                )
+                Spacer(Modifier.height(space.sm))
+            }
+            Button(
+                onClick = viewModel::submit,
+                enabled = !form.saving,
+                modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
+            ) {
+                Text(if (viewModel.confirmBeforeSaving) "Review" else "Save expense")
+            }
+        }
+    }
+
+    if (showCalendar) {
+        CalendarDialog(
+            initial = form.date,
+            latest = today,
+            onPick = {
+                viewModel.setDate(it)
+                showCalendar = false
+            },
+            onDismiss = { showCalendar = false },
+        )
+    }
+
+    if (showClock) {
+        ClockDialog(
+            initial = form.time,
+            onPick = {
+                viewModel.setTime(it)
+                showClock = false
+            },
+            onDismiss = { showClock = false },
+        )
+    }
+
+    if (form.confirming) {
+        viewModel.preview(form)?.let { preview ->
+            ConfirmSheet(
+                preview = preview,
+                saving = form.saving,
+                onSave = viewModel::save,
+                onDismiss = viewModel::dismissConfirm,
+            )
+        }
+    }
+}
+
+/**
+ * A labelled group. With [revealOn], it scrolls itself fully into view each
+ * time that value changes to something non-null: the pick that made it appear.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Section(label: String, revealOn: Any? = null, content: @Composable () -> Unit) {
+    val reveal = remember { BringIntoViewRequester() }
+    if (revealOn != null) {
+        LaunchedEffect(revealOn) { reveal.bringIntoView() }
+    }
+    Column(
+        modifier = Modifier.bringIntoViewRequester(reveal),
+        verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        content()
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Pills(options: List<Category>, selected: String?, onPick: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm)) {
+        options.forEach { c ->
+            Pill(
+                selected = selected == c.id,
+                onClick = { onPick(c.id) },
+                label = { Text(c.name) },
+            )
+        }
+    }
+}
+
+/**
+ * A choice pill. Picked means the brand colour, solid, as on the web; the
+ * Material default tints it a grey-violet that is not in KiraPoket's palette.
+ */
+@Composable
+private fun Pill(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = label,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primary,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+        ),
+    )
+}
+
+@Composable
+private fun Muted(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+// ── Pickers ────────────────────────────────────────────────────────────────
+
+/** The picker works in UTC midnights; the form works in local dates. */
+private fun LocalDate.utcMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+private fun Long.utcDate(): LocalDate = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CalendarDialog(
+    initial: LocalDate,
+    latest: LocalDate,
+    onPick: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = initial.utcMillis(),
+        // No future dates: the web's calendar refuses them too.
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = !utcTimeMillis.utcDate().isAfter(latest)
+            override fun isSelectableYear(year: Int) = year <= latest.year
+        },
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { state.selectedDateMillis?.let { onPick(it.utcDate()) } ?: onDismiss() }) {
+                Text("Done")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    ) {
+        DatePicker(state = state)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ClockDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("Done") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        text = { TimePicker(state = state) },
+    )
+}
+
+// ── Confirm ────────────────────────────────────────────────────────────────
+
+/**
+ * The web's confirm dialog, as a bottom sheet: the amount, the details, what
+ * happens to the account, what happens to the budget. Same figures in the
+ * same order, so the two never look like they disagree.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConfirmSheet(
+    preview: ExpensePreview,
+    saving: Boolean,
+    onSave: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val space = KiraTheme.spacing
+    val colors = KiraTheme.colors
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = space.xl)
+                .padding(bottom = space.xl),
+            verticalArrangement = Arrangement.spacedBy(space.lg),
+        ) {
+            Text("Confirm new transaction", style = MaterialTheme.typography.titleMedium)
+
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "EXPENSE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = "-${money(preview.amount)}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.dangerStrong,
+                )
+            }
+
+            Panel {
+                Detail("Date", "${preview.date.format(dayMonthYear)}, ${preview.time.format(clock)}")
+                Detail("Account", preview.account.name)
+                if (preview.categoryPath.isNotEmpty()) Detail("Category", preview.categoryPath)
+                if (preview.note.isNotEmpty()) Detail("Note", preview.note)
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
+                Caption("ACCOUNT IMPACT")
+                val after = projectedBalance(preview.account.balance, preview.effect, preview.account.id)
+                val short = after < 0
+                Panel(tint = if (short) colors.dangerSoft else null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(preview.account.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text(
+                            text = "${money(preview.account.balance)}  →  ${money(after)}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (short) colors.dangerStrong else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
+                    if (short) {
+                        Text(
+                            text = "Short by ${money(-after)}, not enough in this account.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.dangerStrong,
+                        )
+                    }
+                }
+            }
+
+            preview.budget?.let { b ->
+                Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
+                    Caption("BUDGET IMPACT")
+                    Panel(tint = if (b.isOver) colors.dangerSoft else null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(b.categoryName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = if (b.isOver) "${money(b.leftOrOver)} over" else "${money(b.leftOrOver)} left",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = if (b.isOver) colors.dangerStrong else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Bar(fraction = b.usedFraction.toFloat(), over = b.isOver)
+                        Text(
+                            text = "${money(b.projected)} of ${money(b.budget)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            // Cancel outline, the action solid: the confirm-dialog rule.
+            Row(horizontalArrangement = Arrangement.spacedBy(space.md)) {
+                OutlinedButton(
+                    onClick = onDismiss,
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget),
+                ) { Text("Cancel") }
+                Button(
+                    onClick = onSave,
+                    enabled = !saving,
+                    modifier = Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget),
+                ) { Text(if (saving) "Saving…" else "Save") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Caption(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+@Composable
+private fun Panel(tint: androidx.compose.ui.graphics.Color? = null, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = tint ?: MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(12.dp),
+            )
+            .padding(horizontal = KiraTheme.spacing.md, vertical = KiraTheme.spacing.md),
+        verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm),
+    ) { content() }
+}
+
+@Composable
+private fun Detail(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(KiraTheme.spacing.md))
+        Text(value, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Bar(fraction: Float, over: Boolean) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .background(
+                    if (over) KiraTheme.colors.danger else MaterialTheme.colorScheme.primary,
+                    RoundedCornerShape(4.dp),
+                ),
+        )
+    }
+}

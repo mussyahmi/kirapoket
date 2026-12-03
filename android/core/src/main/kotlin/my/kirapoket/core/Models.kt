@@ -52,6 +52,10 @@ data class Transaction(
     val amount: Double = 0.0,
     /** `yyyy-MM-dd`. Compared as text, which sorts chronologically. */
     val date: String = "",
+    /** The account the money leaves (expense, transfer) or lands in (income). */
+    val accountId: String = "",
+    /** Transfers only: where the money goes. */
+    val toAccountId: String? = null,
     val categoryId: String? = null,
     /** Income only. Absent means earned, for rows logged before this existed. */
     val source: IncomeSource? = null,
@@ -67,6 +71,10 @@ data class Category(
     val name: String = "",
     val level: Int = 2,
     val parentId: String? = null,
+    /** "needs", "wants" or "savings": which root the category sits under. */
+    val type: String? = null,
+    /** Position among its siblings; absent sorts as 0, as on the web. */
+    val sortOrder: Int? = null,
     val budget: Double? = null,
     val budgetType: BudgetType? = null,
     /** The day count a per-day budget was saved with, before weekdays existed. */
