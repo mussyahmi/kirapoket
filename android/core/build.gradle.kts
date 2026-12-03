@@ -39,6 +39,22 @@ tasks.named<ProcessResources>("processTestResources") {
     from(sharedFixtures) { into("fixtures") }
 }
 
+/**
+ * `tokens.json` alone is also packaged into the module itself, not just its
+ * tests, because it is read at runtime: the design tokens ARE the web file,
+ * parsed on the device, rather than a Kotlin palette copied from it.
+ *
+ * Only that one. `cycle.json` and `money.json` are test data, several times
+ * larger, and shipping expected answers inside the app would be pointless
+ * weight.
+ */
+tasks.named<ProcessResources>("processResources") {
+    from(sharedFixtures) {
+        include("tokens.json")
+        into("fixtures")
+    }
+}
+
 tasks.named<Test>("test") {
     // Re-run when the contract changes, not just when Kotlin does.
     inputs.dir(sharedFixtures).withPropertyName("sharedFixtures")

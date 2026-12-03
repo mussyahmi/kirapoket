@@ -35,7 +35,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme {
+            KiraPoketTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     CycleScreen(
                         salaryDay = DEFAULT_SALARY_DAY,
@@ -68,6 +68,7 @@ fun CycleScreen(
         Text(
             text = "Cycle gaji",
             style = MaterialTheme.typography.labelLarge,
+            color = KiraTheme.colors.info,
         )
         Text(
             text = "${cycle.start.format(longDate)} to ${cycle.end.format(longDate)}",
@@ -81,10 +82,18 @@ fun CycleScreen(
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Light", showBackground = true)
 @Composable
 private fun CycleScreenPreview() {
-    MaterialTheme {
-        CycleScreen(salaryDay = 25, today = LocalDate.parse("2026-04-05"))
+    KiraPoketTheme(dark = false) {
+        Surface { CycleScreen(salaryDay = 25, today = LocalDate.parse("2026-04-05")) }
+    }
+}
+
+@Preview(name = "Dark", showBackground = true)
+@Composable
+private fun CycleScreenDarkPreview() {
+    KiraPoketTheme(dark = true) {
+        Surface { CycleScreen(salaryDay = 25, today = LocalDate.parse("2026-04-05")) }
     }
 }
