@@ -18,6 +18,7 @@ import {
   deletedActivity,
   editBalanceEffect,
   editedActivity,
+  leavesShort,
   onlyKnownAccounts,
   type BalanceTx,
 } from "../src/lib/balance.ts";
@@ -231,6 +232,20 @@ const out = {
   })),
 
   amountInput: AMOUNT_INPUTS.map((value) => ({ value, accepted: isAmountInput(value) })),
+
+  short: {
+    why: "When the confirm step says an account is short: it ends below zero and this save pushed it down. Money into an overdrawn account is not a shortfall.",
+    cases: (
+      [
+        [100, -5], // spends past zero
+        [-11, -8], // a transfer into an overdrawn account
+        [-11, -14], // spends further into it
+        [10, 0], // exactly empty is not short
+        [-5, -5], // an edit that leaves it where it was
+        [50, 20], // nowhere near
+      ] as const
+    ).map(([current, projected]) => ({ current, projected, short: leavesShort(current, projected) })),
+  },
 
   money: [1911.6, -12, 0, 1234567.891, 0.005, 12.345, 2.675, 0.125, 1.005, 99.995].map((n) => ({
     n,

@@ -646,6 +646,41 @@
       "accepted": false
     }
   ],
+  "short": {
+    "why": "When the confirm step says an account is short: it ends below zero and this save pushed it down. Money into an overdrawn account is not a shortfall.",
+    "cases": [
+      {
+        "current": 100,
+        "projected": -5,
+        "short": true
+      },
+      {
+        "current": -11,
+        "projected": -8,
+        "short": false
+      },
+      {
+        "current": -11,
+        "projected": -14,
+        "short": true
+      },
+      {
+        "current": 10,
+        "projected": 0,
+        "short": false
+      },
+      {
+        "current": -5,
+        "projected": -5,
+        "short": false
+      },
+      {
+        "current": 50,
+        "projected": 20,
+        "short": false
+      }
+    ]
+  },
   "money": [
     {
       "n": 1911.6,

@@ -147,3 +147,13 @@ export function editedActivity(
 export function deletedActivity(tx: ActivityTx, categories: Category[]): string {
   return `Deleted ${tx.type} ${rm(tx.amount)}${withPath(categoryPath(tx.categoryId, categories))}`;
 }
+
+/**
+ * Whether an account going from [current] to [projected] deserves the "Short
+ * by" warning: it ends below zero, and this save is what pushed it down.
+ * Money arriving in an account that is already overdrawn makes it less
+ * short, not more, and warning there reads as if the transfer were refused.
+ */
+export function leavesShort(current: number, projected: number): boolean {
+  return projected < 0 && projected < current;
+}

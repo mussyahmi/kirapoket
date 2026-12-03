@@ -20,6 +20,7 @@ import {
   deletedActivity,
   editBalanceEffect,
   editedActivity,
+  leavesShort,
   onlyKnownAccounts,
   type BalanceEffect,
   type BalanceTx,
@@ -93,6 +94,12 @@ test("form validation matches the fixture", () => {
 test("the amount field accepts what the fixture says", () => {
   for (const c of fixture.amountInput) {
     assert.equal(isAmountInput(c.value), c.accepted, JSON.stringify(c.value));
+  }
+});
+
+test("an account is short only when this save pushes it below zero", () => {
+  for (const c of fixture.short.cases) {
+    assert.equal(leavesShort(c.current, c.projected), c.short, `${c.current} -> ${c.projected}`);
   }
 });
 

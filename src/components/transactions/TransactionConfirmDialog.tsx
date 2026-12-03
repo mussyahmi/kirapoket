@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { leavesShort } from "@/lib/balance";
 import type { BudgetImpact } from "@/lib/budget";
 
 export type AccountImpact = {
@@ -97,7 +98,7 @@ export function TransactionConfirmDialog({
   onConfirm: () => void;
   submitting: boolean;
 }) {
-  const anyShort = impacts.some((i) => i.projected < 0);
+  const anyShort = impacts.some((i) => leavesShort(i.current, i.projected));
   const title = mode === "add" ? "Confirm new transaction" : "Confirm changes";
 
   return (
@@ -169,7 +170,7 @@ export function TransactionConfirmDialog({
               </p>
               <div className="space-y-2">
                 {impacts.map((acc) => {
-                  const short = acc.projected < 0;
+                  const short = leavesShort(acc.current, acc.projected);
                   return (
                     <div
                       key={acc.id}

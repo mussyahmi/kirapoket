@@ -124,3 +124,11 @@ fun editedActivity(before: Transaction, after: Transaction, categories: List<Cat
 
 fun deletedActivity(tx: Transaction, categories: List<Category>): String =
     "Deleted ${tx.type.word()} ${rm(tx.amount)}${withPath(categoryPath(tx.categoryId, categories))}"
+
+/**
+ * Whether an account going from [current] to [projected] deserves the "Short
+ * by" warning: it ends below zero, and this save is what pushed it down.
+ * Money arriving in an account that is already overdrawn makes it less
+ * short, not more. The web's `leavesShort`, pinned by the fixture's `short`.
+ */
+fun leavesShort(current: Double, projected: Double): Boolean = projected < 0 && projected < current

@@ -58,6 +58,8 @@ class BalanceFixtureTest {
     @Serializable data class ValidationCase(val name: String, val draft: Draft, val expect: String?)
     @Serializable data class AmountCase(val value: String, val accepted: Boolean)
     @Serializable data class MoneyCase(val n: Double, val expect: String)
+    @Serializable data class ShortCase(val current: Double, val projected: Double, val short: Boolean)
+    @Serializable data class Short(val cases: List<ShortCase>)
     @Serializable data class Group(val date: String, val ids: List<String>, val net: Double, val netLabel: String)
     @Serializable data class Row(val id: String, val title: String, val subtitle: String, val amount: String)
     @Serializable data class ListCase(
@@ -73,6 +75,7 @@ class BalanceFixtureTest {
         val onlyKnownAccounts: KnownCase,
         val validation: List<ValidationCase>,
         val amountInput: List<AmountCase>,
+        val short: Short,
         val money: List<MoneyCase>,
         val list: ListCase,
         val categories: List<Category>,
@@ -135,6 +138,13 @@ class BalanceFixtureTest {
     @Test
     fun `the amount field accepts what the web accepts`() {
         for (c in fixture.amountInput) assertEquals(c.accepted, isAmountInput(c.value), "\"${c.value}\"")
+    }
+
+    @Test
+    fun `an account is short only when this save pushes it below zero`() {
+        for (c in fixture.short.cases) {
+            assertEquals(c.short, leavesShort(c.current, c.projected), "${c.current} -> ${c.projected}")
+        }
     }
 
     @Test
