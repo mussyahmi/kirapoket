@@ -7,6 +7,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -182,13 +183,8 @@ class FirestoreRepository(
      * Saves a new transaction, its balance change and its activity entry in
      * one batch, exactly as the web client does (`addTransaction` in
      * `src/lib/firestore.ts`). The balance is an `increment`, never a value
-     * computed from what was loaded: the web may have moved it since.
-     *
-     * Firestore applies the batch to its local cache at once and sends it
-     * when it can; the commit only completes on the server's answer. So this
-     * waits a few seconds for that answer and, failing it, reports
-     * [SaveOutcome.Queued] rather than an error. The write is not lost: the
-     * SDK retries it when the phone is back online.
+     * computed from what was loaded: the web may have moved it since. See
+     * [commit] for what happens with no signal.
      */
     suspend fun addTransaction(
         uid: String,
@@ -199,36 +195,92 @@ class FirestoreRepository(
         val batch = db.batch()
         val txRef = db.collection("transactions").document()
         batch.set(txRef, fields + mapOf("userId" to uid, "createdAt" to Timestamp.now()))
+        addSideEffects(batch, uid, effect, "transaction_add", activityDescription)
+        return commit(batch, txRef.id)
+    }
+
+    /**
+     * Edits a transaction: the changed fields, the net balance change and the
+     * activity entry, in one batch, as the web's `updateTransaction` does. A
+     * null value in [fields] deletes that field, as `undefined` does there.
+     */
+    suspend fun updateTransaction(
+        uid: String,
+        id: String,
+        fields: Map<String, Any?>,
+        effect: BalanceEffect,
+        activityDescription: String,
+    ): SaveOutcome {
+        val batch = db.batch()
+        batch.update(
+            db.collection("transactions").document(id),
+            fields.mapValues { (_, v) -> v ?: FieldValue.delete() },
+        )
+        addSideEffects(batch, uid, effect, "transaction_edit", activityDescription)
+        return commit(batch, id)
+    }
+
+    /** Deletes a transaction and reverses its balance change, in one batch. */
+    suspend fun deleteTransaction(
+        uid: String,
+        id: String,
+        effect: BalanceEffect,
+        activityDescription: String,
+    ): SaveOutcome {
+        val batch = db.batch()
+        batch.delete(db.collection("transactions").document(id))
+        addSideEffects(batch, uid, effect, "transaction_delete", activityDescription)
+        return commit(batch, id)
+    }
+
+    /**
+     * The balance change and activity entry every transaction write carries.
+     * `increment`, never a value computed from what was loaded: the web may
+     * have moved the balance since. The effect must already be filtered to
+     * accounts that exist; an update to a missing document fails the batch.
+     */
+    private fun addSideEffects(
+        batch: WriteBatch,
+        uid: String,
+        effect: BalanceEffect,
+        activityType: String,
+        description: String,
+    ) {
         for ((accountId, delta) in effect) {
-            batch.update(
-                db.collection("accounts").document(accountId),
-                "balance",
-                FieldValue.increment(delta),
-            )
+            batch.update(db.collection("accounts").document(accountId), "balance", FieldValue.increment(delta))
         }
         batch.set(
             db.collection("activities").document(),
             mapOf(
                 "userId" to uid,
-                "type" to "transaction_add",
-                "description" to activityDescription,
+                "type" to activityType,
+                "description" to description,
                 "timestamp" to Timestamp.now(),
             ),
         )
+    }
 
-        val commit = batch.commit()
+    /**
+     * Firestore applies a batch to its local cache at once and sends it when
+     * it can; the commit only completes on the server's answer. So this waits
+     * a few seconds for that answer and, failing it, reports
+     * [SaveOutcome.Queued] rather than an error. The write is not lost: the
+     * SDK retries it when the phone is back online.
+     */
+    private suspend fun commit(batch: WriteBatch, id: String): SaveOutcome {
+        val pending = batch.commit()
         // `await()` on a Task<Void> returns null even on success, so the
         // block returns true to tell "answered" apart from "timed out". A
         // rejection before the timeout throws, which the caller reports.
-        val answered = withTimeoutOrNull(SERVER_WAIT_MS) { commit.await(); true } ?: false
+        val answered = withTimeoutOrNull(SERVER_WAIT_MS) { pending.await(); true } ?: false
         return if (answered) {
-            SaveOutcome.Saved(txRef.id)
+            SaveOutcome.Saved(id)
         } else {
             // Still pending. Log a later rejection (rules, a deleted account)
-            // rather than dropping it on the floor: the user was told it is
-            // waiting, so a refusal must at least leave a trace.
-            commit.addOnFailureListener { Log.w(TAG, "Queued save was rejected", it) }
-            SaveOutcome.Queued(txRef.id)
+            // rather than dropping it: the user was told it is waiting, so a
+            // refusal must at least leave a trace.
+            pending.addOnFailureListener { Log.w(TAG, "Queued write was rejected", it) }
+            SaveOutcome.Queued(id)
         }
     }
 
@@ -332,6 +384,9 @@ private fun DocumentSnapshot.toTransaction(): Transaction = Transaction(
     },
     forOthers = getBoolean("forOthers") ?: false,
     othersAmount = getDouble("othersAmount"),
+    time = getString("time"),
+    note = getString("note"),
+    settledDebtIds = (get("settledDebtIds") as? List<*>)?.mapNotNull { it as? String },
 )
 
 /** What became of a save. */

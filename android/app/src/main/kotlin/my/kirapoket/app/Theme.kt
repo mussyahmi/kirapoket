@@ -120,20 +120,57 @@ fun KiraPoketTheme(
         // Material 3's slots, filled from the web's names. The mapping is
         // one-way on purpose: the web vocabulary is the one both clients and
         // the design docs already use.
+        //
+        // Every slot is filled, not only the obvious ones. An unfilled slot
+        // keeps Material's default violet, and components reach for slots
+        // nobody thinks of: the floating button is primaryContainer, the
+        // selected tab is secondaryContainer and its label secondary, the
+        // bottom bar and sheets are surfaceContainer. All of those showed up
+        // violet, or vanished, on the first screen that used them.
+        val c = { name: String -> tokens.composeColor(name, dark) }
         val base = if (dark) darkColorScheme() else lightColorScheme()
         base.copy(
-            primary = tokens.composeColor("primary", dark),
-            onPrimary = tokens.composeColor("primary-foreground", dark),
-            secondary = tokens.composeColor("secondary", dark),
-            onSecondary = tokens.composeColor("secondary-foreground", dark),
-            background = tokens.composeColor("background", dark),
-            onBackground = tokens.composeColor("foreground", dark),
-            surface = tokens.composeColor("card", dark),
-            onSurface = tokens.composeColor("card-foreground", dark),
-            surfaceVariant = tokens.composeColor("muted", dark),
-            onSurfaceVariant = tokens.composeColor("muted-foreground", dark),
-            error = tokens.composeColor("destructive", dark),
-            outline = tokens.composeColor("border", dark),
+            primary = c("primary"),
+            onPrimary = c("primary-foreground"),
+            // The solid brand action, as the web's primary button is.
+            primaryContainer = c("primary"),
+            onPrimaryContainer = c("primary-foreground"),
+            inversePrimary = c("primary"),
+            // Material's "secondary" is an accent for text and icons; the
+            // web's is a neutral button fill. So the text role takes the
+            // foreground, and the container takes the web's quiet accent,
+            // which is what the web's own selected states use.
+            secondary = c("foreground"),
+            onSecondary = c("background"),
+            secondaryContainer = c("accent"),
+            onSecondaryContainer = c("accent-foreground"),
+            tertiary = c("primary"),
+            onTertiary = c("primary-foreground"),
+            tertiaryContainer = c("accent"),
+            onTertiaryContainer = c("accent-foreground"),
+            background = c("background"),
+            onBackground = c("foreground"),
+            surface = c("card"),
+            onSurface = c("card-foreground"),
+            surfaceVariant = c("muted"),
+            onSurfaceVariant = c("muted-foreground"),
+            // Bars, sheets, dialogs and menus: the web's popover surface.
+            surfaceContainerLowest = c("popover"),
+            surfaceContainerLow = c("popover"),
+            surfaceContainer = c("popover"),
+            surfaceContainerHigh = c("popover"),
+            surfaceContainerHighest = c("popover"),
+            surfaceBright = c("popover"),
+            surfaceDim = c("background"),
+            // No brand tint washed over raised surfaces.
+            surfaceTint = c("card"),
+            inverseSurface = c("foreground"),
+            inverseOnSurface = c("background"),
+            error = c("destructive"),
+            errorContainer = c("danger-soft"),
+            onErrorContainer = c("danger-strong"),
+            outline = c("border"),
+            outlineVariant = c("border"),
         )
     }
 

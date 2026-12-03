@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -24,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -31,6 +35,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.app.expense.AddExpenseScreen
 import my.kirapoket.app.expense.AddExpenseViewModel
+import my.kirapoket.app.transactions.TransactionsScreen
+import my.kirapoket.R
 import my.kirapoket.app.auth.AuthState
 import my.kirapoket.app.auth.AuthViewModel
 import my.kirapoket.app.auth.SignInScreen
@@ -83,11 +89,12 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * The signed-in app: the dashboard, and the add-expense form over it.
+ * The signed-in app: Home and Transactions behind a bottom bar (the web's
+ * first two destinations), with the expense form over either.
  *
- * Two screens do not justify a navigation library yet; a flag does. The form
- * gets a fresh view model each time it opens (keyed on [opened]), so a
- * cancelled half-filled form never comes back.
+ * Two tabs and a form do not justify a navigation library yet; state does.
+ * The form gets a fresh view model each time it opens (keyed on [opened]),
+ * so a cancelled half-filled form never comes back.
  */
 @Composable
 private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
@@ -98,7 +105,11 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     // a recomposition does not spend reads re-fetching what is already shown.
     LaunchedEffect(uid) { home.load(uid) }
 
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var formOpen by rememberSaveable { mutableStateOf(false) }
+    // The id, not the row: an id survives rotation, and the row is looked up
+    // again from what Home holds.
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var opened by rememberSaveable { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -113,51 +124,103 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     val data = homeState.data
     val cycle = homeState.cycle
 
-    if (adding && data != null && cycle != null) {
+    if (formOpen && data != null && cycle != null) {
+        val before = editingId?.let { id -> data.transactions.firstOrNull { it.id == id } }
         val form: AddExpenseViewModel = viewModel(
-            key = "add-expense-$opened",
+            key = "expense-form-$opened",
             factory = viewModelFactory {
-                initializer { AddExpenseViewModel(uid = uid, data = data, cycle = cycle) }
+                initializer { AddExpenseViewModel(uid = uid, data = data, cycle = cycle, editing = before) }
             },
         )
         val formState by form.form.collectAsStateWithLifecycle()
         LaunchedEffect(formState.outcome) {
             val outcome = formState.outcome ?: return@LaunchedEffect
-            formState.saved?.let(home::recordSaved)
+            formState.saved?.let { after ->
+                if (before != null) home.recordEdited(before, after) else home.recordAdded(after)
+            }
             notice = when (outcome) {
-                is SaveOutcome.Saved -> "Expense saved."
+                is SaveOutcome.Saved -> if (before != null) "Changes saved." else "Expense saved."
                 // Said plainly: it is on the phone, not yet on the server, and
                 // the website will not show it until it is.
                 is SaveOutcome.Queued -> "Saved on this phone. It will sync when you're back online."
             }
-            adding = false
+            formOpen = false
+            editingId = null
         }
-        AddExpenseScreen(viewModel = form, onClose = { adding = false })
+        AddExpenseScreen(
+            viewModel = form,
+            onClose = {
+                formOpen = false
+                editingId = null
+            },
+        )
     } else {
         Scaffold(
             snackbarHost = { SnackbarHost(snackbar) },
             floatingActionButton = {
-                // The one primary action on the dashboard, and only once there
-                // is something to add it to.
+                // The one primary action, on both tabs, once there is
+                // something to add it to.
                 if (data != null) {
                     ExtendedFloatingActionButton(
                         onClick = {
+                            editingId = null
                             opened += 1
-                            adding = true
+                            formOpen = true
                         },
                     ) { Text("Add expense") }
                 }
             },
+            bottomBar = {
+                NavigationBar {
+                    Tab.entries.forEach { t ->
+                        NavigationBarItem(
+                            selected = tab == t,
+                            onClick = { tab = t },
+                            icon = { Icon(painterResource(t.icon), contentDescription = null) },
+                            label = { Text(t.label) },
+                        )
+                    }
+                }
+            },
         ) { padding ->
-            HomeScreen(
-                state = homeState,
-                signedInAs = signedInAs,
-                onRetry = { home.retry(uid) },
-                onSignOut = onSignOut,
-                modifier = Modifier.padding(padding),
-            )
+            when {
+                tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
+                    data = data,
+                    cycle = cycle,
+                    onEdit = { tx ->
+                        editingId = tx.id
+                        opened += 1
+                        formOpen = true
+                    },
+                    onDelete = { tx, done ->
+                        home.delete(uid, tx) { outcome ->
+                            done()
+                            notice = when (outcome) {
+                                is SaveOutcome.Saved -> "Transaction deleted."
+                                is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
+                                null -> "Could not delete it. Nothing was changed; try again."
+                            }
+                        }
+                    },
+                    modifier = Modifier.padding(padding),
+                )
+                // Until Home has loaded, both tabs show Home's own loading
+                // and error states: the list has nothing of its own to show.
+                else -> HomeScreen(
+                    state = homeState,
+                    signedInAs = signedInAs,
+                    onRetry = { home.retry(uid) },
+                    onSignOut = onSignOut,
+                    modifier = Modifier.padding(padding),
+                )
+            }
         }
     }
+}
+
+private enum class Tab(val label: String, val icon: Int) {
+    HOME("Home", R.drawable.ic_home),
+    TRANSACTIONS("Transactions", R.drawable.ic_list),
 }
 
 @Composable

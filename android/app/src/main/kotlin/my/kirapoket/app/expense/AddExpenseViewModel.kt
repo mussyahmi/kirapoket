@@ -23,6 +23,9 @@ import my.kirapoket.core.addedActivity
 import my.kirapoket.core.balanceEffect
 import my.kirapoket.core.categoryPath
 import my.kirapoket.core.computeBudgetImpact
+import my.kirapoket.core.editBalanceEffect
+import my.kirapoket.core.editedActivity
+import my.kirapoket.core.projectedBalance
 import my.kirapoket.core.cycleKey
 import my.kirapoket.core.isAmountInput
 import my.kirapoket.core.onlyKnownAccounts
@@ -60,15 +63,19 @@ data class ExpenseForm(
     val saved: Transaction? = null,
 )
 
+/** One account's balance before and after the save. */
+data class AccountImpact(val account: Account, val before: Double, val after: Double)
+
 /** Everything the confirm sheet shows, worked out once when it opens. */
 data class ExpensePreview(
     val amount: Double,
     val date: LocalDate,
     val time: LocalTime,
-    val account: Account,
+    val accountName: String,
     val categoryPath: String,
     val note: String,
-    val effect: BalanceEffect,
+    /** Every account the save moves; on an edit that changes nothing, the one picked. */
+    val impacts: List<AccountImpact>,
     /** Null when the category has no budget, or the date is outside the loaded cycle. */
     val budget: BudgetImpact?,
 )
@@ -77,18 +84,47 @@ class AddExpenseViewModel(
     private val uid: String,
     private val data: CycleData,
     private val cycle: CycleRange,
+    /** The expense being edited, or null to add a new one. */
+    private val editing: Transaction? = null,
     private val repository: FirestoreRepository = FirestoreRepository(),
     today: LocalDate = LocalDate.now(),
     now: LocalTime = LocalTime.now(),
 ) : ViewModel() {
 
-    private val _form = MutableStateFlow(ExpenseForm(date = today, time = now.withSecond(0).withNano(0)))
+    val isEdit: Boolean = editing != null
+
+    private val _form = MutableStateFlow(
+        editing?.let { formFor(it, now) } ?: ExpenseForm(date = today, time = now.withSecond(0).withNano(0)),
+    )
     val form: StateFlow<ExpenseForm> = _form.asStateFlow()
 
-    val accounts: List<Account> = data.activeAccounts
+    /**
+     * Active accounts, plus the one being edited if it has since been
+     * archived: dropping it would silently move the expense. The web's rule.
+     */
+    val accounts: List<Account> = data.activeAccounts + listOfNotNull(
+        editing?.let { e -> data.accounts.firstOrNull { it.id == e.accountId && it.archived } },
+    )
     val confirmBeforeSaving: Boolean = data.profile.confirmBeforeSaving
 
     private val active = data.activeCategories
+
+    /** The edit form starts from the saved row, walked up to its root for the pickers. */
+    private fun formFor(tx: Transaction, now: LocalTime): ExpenseForm {
+        val chain = generateSequence(data.categories.firstOrNull { it.id == tx.categoryId }) { c ->
+            c.parentId?.let { p -> data.categories.firstOrNull { it.id == p } }
+        }.toList().reversed()
+        return ExpenseForm(
+            amount = amountText(tx.amount),
+            date = LocalDate.parse(tx.date),
+            time = tx.time?.let { runCatching { LocalTime.parse(it) }.getOrNull() } ?: now.withSecond(0).withNano(0),
+            accountId = tx.accountId,
+            l1Id = chain.getOrNull(0)?.id,
+            l2Id = chain.getOrNull(1)?.id,
+            l3Id = chain.getOrNull(2)?.id,
+            note = tx.note.orEmpty(),
+        )
+    }
 
     /**
      * Roots that have something under them, Needs then Wants then Savings.
@@ -148,12 +184,14 @@ class AddExpenseViewModel(
         l3Count = level3(this).size,
     )
 
-    private fun ExpenseForm.toTransaction() = Transaction(
+    private fun ExpenseForm.toTransaction() = (editing ?: Transaction()).copy(
         type = TxType.EXPENSE,
         amount = amount.toDouble(),
         date = date.toString(),
+        time = time.format(HH_MM),
         accountId = accountId,
         categoryId = l3Id ?: l2Id ?: l1Id,
+        note = note.trim().ifEmpty { null },
     )
 
     /** What the confirm sheet shows for the current form. Only valid after [submit]. */
@@ -161,15 +199,19 @@ class AddExpenseViewModel(
         if (validateTransactionDraft(form.toDraft()) != null) return null
         val tx = form.toTransaction()
         val account = accounts.firstOrNull { it.id == form.accountId } ?: return null
+        val effect = effect(tx)
+        val moved = data.accounts.filter { it.id in effect }
         val inLoadedCycle = !form.date.isBefore(cycle.start) && !form.date.isAfter(cycle.end)
         return ExpensePreview(
             amount = tx.amount,
             date = form.date,
             time = form.time,
-            account = account,
+            accountName = account.name,
             categoryPath = categoryPath(tx.categoryId, data.categories),
             note = form.note.trim(),
-            effect = effect(tx),
+            impacts = moved.ifEmpty { listOf(account) }.map {
+                AccountImpact(it, it.balance, projectedBalance(it.balance, effect, it.id))
+            },
             // Only an item, as on the web, and only inside the cycle this
             // screen loaded: the phone holds one cycle's transactions, and a
             // budget figure for another cycle computed from them would be
@@ -182,6 +224,8 @@ class AddExpenseViewModel(
                     amount = tx.amount,
                     cycleStartStr = cycleKey(cycle.start),
                     cycleEndStr = cycleKey(cycle.end),
+                    // On an edit, the row being changed is not spending twice.
+                    excludeTransactionId = editing?.id,
                 )
             } else {
                 null
@@ -189,8 +233,11 @@ class AddExpenseViewModel(
         )
     }
 
-    private fun effect(tx: Transaction): BalanceEffect =
-        onlyKnownAccounts(balanceEffect(tx), data.accounts.map { it.id })
+    /** What saving moves: the whole amount for a new expense, the difference for an edit. */
+    private fun effect(tx: Transaction): BalanceEffect = onlyKnownAccounts(
+        editing?.let { editBalanceEffect(it, tx) } ?: balanceEffect(tx),
+        data.accounts.map { it.id },
+    )
 
     /** Validates; then opens the confirm sheet, or saves straight away if the user turned it off. */
     fun submit() {
@@ -211,24 +258,41 @@ class AddExpenseViewModel(
         val tx = form.toTransaction()
         _form.update { it.copy(saving = true, error = null) }
 
-        val fields = buildMap<String, Any> {
-            put("type", "expense")
-            put("amount", tx.amount)
-            put("date", tx.date)
-            put("time", form.time.format(HH_MM))
-            put("accountId", tx.accountId)
-            tx.categoryId?.let { put("categoryId", it) }
-            form.note.trim().takeIf { it.isNotEmpty() }?.let { put("note", it) }
-        }
-
         viewModelScope.launch {
             try {
-                val outcome = repository.addTransaction(
-                    uid = uid,
-                    fields = fields,
-                    effect = effect(tx),
-                    activityDescription = addedActivity(tx, data.categories),
-                )
+                val outcome = if (editing == null) {
+                    repository.addTransaction(
+                        uid = uid,
+                        fields = buildMap {
+                            put("type", "expense")
+                            put("amount", tx.amount)
+                            put("date", tx.date)
+                            put("time", form.time.format(HH_MM))
+                            put("accountId", tx.accountId)
+                            tx.categoryId?.let { put("categoryId", it) }
+                            tx.note?.let { put("note", it) }
+                        },
+                        effect = effect(tx),
+                        activityDescription = addedActivity(tx, data.categories),
+                    )
+                } else {
+                    // Only what this form controls. A null deletes the field,
+                    // so clearing the note clears it, as on the web.
+                    repository.updateTransaction(
+                        uid = uid,
+                        id = editing.id,
+                        fields = mapOf(
+                            "amount" to tx.amount,
+                            "date" to tx.date,
+                            "time" to form.time.format(HH_MM),
+                            "accountId" to tx.accountId,
+                            "categoryId" to tx.categoryId,
+                            "note" to tx.note,
+                        ),
+                        effect = effect(tx),
+                        activityDescription = editedActivity(editing, tx, data.categories),
+                    )
+                }
                 _form.update {
                     it.copy(saving = false, confirming = false, outcome = outcome, saved = tx.copy(id = outcome.id))
                 }
@@ -245,6 +309,10 @@ class AddExpenseViewModel(
         }
     }
 }
+
+/** An amount as the web's edit form shows it: `String(12.5)`, so "12.5", and "4500". */
+private fun amountText(amount: Double): String =
+    java.math.BigDecimal.valueOf(amount).stripTrailingZeros().toPlainString()
 
 private val ROOT_ORDER = mapOf("needs" to 0, "wants" to 1, "savings" to 2)
 private val HH_MM: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")

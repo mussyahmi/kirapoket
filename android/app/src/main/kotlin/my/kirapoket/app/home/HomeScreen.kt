@@ -28,7 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import my.kirapoket.app.KiraPoketTheme
 import my.kirapoket.app.KiraTheme
-import my.kirapoket.app.ui.money
+import my.kirapoket.core.formatRinggit
 import my.kirapoket.core.CycleRange
 import my.kirapoket.core.DueState
 import java.time.LocalDate
@@ -103,17 +103,17 @@ fun HomeScreen(
                     )
                     Spacer(Modifier.height(space.xs))
                     Text(
-                        text = money(state.spent),
+                        text = formatRinggit(state.spent),
                         style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
 
-            Fact("Income", money(state.income))
+            Fact("Income", formatRinggit(state.income))
             Fact("Transactions", state.transactionCount.toString())
             if (state.outstanding > 0) {
-                Fact("Still due before payday", money(state.outstanding), emphasise = true)
+                Fact("Still due before payday", formatRinggit(state.outstanding), emphasise = true)
             }
 
             if (state.due.isNotEmpty()) {
@@ -123,7 +123,7 @@ fun HomeScreen(
                     style = MaterialTheme.typography.titleSmall,
                 )
                 for (bill in state.due) {
-                    BillRow(bill.category.name, bill.state, money(bill.paid))
+                    BillRow(bill.category.name, bill.state, formatRinggit(bill.paid))
                 }
             }
 

@@ -54,14 +54,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.kirapoket.app.KiraTheme
-import my.kirapoket.app.ui.money
+import my.kirapoket.core.isAmountInput
 import my.kirapoket.core.Category
-import my.kirapoket.core.projectedBalance
+import my.kirapoket.core.formatRinggit
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -98,6 +100,10 @@ fun AddExpenseScreen(
     // keyboard already up for it.
     val amountFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { amountFocus.requestFocus() }
+    // The caret, kept here because the view model holds only the text. It
+    // starts at the end, so an edit form's "12.5" is corrected with
+    // backspace, not by finding the end of it first.
+    var amountCaret by remember { mutableStateOf(TextRange(form.amount.length)) }
     var showClock by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().statusBarsPadding().imePadding()) {
@@ -109,7 +115,7 @@ fun AddExpenseScreen(
         ) {
             TextButton(onClick = onClose) { Text("Cancel") }
             Text(
-                text = "Add expense",
+                text = if (viewModel.isEdit) "Edit expense" else "Add expense",
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(start = space.xs),
             )
@@ -124,8 +130,14 @@ fun AddExpenseScreen(
         ) {
             // Amount: the reason the screen exists, so it is the biggest thing on it.
             OutlinedTextField(
-                value = form.amount,
-                onValueChange = viewModel::setAmount,
+                value = TextFieldValue(form.amount, amountCaret),
+                onValueChange = { typed ->
+                    // A refused keystroke leaves both the text and the caret.
+                    if (isAmountInput(typed.text)) {
+                        viewModel.setAmount(typed.text)
+                        amountCaret = typed.selection
+                    }
+                },
                 label = { Text("Amount (MYR)") },
                 prefix = { Text("RM ") },
                 placeholder = { Text("0.00") },
@@ -192,14 +204,17 @@ fun AddExpenseScreen(
 
             // Each level appears below the fold on a phone, so picking the
             // one above scrolls it into view, as the web's `queueReveal` does.
+            // Only a pick made here: an edit form opens with every level
+            // chosen, and should stay at the top, on the amount.
+            val openedWith = remember { form.l1Id to form.l2Id }
             val l2 = viewModel.level2(form)
             if (l2.isNotEmpty()) {
-                Section("Subcategory", revealOn = form.l1Id) { Pills(l2, form.l2Id, viewModel::pickL2) }
+                Section("Subcategory", revealOn = form.l1Id.takeIf { it != openedWith.first }) { Pills(l2, form.l2Id, viewModel::pickL2) }
             }
 
             val l3 = viewModel.level3(form)
             if (form.l2Id != null && l3.isNotEmpty()) {
-                Section("Item", revealOn = form.l2Id) { Pills(l3, form.l3Id, viewModel::pickL3) }
+                Section("Item", revealOn = form.l2Id.takeIf { it != openedWith.second }) { Pills(l3, form.l3Id, viewModel::pickL3) }
             }
 
             OutlinedTextField(
@@ -231,7 +246,13 @@ fun AddExpenseScreen(
                 enabled = !form.saving,
                 modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
             ) {
-                Text(if (viewModel.confirmBeforeSaving) "Review" else "Save expense")
+                Text(
+                    when {
+                        viewModel.confirmBeforeSaving -> "Review"
+                        viewModel.isEdit -> "Save changes"
+                        else -> "Save expense"
+                    },
+                )
             }
         }
     }
@@ -263,6 +284,7 @@ fun AddExpenseScreen(
         viewModel.preview(form)?.let { preview ->
             ConfirmSheet(
                 preview = preview,
+                isEdit = viewModel.isEdit,
                 saving = form.saving,
                 onSave = viewModel::save,
                 onDismiss = viewModel::dismissConfirm,
@@ -395,6 +417,7 @@ private fun ClockDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, onDismi
 @Composable
 private fun ConfirmSheet(
     preview: ExpensePreview,
+    isEdit: Boolean,
     saving: Boolean,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
@@ -413,7 +436,11 @@ private fun ConfirmSheet(
                 .padding(bottom = space.xl),
             verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
-            Text("Confirm new transaction", style = MaterialTheme.typography.titleMedium)
+            // The web's two titles, word for word.
+            Text(
+                text = if (isEdit) "Confirm changes" else "Confirm new transaction",
+                style = MaterialTheme.typography.titleMedium,
+            )
 
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -422,7 +449,7 @@ private fun ConfirmSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    text = "-${money(preview.amount)}",
+                    text = "-${formatRinggit(preview.amount)}",
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = colors.dangerStrong,
@@ -431,30 +458,33 @@ private fun ConfirmSheet(
 
             Panel {
                 Detail("Date", "${preview.date.format(dayMonthYear)}, ${preview.time.format(clock)}")
-                Detail("Account", preview.account.name)
+                Detail("Account", preview.accountName)
                 if (preview.categoryPath.isNotEmpty()) Detail("Category", preview.categoryPath)
                 if (preview.note.isNotEmpty()) Detail("Note", preview.note)
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
                 Caption("ACCOUNT IMPACT")
-                val after = projectedBalance(preview.account.balance, preview.effect, preview.account.id)
-                val short = after < 0
-                Panel(tint = if (short) colors.dangerSoft else null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(preview.account.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text(
-                            text = "${money(preview.account.balance)}  →  ${money(after)}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (short) colors.dangerStrong else MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                    if (short) {
-                        Text(
-                            text = "Short by ${money(-after)}, not enough in this account.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.dangerStrong,
-                        )
+                // One panel per account that moves: an edit that switches
+                // account moves two, one back and one out.
+                for (impact in preview.impacts) {
+                    val short = impact.after < 0
+                    Panel(tint = if (short) colors.dangerSoft else null) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(impact.account.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = "${formatRinggit(impact.before)}  →  ${formatRinggit(impact.after)}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = if (short) colors.dangerStrong else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                        if (short) {
+                            Text(
+                                text = "Short by ${formatRinggit(-impact.after)}, not enough in this account.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.dangerStrong,
+                            )
+                        }
                     }
                 }
             }
@@ -466,7 +496,7 @@ private fun ConfirmSheet(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(b.categoryName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             Text(
-                                text = if (b.isOver) "${money(b.leftOrOver)} over" else "${money(b.leftOrOver)} left",
+                                text = if (b.isOver) "${formatRinggit(b.leftOrOver)} over" else "${formatRinggit(b.leftOrOver)} left",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = if (b.isOver) colors.dangerStrong else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -474,7 +504,7 @@ private fun ConfirmSheet(
                         }
                         Bar(fraction = b.usedFraction.toFloat(), over = b.isOver)
                         Text(
-                            text = "${money(b.projected)} of ${money(b.budget)}",
+                            text = "${formatRinggit(b.projected)} of ${formatRinggit(b.budget)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

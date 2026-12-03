@@ -10,17 +10,22 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
+import my.kirapoket.app.data.SaveOutcome
+import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.CycleRange
 import my.kirapoket.core.DueStatus
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.balanceEffect
-import my.kirapoket.core.onlyKnownAccounts
-import my.kirapoket.core.projectedBalance
 import my.kirapoket.core.cycleKey
+import my.kirapoket.core.deleteBalanceEffect
+import my.kirapoket.core.deletedActivity
 import my.kirapoket.core.dueThisCycle
+import my.kirapoket.core.editBalanceEffect
 import my.kirapoket.core.isOwnExpense
+import my.kirapoket.core.onlyKnownAccounts
 import my.kirapoket.core.outstandingBeforePayday
 import my.kirapoket.core.ownShare
+import my.kirapoket.core.projectedBalance
 import my.kirapoket.core.salaryCycleRange
 import my.kirapoket.core.sumEarnedIncome
 import java.time.LocalDate
@@ -109,33 +114,62 @@ class HomeViewModel(
     fun retry(uid: String) = load(uid, force = true)
 
     /**
-     * Counts a transaction this phone just saved, without reading anything
-     * back. A re-fetch would cost every category again (around a hundred
-     * reads on a seeded account) against a daily quota this project has run
-     * out of, and after an offline save a server read would fail outright and
-     * put an error where the dashboard was. The figures are recomputed by
-     * `:core` from the same data plus the new row, exactly as a reload would.
+     * Folds a write this phone just made into what is on screen, without
+     * reading anything back. A re-fetch would cost every category again
+     * (around a hundred reads on a seeded account) against a daily quota this
+     * project has run out of, and after an offline save a server read would
+     * fail outright and put an error where the dashboard was. The figures are
+     * recomputed by `:core` from the same data plus the change, exactly as a
+     * reload would, and balances move by the same effect the batch applied.
      */
-    fun recordSaved(tx: Transaction, today: LocalDate = LocalDate.now()) {
+    fun recordAdded(tx: Transaction) = fold(balanceEffect(tx), removeId = null, add = tx)
+
+    fun recordEdited(before: Transaction, after: Transaction) =
+        fold(editBalanceEffect(before, after), removeId = before.id, add = after)
+
+    fun recordDeleted(tx: Transaction) = fold(deleteBalanceEffect(tx), removeId = tx.id, add = null)
+
+    private fun fold(rawEffect: BalanceEffect, removeId: String?, add: Transaction?) {
         val current = _state.value
         val data = current.data ?: return
         val cycle = current.cycle ?: return
-        // Balances move whatever the date; the cycle's figures only if it
-        // falls inside the cycle on screen.
-        val effect = onlyKnownAccounts(balanceEffect(tx), data.accounts.map { it.id })
+        val effect = onlyKnownAccounts(rawEffect, data.accounts.map { it.id })
         val accounts = data.accounts.map { it.copy(balance = projectedBalance(it.balance, effect, it.id)) }
-        val date = LocalDate.parse(tx.date)
-        val inCycle = !date.isBefore(cycle.start) && !date.isAfter(cycle.end)
+        // Balances move whatever the date; the cycle's rows only change if
+        // the transaction falls inside the cycle on screen.
+        val inCycle = add != null && LocalDate.parse(add.date).let { !it.isBefore(cycle.start) && !it.isAfter(cycle.end) }
+        val transactions = data.transactions.filter { it.id != removeId } + listOfNotNull(add.takeIf { inCycle })
         _state.value = summarise(
-            data.copy(
-                accounts = accounts,
-                transactions = if (inCycle) listOf(tx) + data.transactions else data.transactions,
-            ),
+            data.copy(accounts = accounts, transactions = transactions),
             cycle,
             current.salaryDay,
             current.salaryDayIsReal,
-            today,
+            LocalDate.now(),
         )
+    }
+
+    /**
+     * Deletes [tx] and its balance change in one batch, the web's
+     * `removeTransaction`. Reports back so the screen can close its sheet and
+     * say whether it reached the server or is waiting for signal.
+     */
+    fun delete(uid: String, tx: Transaction, onDone: (SaveOutcome?) -> Unit) {
+        val data = _state.value.data ?: return
+        viewModelScope.launch {
+            val outcome = try {
+                repository.deleteTransaction(
+                    uid = uid,
+                    id = tx.id,
+                    effect = onlyKnownAccounts(deleteBalanceEffect(tx), data.accounts.map { it.id }),
+                    activityDescription = deletedActivity(tx, data.categories),
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "Delete failed", e)
+                null
+            }
+            if (outcome != null) recordDeleted(tx)
+            onDone(outcome)
+        }
     }
 
     private fun summarise(

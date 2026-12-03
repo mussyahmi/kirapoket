@@ -57,12 +57,24 @@ class BalanceFixtureTest {
     }
     @Serializable data class ValidationCase(val name: String, val draft: Draft, val expect: String?)
     @Serializable data class AmountCase(val value: String, val accepted: Boolean)
+    @Serializable data class MoneyCase(val n: Double, val expect: String)
+    @Serializable data class Group(val date: String, val ids: List<String>, val net: Double, val netLabel: String)
+    @Serializable data class Row(val id: String, val title: String, val subtitle: String, val amount: String)
+    @Serializable data class ListCase(
+        val accounts: Map<String, String>,
+        val transactions: List<Transaction>,
+        val sortedIds: List<String>,
+        val groups: List<Group>,
+        val rows: List<Row>,
+    )
     @Serializable data class Fixture(
         val save: List<SaveCase>,
         val edit: List<EditCase>,
         val onlyKnownAccounts: KnownCase,
         val validation: List<ValidationCase>,
         val amountInput: List<AmountCase>,
+        val money: List<MoneyCase>,
+        val list: ListCase,
         val categories: List<Category>,
         val categoryPath: List<PathCase>,
         val activity: Activity,
@@ -123,6 +135,27 @@ class BalanceFixtureTest {
     @Test
     fun `the amount field accepts what the web accepts`() {
         for (c in fixture.amountInput) assertEquals(c.accepted, isAmountInput(c.value), "\"${c.value}\"")
+    }
+
+    @Test
+    fun `ringgit print exactly as the web prints them`() {
+        for (c in fixture.money) assertEquals(c.expect, formatRinggit(c.n), "${c.n}")
+    }
+
+    @Test
+    fun `the list sorts, groups and words rows as the web does`() {
+        val l = fixture.list
+        val sorted = sortTransactions(l.transactions)
+        assertEquals(l.sortedIds, sorted.map { it.id })
+        assertEquals(
+            l.groups,
+            groupByDate(sorted).map { (date, g) -> Group(date, g.map { it.id }, dayNet(g), dayNetLabel(dayNet(g))) },
+        )
+        val cats = fixture.categories.associateBy { it.id }
+        assertEquals(
+            l.rows,
+            sorted.map { Row(it.id, txRowTitle(it, cats), txRowSubtitle(it) { id -> l.accounts[id] }, txRowAmount(it)) },
+        )
     }
 
     // ── Invariants ────────────────────────────────────────────────────────

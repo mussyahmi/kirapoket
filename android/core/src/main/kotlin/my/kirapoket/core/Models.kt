@@ -63,6 +63,11 @@ data class Transaction(
     val forOthers: Boolean = false,
     /** Expense only: how much of [amount] was theirs. */
     val othersAmount: Double? = null,
+    /** `HH:mm`, or absent on rows logged before times existed. */
+    val time: String? = null,
+    val note: String? = null,
+    /** Expense only: the debts a "Pay all" settled with this one payment. */
+    val settledDebtIds: List<String>? = null,
 )
 
 @Serializable
