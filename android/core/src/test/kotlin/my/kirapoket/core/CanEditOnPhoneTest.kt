@@ -18,9 +18,9 @@ class CanEditOnPhoneTest {
         assertTrue(canEditOnPhone(expense.copy(type = TxType.TRANSFER, toAccountId = "b")))
     }
 
-    @Test fun `an expense with someone else's money is not`() {
-        assertFalse(canEditOnPhone(expense.copy(forOthers = true)))
-        assertFalse(canEditOnPhone(expense.copy(othersAmount = 4.0)))
+    @Test fun `an expense with someone else's money is, now the form asks whose money`() {
+        assertTrue(canEditOnPhone(expense.copy(forOthers = true)))
+        assertTrue(canEditOnPhone(expense.copy(othersAmount = 4.0)))
     }
 
     @Test fun `anything that settled a debt is not, whatever its type`() {

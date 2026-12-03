@@ -68,6 +68,7 @@ import my.kirapoket.core.isAmountInput
 import my.kirapoket.core.Category
 import my.kirapoket.core.INCOME_SOURCES
 import my.kirapoket.core.TxType
+import my.kirapoket.core.Whose
 import my.kirapoket.core.incomeSourceMeta
 import my.kirapoket.core.leavesShort
 import my.kirapoket.core.formatRinggit
@@ -86,6 +87,13 @@ import java.time.format.DateTimeFormatter
  * the balances become) comes from [AddExpenseViewModel], which takes it from
  * `:core`.
  */
+
+/** The web's "Whose money?" choices, in its order and words. */
+private val WHOSE = listOf(
+    Whose.MINE to "Mine",
+    Whose.OTHERS to "Someone else's",
+    Whose.BOTH to "Both",
+)
 
 /** The switch's three choices, in the web's order. */
 private val TYPES = listOf(
@@ -289,6 +297,48 @@ fun AddExpenseScreen(
             val l3 = viewModel.level3(form)
             if (form.l2Id != null && l3.isNotEmpty()) {
                 Section("Item", revealOn = form.l2Id.takeIf { it != openedWith.second }) { Pills(l3, form.l3Id, viewModel::pickL3) }
+            }
+
+            // Whose money: the other half of "Held for others". The balance
+            // moves either way; spending and budgets count only your part.
+            // Same pills-and-hint shape as Source, as on the web.
+            if (form.type == TxType.EXPENSE) {
+                Section("Whose money?") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                        WHOSE.forEach { (value, label) ->
+                            Pill(
+                                selected = form.whose == value,
+                                onClick = { viewModel.setWhose(value) },
+                                label = { Text(label) },
+                            )
+                        }
+                    }
+                    if (form.whose == Whose.BOTH) {
+                        OutlinedTextField(
+                            value = form.othersPart,
+                            onValueChange = viewModel::setOthersPart,
+                            label = { Text("Someone else's part (MYR)") },
+                            prefix = { Text("RM ") },
+                            placeholder = { Text("0.00") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    // The web's three hints, word for word.
+                    Muted(
+                        when (form.whose) {
+                            Whose.OTHERS ->
+                                "Bought with money you're holding for someone else. Excluded from your spending and budgets."
+                            Whose.BOTH -> viewModel.ownPart(form)?.let {
+                                "Yours: ${formatRinggit(it)}, counted in your spending and budgets. " +
+                                    "The rest comes out of money you're holding for someone else."
+                            } ?: "Paid partly with money you're holding for someone else. " +
+                                "Only your part counts in your spending and budgets."
+                            Whose.MINE -> "Counts towards your spending and budgets."
+                        },
+                    )
+                }
             }
 
             OutlinedTextField(

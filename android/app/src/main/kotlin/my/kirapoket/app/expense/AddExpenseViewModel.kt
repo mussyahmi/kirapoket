@@ -21,6 +21,10 @@ import my.kirapoket.core.IncomeSource
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.TransactionDraft
 import my.kirapoket.core.TxType
+import my.kirapoket.core.Whose
+import my.kirapoket.core.formatRinggit
+import my.kirapoket.core.othersShare
+import my.kirapoket.core.ownShare
 import my.kirapoket.core.addedActivity
 import my.kirapoket.core.balanceEffect
 import my.kirapoket.core.categoryPath
@@ -57,6 +61,13 @@ data class ExpenseForm(
     val toAccountId: String = "",
     /** Income only: where the money came from, which decides if it counts as income. */
     val source: IncomeSource = DEFAULT_INCOME_SOURCE,
+    /**
+     * Expense only: whose money paid. Someone else's, or a split, still moves
+     * the balance by the whole amount; only your part counts as spending.
+     */
+    val whose: Whose = Whose.MINE,
+    /** With [Whose.BOTH]: how much was someone else's, as typed. */
+    val othersPart: String = "",
     val l1Id: String? = null,
     val l2Id: String? = null,
     val l3Id: String? = null,
@@ -85,7 +96,11 @@ data class ExpensePreview(
     /** Transfer only. */
     val toAccountName: String?,
     val categoryPath: String,
-    /** Income only: the source's label, and whether it stays out of the income total. */
+    /**
+     * The web's "Source" row: an income's source, or for an expense whose
+     * money it was when not all yours. Whether it stays out of the income
+     * total applies to income only.
+     */
     val sourceLabel: String?,
     val sourceExcluded: Boolean,
     val note: String,
@@ -141,6 +156,12 @@ class AddExpenseViewModel(
             accountId = tx.accountId,
             toAccountId = tx.toAccountId.orEmpty(),
             source = tx.source ?: DEFAULT_INCOME_SOURCE,
+            whose = when {
+                tx.forOthers -> Whose.OTHERS
+                (tx.othersAmount ?: 0.0) > 0 -> Whose.BOTH
+                else -> Whose.MINE
+            },
+            othersPart = tx.othersAmount?.takeIf { it > 0 }?.let(::amountText).orEmpty(),
             l1Id = chain.getOrNull(0)?.id,
             l2Id = chain.getOrNull(1)?.id,
             l3Id = chain.getOrNull(2)?.id,
@@ -189,12 +210,34 @@ class AddExpenseViewModel(
                 l2Id = null,
                 l3Id = null,
                 source = if (type == TxType.INCOME) it.source else DEFAULT_INCOME_SOURCE,
+                whose = if (type == TxType.EXPENSE) it.whose else Whose.MINE,
+                othersPart = if (type == TxType.EXPENSE) it.othersPart else "",
                 error = null,
             )
         }
     }
 
     fun setSource(source: IncomeSource) = _form.update { it.copy(source = source, error = null) }
+
+    fun setWhose(whose: Whose) = _form.update { it.copy(whose = whose, error = null) }
+
+    /** Refused at the keystroke, like the amount. */
+    fun setOthersPart(value: String) {
+        if (isAmountInput(value)) _form.update { it.copy(othersPart = value, error = null) }
+    }
+
+    /**
+     * Your part of a split, for the hint under the field while typing; null
+     * until both amounts make sense. `:core`'s `ownShare`, the figure the
+     * dashboard and budgets will count, so the hint cannot disagree with them.
+     */
+    fun ownPart(form: ExpenseForm): Double? {
+        if (form.type != TxType.EXPENSE || form.whose != Whose.BOTH) return null
+        val amount = form.amount.toDoubleOrNull() ?: return null
+        val theirs = form.othersPart.toDoubleOrNull() ?: return null
+        return ownShare(Transaction(type = TxType.EXPENSE, amount = amount, othersAmount = theirs))
+            .takeIf { it > 0 }
+    }
 
     /**
      * Picking as the source the account that was the destination clears the
@@ -235,6 +278,8 @@ class AddExpenseViewModel(
         l3Id = l3Id,
         l2Count = level2(this).size,
         l3Count = level3(this).size,
+        whose = whose,
+        othersPart = othersPart,
     )
 
     /**
@@ -251,6 +296,8 @@ class AddExpenseViewModel(
         toAccountId = toAccountId.takeIf { type == TxType.TRANSFER },
         categoryId = (l3Id ?: l2Id ?: l1Id).takeIf { type != TxType.TRANSFER },
         source = source.takeIf { type == TxType.INCOME },
+        forOthers = type == TxType.EXPENSE && whose == Whose.OTHERS,
+        othersAmount = othersPart.toDoubleOrNull().takeIf { type == TxType.EXPENSE && whose == Whose.BOTH },
         note = note.trim().ifEmpty { null },
     )
 
@@ -272,7 +319,13 @@ class AddExpenseViewModel(
             toAccountName = tx.toAccountId?.let { id -> accounts.firstOrNull { it.id == id }?.name },
             // The web shows a path for an expense only.
             categoryPath = if (tx.type == TxType.EXPENSE) categoryPath(tx.categoryId, data.categories) else "",
-            sourceLabel = sourceMeta?.label,
+            sourceLabel = sourceMeta?.label ?: when {
+                tx.type != TxType.EXPENSE -> null
+                tx.forOthers -> "Someone else's money"
+                othersShare(tx) > 0 ->
+                    "${formatRinggit(othersShare(tx))} someone else's · ${formatRinggit(ownShare(tx))} yours"
+                else -> null
+            },
             sourceExcluded = sourceMeta != null && !sourceMeta.isIncome,
             note = form.note.trim(),
             impacts = moved.ifEmpty { listOf(account) }.map {
@@ -282,12 +335,14 @@ class AddExpenseViewModel(
             // screen loaded: the phone holds one cycle's transactions, and a
             // budget figure for another cycle computed from them would be
             // wrong rather than missing.
-            budget = if (tx.type == TxType.EXPENSE && form.l3Id != null && inLoadedCycle) {
+            // Only your part reaches a budget, and none of it when it was all
+            // someone else's money.
+            budget = if (tx.type == TxType.EXPENSE && !tx.forOthers && form.l3Id != null && inLoadedCycle) {
                 computeBudgetImpact(
                     categories = data.categories,
                     transactions = data.transactions,
                     categoryId = form.l3Id,
-                    amount = tx.amount,
+                    amount = ownShare(tx),
                     cycleStartStr = cycleKey(cycle.start),
                     cycleEndStr = cycleKey(cycle.end),
                     // On an edit, the row being changed is not spending twice.
@@ -338,6 +393,9 @@ class AddExpenseViewModel(
                             tx.toAccountId?.let { put("toAccountId", it) }
                             tx.categoryId?.let { put("categoryId", it) }
                             tx.source?.let { put("source", it.wire()) }
+                            // Absent rather than false, as the web writes it.
+                            if (tx.forOthers) put("forOthers", true)
+                            tx.othersAmount?.let { put("othersAmount", it) }
                             tx.note?.let { put("note", it) }
                         },
                         effect = effect(tx),
@@ -354,6 +412,8 @@ class AddExpenseViewModel(
                             "type" to tx.type.wire(),
                             "toAccountId" to tx.toAccountId,
                             "source" to tx.source?.wire(),
+                            "forOthers" to (true.takeIf { tx.forOthers }),
+                            "othersAmount" to tx.othersAmount,
                             "amount" to tx.amount,
                             "date" to tx.date,
                             "time" to form.time.format(HH_MM),
