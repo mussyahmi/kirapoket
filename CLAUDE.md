@@ -64,6 +64,24 @@ cd android && ./gradlew build   # compile, lint and test; needs JAVA_HOME
 Read `android/README.md` before touching it: AGP 9 and Gradle 9 differ from
 most guides, and the porting traps are written down there.
 
+### The iOS client
+
+`ios/` is the third client, SwiftUI with XcodeGen, built to match Android
+screen for screen:
+
+- `ios/KiraCore` — a Swift package porting `android/core`, held to the same
+  `fixtures/*.json`, read in place.
+- `ios/KiraPoket` — the app, with no arithmetic of its own.
+
+```bash
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+cd ios && xcodegen generate && (cd KiraCore && swift test)
+```
+
+Read `ios/README.md` before touching it. A change to the money maths lands in
+`src/lib/`, `android/core` and `ios/KiraCore` together, with the fixtures
+regenerated.
+
 ### Data model key points
 
 - **Salary cycle** — configurable salary day + grace days; drives the home dashboard date range

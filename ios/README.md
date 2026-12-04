@@ -1,3 +1,83 @@
 # KiraPoket for iOS
 
-Work in progress: see `docs/superpowers/plans/2026-12-04-ios-client.md`.
+The native iPhone client. It does what the Android client does, against the
+same Firebase project and the same data, so web, Android and iPhone can be
+used interchangeably. Design: `docs/superpowers/specs/2026-12-04-ios-client-design.md`.
+
+It lives in this repo beside `android/` for the same reason Android does: the
+fixtures are one set of files, not copies.
+
+## Layout
+
+- `KiraCore/` is a Swift package holding the money maths and nothing else: no
+  UIKit, no Firebase, no clock except as a default argument. It is a port of
+  `android/core`, file for file.
+- `KiraPoket/` is the SwiftUI app. It fetches, arranges and draws. If a view
+  needs a `reduce` or a date calculation, that belongs in `KiraCore` with a
+  fixture case.
+- `KiraPoketTests/` tests the app's models (refresh failures, delete, double
+  save) against fake sources.
+- `project.yml` is the XcodeGen spec. The `.xcodeproj` is generated and not
+  committed.
+
+## Commands
+
+Xcode lives outside the default developer directory on this Mac, so every
+command needs `DEVELOPER_DIR`:
+
+```bash
+export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+cd ios
+xcodegen generate                    # after adding or removing files
+(cd KiraCore && swift test)          # the maths, on the Mac, no simulator
+xcodebuild test -scheme KiraPoket \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build
+xcodebuild -scheme KiraPoket \
+  -destination 'platform=iOS Simulator,name=iPhone 17' -derivedDataPath build build
+```
+
+Debug builds accept launch arguments for looking at screens without signing
+in. `-KiraDemo` runs on made-up data and writes nothing. `-KiraTransactions`
+opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
+`-KiraAdd` opens the form, `-KiraReview` fills it and opens the confirm step,
+and `-KiraScrolled` scrolls Home to the end.
+
+## The fixtures
+
+`../fixtures/*.json`, read in place by `KiraCore`'s tests, located from the
+test file's own path. The web generates them (`npm run fixtures`); Android and
+iOS both read them. A changed expectation fails all three builds, which is the
+point. Never copy a fixture into the package.
+
+## Rules carried over from Android
+
+- **Reads come from the server only** (`source: .server`). Offline, a refresh
+  fails with a message rather than showing a partial cache, which showed RM0
+  on Android.
+- **Writes queue offline.** A save waits up to 4 seconds for the server, then
+  says "Saved on this phone. It will sync when you're back online."
+- **Read once, refresh on pull.** Every load is every category again against
+  a daily quota. This phone's own writes are folded in locally, without a read.
+- **The same write shapes** as web and Android: the transaction, the balance
+  increments and the activity line in one batch. No Firestore rules change is
+  needed or wanted.
+- `KiraCore.Transaction` and `KiraCore.Category` must be qualified in the app:
+  they clash with Firestore's and Objective-C's.
+
+## Done, and not yet
+
+Done: Google sign-in, Home (cycle arrows, summary, due before payday,
+accounts, spending by category, recent), Transactions with the detail sheet
+and delete, and add or edit for expense, income and transfer with the confirm
+step.
+
+Not yet, on any native client: the Report button, the cycle-start banner,
+Budget, Debts, Categories, Accounts management, Settings. They come to Android
+and iOS together.
+
+## On a real iPhone
+
+Automatic signing with the Apple team MariSolat uses. Connect the phone,
+choose it as the destination in Xcode, and run. Google sign-in needs the
+`GoogleService-Info.plist` in `KiraPoket/`, which is the public client config
+for the `kira-poket` project, not a secret.
