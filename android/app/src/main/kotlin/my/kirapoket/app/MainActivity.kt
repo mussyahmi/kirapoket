@@ -19,6 +19,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import my.kirapoket.app.ui.BottomBarHeight
 import my.kirapoket.app.ui.BottomBarInset
 import my.kirapoket.app.ui.GlassBottomBar
+import my.kirapoket.app.ui.GlassSnackbar
 import my.kirapoket.app.ui.GlassTab
 import my.kirapoket.app.ui.GlassTopBar
 import my.kirapoket.app.ui.TopBarHeight
@@ -141,6 +142,9 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     val data = homeState.data
     val cycle = homeState.cycle
 
+    // What the glass (bars, menu, messages) blurs: the screen's content.
+    val hazeState = rememberHazeState()
+
     if (formOpen && data != null && cycle != null) {
         val before = editingId?.let { id -> data.transactions.firstOrNull { it.id == id } }
         val form: AddExpenseViewModel = viewModel(
@@ -179,7 +183,6 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     } else {
         // The glass bars float over the content, which runs underneath them
         // edge to edge as their source, as on iOS.
-        val hazeState = rememberHazeState()
         val homeScroll = rememberScrollState()
         val listState = rememberLazyListState()
         // Whether anything is under the header: it is glass only then.
@@ -200,10 +203,14 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
         val pullState = rememberPullToRefreshState()
 
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barsBottom)) },
+            snackbarHost = {
+                SnackbarHost(snackbar, Modifier.padding(bottom = barsBottom)) { GlassSnackbar(it, hazeState) }
+            },
             contentWindowInsets = WindowInsets(0),
-        ) { _ ->
-            Box(Modifier.fillMaxSize()) {
+        ) { padding ->
+            // Zero (no Scaffold bars, no insets): the glass bars float over
+            // the content instead. Applied so it stays right if that changes.
+            Box(Modifier.fillMaxSize().padding(padding)) {
                 // Pull down on either tab to read again from the server: the
                 // one way to see what the website or another phone changed.
                 // Never automatic: each read is every category again, against
@@ -255,13 +262,6 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                         )
                     }
                 }
-                GlassTopBar(
-                    scrolled = scrolled,
-                    hazeState = hazeState,
-                    signedInAs = signedInAs,
-                    onSignOut = onSignOut,
-                    modifier = Modifier.align(Alignment.TopCenter),
-                )
                 GlassBottomBar(
                     tabs = Tab.entries.map { GlassTab(it.label, it.icon) },
                     selected = tab.ordinal,
@@ -279,6 +279,14 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                     },
                     hazeState = hazeState,
                     modifier = Modifier.align(Alignment.BottomCenter),
+                )
+                GlassTopBar(
+                    scrolled = scrolled,
+                    hazeState = hazeState,
+                    signedInAs = signedInAs,
+                    onSignOut = onSignOut,
+                    // Last, so its open menu sits over everything, bottom bar included.
+                    modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
         }

@@ -1,5 +1,8 @@
 package my.kirapoket.app.transactions
 
+import my.kirapoket.app.ui.FrostBehind
+import my.kirapoket.app.ui.frostedContainer
+import my.kirapoket.app.ui.frostedScrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -311,7 +314,13 @@ private fun TransactionSheet(
 ) {
     val space = KiraTheme.spacing
     val style = typeStyle(tx.type)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = frostedContainer(),
+        scrimColor = frostedScrim(),
+    ) {
+        FrostBehind()
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = space.xl).padding(bottom = space.xl),
             verticalArrangement = Arrangement.spacedBy(space.lg),
@@ -455,9 +464,10 @@ private fun DeleteDialog(
             (if (from != null && to != null) " and moves $amount back from $to to $from." else ".")
     }
     BasicAlertDialog(onDismissRequest = { if (!deleting) onDismiss() }) {
+        FrostBehind()
         Surface(
             shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
+            color = frostedContainer(),
             tonalElevation = AlertDialogDefaults.TonalElevation,
         ) {
             val space = KiraTheme.spacing

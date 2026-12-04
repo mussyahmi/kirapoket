@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,12 +25,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -99,56 +99,113 @@ fun GlassTopBar(
     val blur = remember(background) {
         HazeBlurStyle {
             blurRadius(24.dp)
-            colorEffects(listOf(HazeColorEffect.tint(background.copy(alpha = 0.6f))))
+            colorEffects(listOf(HazeColorEffect.tint(background.copy(alpha = 0.72f))))
         }
     }
     var menuOpen by remember { mutableStateOf(false) }
 
-    Column(
-        modifier
-            .fillMaxWidth()
-            .hazeBlur(HazeInput.Sources(hazeState), blur)
-            .background(background.copy(alpha = plain)),
-    ) {
-        Row(
+    // The whole screen, so the open menu can catch a tap anywhere to close;
+    // closed, only the bar itself takes touches.
+    Box(modifier.fillMaxSize()) {
+        Column(
             Modifier
-                .statusBarsPadding()
                 .fillMaxWidth()
-                .height(TopBarHeight)
-                .padding(start = KiraTheme.spacing.xl, end = KiraTheme.spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
+                .hazeBlur(HazeInput.Sources(hazeState), blur)
+                .background(background.copy(alpha = plain)),
         ) {
-            Text(
-                text = "KiraPoket",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
+            Row(
+                Modifier
+                    .statusBarsPadding()
+                    .fillMaxWidth()
+                    .height(TopBarHeight)
+                    .padding(start = KiraTheme.spacing.xl, end = KiraTheme.spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = "KiraPoket",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = { menuOpen = !menuOpen }) {
                     Icon(painterResource(R.drawable.ic_menu), contentDescription = "Menu")
                 }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    Text(
-                        text = "Signed in as $signedInAs",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.sm),
-                    )
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = { Text("Sign out") },
-                        onClick = {
+            }
+            // The hairline only once there is something to separate from.
+            HorizontalDivider(color = scheme.outline.copy(alpha = 0.6f * (1f - plain)))
+        }
+        if (menuOpen) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClickLabel = "Close menu",
+                    ) { menuOpen = false },
+            )
+            GlassMenu(
+                hazeState = hazeState,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .statusBarsPadding()
+                    .padding(top = TopBarHeight, end = KiraTheme.spacing.md),
+            ) {
+                Text(
+                    text = "Signed in as $signedInAs",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
+                )
+                HorizontalDivider(color = scheme.outline.copy(alpha = 0.4f))
+                Text(
+                    text = "Sign out",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(role = Role.Button) {
                             menuOpen = false
                             onSignOut()
-                        },
-                    )
-                }
+                        }
+                        .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
+                )
             }
         }
-        // The hairline only once there is something to separate from.
-        HorizontalDivider(color = scheme.outline.copy(alpha = 0.6f * (1f - plain)))
     }
+}
+
+/**
+ * A menu panel of frosted glass, drawn in the app's own window so Haze can
+ * blur what is under it, as the web's menus are (popover/90, blur, saturate).
+ * Thick enough that the panel's text always reads first.
+ */
+@Composable
+fun GlassMenu(
+    hazeState: HazeState,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    val fill = scheme.surfaceContainerHigh.copy(alpha = if (dark) 0.82f else 0.86f)
+    val shape = RoundedCornerShape(16.dp)
+    val style = remember(fill) {
+        HazeBlurStyle {
+            blurRadius(24.dp)
+            colorEffects(listOf(HazeColorEffect.tint(fill)))
+        }
+    }
+    Column(
+        modifier
+            .width(240.dp)
+            .shadow(12.dp, shape)
+            .clip(shape)
+            .hazeBlur(HazeInput.Sources(hazeState), style)
+            .border(0.5.dp, Color.White.copy(alpha = if (dark) 0.08f else 0.5f), shape)
+            // Its own taps stay in the panel, not on the close layer under it.
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
+        content = content,
+    )
 }
 
 /** One destination in the capsule. */
@@ -167,9 +224,9 @@ fun GlassBottomBar(
     val primary = scheme.primary
     val height = BottomBarHeight
     val glass = remember { GlassStyle { shape(RoundedCornerShape(percent = 50)) } }
-    // Frosting over the glass, so a label never fights the text behind it:
-    // iOS's dark glass is this much frostier than the bare refraction.
-    val frost = scheme.surface.copy(alpha = if (scheme.background.luminance() < 0.5f) 0.45f else 0.35f)
+    // Frosting over the glass, thick enough that a label never fights the
+    // text scrolling behind it: what shows through is colour, not words.
+    val frost = scheme.surface.copy(alpha = if (scheme.background.luminance() < 0.5f) 0.62f else 0.55f)
     val input = HazeInput.Sources(hazeState)
 
     Row(
@@ -259,3 +316,50 @@ fun GlassBottomBar(
 @Composable
 private fun lensColor(): Color =
     if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f)
+
+/**
+ * A message at the foot of the screen, frosted like the menu: the web's
+ * toast (popover/90 glass) rather than Material's solid dark bar.
+ */
+@Composable
+fun GlassSnackbar(data: SnackbarData, hazeState: HazeState) {
+    val scheme = MaterialTheme.colorScheme
+    val dark = scheme.background.luminance() < 0.5f
+    val fill = scheme.surfaceContainerHigh.copy(alpha = if (dark) 0.82f else 0.86f)
+    val shape = RoundedCornerShape(16.dp)
+    val style = remember(fill) {
+        HazeBlurStyle {
+            blurRadius(24.dp)
+            colorEffects(listOf(HazeColorEffect.tint(fill)))
+        }
+    }
+    Row(
+        Modifier
+            .padding(horizontal = BottomBarInset, vertical = KiraTheme.spacing.sm)
+            .fillMaxWidth()
+            .shadow(12.dp, shape)
+            .clip(shape)
+            .hazeBlur(HazeInput.Sources(hazeState), style)
+            .border(0.5.dp, Color.White.copy(alpha = if (dark) 0.08f else 0.5f), shape)
+            .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = data.visuals.message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = scheme.onSurface,
+            modifier = Modifier.weight(1f),
+        )
+        data.visuals.actionLabel?.let { label ->
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = scheme.primary,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button) { data.performAction() }
+                    .padding(horizontal = KiraTheme.spacing.sm, vertical = KiraTheme.spacing.xs),
+            )
+        }
+    }
+}

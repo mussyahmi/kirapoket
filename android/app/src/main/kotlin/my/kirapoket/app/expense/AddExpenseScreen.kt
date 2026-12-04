@@ -1,5 +1,9 @@
 package my.kirapoket.app.expense
 
+import androidx.compose.material3.DatePickerDefaults
+import my.kirapoket.app.ui.FrostBehind
+import my.kirapoket.app.ui.frostedContainer
+import my.kirapoket.app.ui.frostedScrim
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -521,8 +525,10 @@ private fun CalendarDialog(
             override fun isSelectableYear(year: Int) = year <= latest.year
         },
     )
+    val colors = DatePickerDefaults.colors(containerColor = frostedContainer())
     DatePickerDialog(
         onDismissRequest = onDismiss,
+        colors = colors,
         confirmButton = {
             TextButton(onClick = { state.selectedDateMillis?.let { onPick(it.utcDate()) } ?: onDismiss() }) {
                 Text("Done")
@@ -530,7 +536,8 @@ private fun CalendarDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     ) {
-        DatePicker(state = state)
+        FrostBehind()
+        DatePicker(state = state, colors = colors)
     }
 }
 
@@ -544,7 +551,11 @@ private fun ClockDialog(initial: LocalTime, onPick: (LocalTime) -> Unit, onDismi
             TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("Done") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-        text = { TimePicker(state = state) },
+        text = {
+            FrostBehind()
+            TimePicker(state = state)
+        },
+        containerColor = frostedContainer(),
     )
 }
 
@@ -569,7 +580,10 @@ private fun ConfirmSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = frostedContainer(),
+        scrimColor = frostedScrim(),
     ) {
+        FrostBehind()
         Column(
             modifier = Modifier
                 .fillMaxWidth()
