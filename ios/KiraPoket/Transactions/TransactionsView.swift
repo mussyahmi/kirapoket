@@ -77,7 +77,14 @@ struct TransactionsView: View {
         .background(KiraTheme.color("background").ignoresSafeArea())
         .refreshable { if let m = await home.refresh(uid: uid) { onMessage(m) } }
         #if DEBUG
-        .task { if CommandLine.arguments.contains("-KiraOpenFirst") { open = groups.first?.transactions.first } }
+        .task {
+            if CommandLine.arguments.contains("-KiraOpenFirst") { open = groups.first?.transactions.first }
+            // Deletes only the row a round trip added, never anything else.
+            if CommandLine.arguments.contains("-KiraDeleteTest"),
+               let row = data.transactions.first(where: { $0.note == DebugArgs.testNote }) {
+                await delete(row)
+            }
+        }
         #endif
         .sheet(item: $open) { tx in
             TransactionDetailSheet(

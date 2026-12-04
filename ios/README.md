@@ -40,7 +40,15 @@ Debug builds accept launch arguments for looking at screens without signing
 in. `-KiraDemo` runs on made-up data and writes nothing. `-KiraTransactions`
 opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
 `-KiraAdd` opens the form, `-KiraReview` fills it and opens the confirm step,
-and `-KiraScrolled` scrolls Home to the end.
+and `-KiraScrolled` scrolls Home to the end. With `-KiraDemo`,
+`-KiraEditFirst` opens the form on the newest row.
+
+For a round trip on a demo account (never a real one), signed in:
+`-KiraAdd -KiraReview -KiraSave` adds an expense noted "iOS round trip
+test"; `-KiraEditTest -KiraReview -KiraAmount 70.00 -KiraSave` edits that row
+and only that row; `-KiraTransactions -KiraDeleteTest` deletes it. The
+simulator cannot be tapped from a script, so these run the real save and
+delete paths in its place.
 
 ## The fixtures
 

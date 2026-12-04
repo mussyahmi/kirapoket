@@ -121,12 +121,17 @@ struct AddExpenseView: View {
         .task {
             #if DEBUG
             if CommandLine.arguments.contains("-KiraReview") {
-                model.setAmount("54.90")
-                if let a = model.accounts.first { model.setAccount(a.id) }
-                if let c = model.level1.first { model.pickL1(c.id) }
-                if let c = model.level2().first { model.pickL2(c.id) }
-                if let c = model.level3().first { model.pickL3(c.id) }
+                model.setAmount(DebugArgs.value("-KiraAmount") ?? "54.90")
+                if !model.isEdit {
+                    if let a = model.accounts.first { model.setAccount(a.id) }
+                    if let c = model.level1.first { model.pickL1(c.id) }
+                    if let c = model.level2().first { model.pickL2(c.id) }
+                    if let c = model.level3().first { model.pickL3(c.id) }
+                    model.setNote(DebugArgs.testNote)
+                }
                 _ = await model.submit()
+                // Saves through the real path, for the round trip on a demo account.
+                if CommandLine.arguments.contains("-KiraSave") { await save { await model.save() } }
                 return
             }
             #endif

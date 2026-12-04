@@ -11,9 +11,11 @@ struct RootView: View {
     @Environment(AuthModel.self) private var auth
     @State private var home: HomeModel
     @State private var tab: RootTab = .home
-    @State private var adding = false
-    /// The row the form opens on; nil adds a new one.
-    @State private var editing: KiraCore.Transaction?
+    /// The open form, and which row it edits. One value, handed to the sheet:
+    /// a separate `editing` state read inside `.sheet(isPresented:)` came
+    /// through stale (nil) on first presentation, and an edit saved as a
+    /// new row.
+    @State private var form: FormRequest?
     @State private var message: String?
     private let uid: String
     private let writer: TransactionWriter
@@ -36,24 +38,33 @@ struct RootView: View {
         .overlay(alignment: .bottomTrailing) { if home.state.data != nil { addCircle.ignoresSafeArea(.keyboard) } }
         .tint(KiraTheme.color("primary"))
         .toast($message)
-        .sheet(isPresented: $adding, onDismiss: { editing = nil }) {
+        .sheet(item: $form) { request in
             if let data = home.state.data, let cycle = home.state.cycle {
-                ExpenseSheet(uid: uid, data: data, cycle: cycle, editing: editing, writer: writer,
-                             onClose: { adding = false }, onSaved: saved)
+                ExpenseSheet(uid: uid, data: data, cycle: cycle, editing: request.editing, writer: writer,
+                             onClose: { form = nil }, onSaved: { saved($0, $1, before: request.editing) })
             }
         }
         .task(id: uid) { await home.load(uid: uid) }
         #if DEBUG
         .onAppear { if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions } }
         .onChange(of: home.state.data != nil) { _, loaded in
-            if loaded && CommandLine.arguments.contains("-KiraAdd") { adding = true }
+            if loaded && CommandLine.arguments.contains("-KiraAdd") { form = .add }
+            // The newest row, as an Edit tap from its detail sheet would: demo data only.
+            if loaded && CommandLine.arguments.contains("-KiraEditFirst") && DemoSource.enabled,
+               let row = home.state.data.map({ sortTransactions($0.transactions) })?.first {
+                form = .edit(row)
+            }
+            // Edits only the row a round trip added, never anything else.
+            if loaded && CommandLine.arguments.contains("-KiraEditTest"),
+               let row = home.state.data?.transactions.first(where: { $0.note == DebugArgs.testNote }) {
+                form = .edit(row)
+            }
         }
         #endif
     }
 
     /// Folds the row in without a read and says what happened, as Android does.
-    private func saved(_ outcome: SaveOutcome, _ tx: KiraCore.Transaction) {
-        let before = editing
+    private func saved(_ outcome: SaveOutcome, _ tx: KiraCore.Transaction, before: KiraCore.Transaction?) {
         if let before { home.recordEdited(before, tx) } else { home.recordAdded(tx) }
         message = switch outcome {
         case .saved: before != nil ? "Changes saved."
@@ -61,7 +72,7 @@ struct RootView: View {
         // Said plainly: it is on the phone, not yet on the server.
         case .queued: "Saved on this phone. It will sync when you're back online."
         }
-        adding = false
+        form = nil
     }
 
     /// Centred on the tab bar's own height, on its trailing side.
@@ -72,10 +83,10 @@ struct RootView: View {
             .frame(width: 56, height: 56)
         Group {
             if #available(iOS 26, *) {
-                Button { editing = nil; adding = true } label: { label }
+                Button { form = .add } label: { label }
                     .glassEffect(.regular.tint(KiraTheme.color("primary")).interactive(), in: Circle())
             } else {
-                Button { editing = nil; adding = true } label: { label.background(KiraTheme.color("primary"), in: Circle()) }
+                Button { form = .add } label: { label.background(KiraTheme.color("primary"), in: Circle()) }
                     .shadow(color: .black.opacity(0.18), radius: KiraTheme.shadowRadius("e4"), y: 8)
             }
         }
@@ -95,7 +106,7 @@ struct RootView: View {
 
     private var transactionsTab: some View {
         NavigationStack {
-            TransactionsView(home: home, uid: uid, onEdit: { editing = $0; adding = true }, onMessage: { message = $0 })
+            TransactionsView(home: home, uid: uid, onEdit: { form = .edit($0) }, onMessage: { message = $0 })
                 .navigationTitle("Transactions")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
@@ -112,6 +123,23 @@ struct RootView: View {
             }
             .accessibilityLabel("Account")
         }
+    }
+}
+
+/// What the form was opened for.
+enum FormRequest: Identifiable {
+    case add
+    case edit(KiraCore.Transaction)
+
+    var id: String {
+        switch self {
+        case .add: "add"
+        case let .edit(tx): "edit-\(tx.id)"
+        }
+    }
+
+    var editing: KiraCore.Transaction? {
+        if case let .edit(tx) = self { tx } else { nil }
     }
 }
 
