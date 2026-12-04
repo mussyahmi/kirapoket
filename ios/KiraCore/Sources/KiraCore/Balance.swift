@@ -1,0 +1,129 @@
+import Foundation
+
+// What saving, editing or deleting a transaction does to account balances,
+// and the activity-log line it writes. Ported from android/core Balance.kt,
+// held to fixtures/balance.json.
+//
+// Effects are deltas, applied with Firestore's increment in the same batch as
+// the transaction, never a new balance computed from a loaded one: with two
+// devices open, that would overwrite the other's change.
+
+/// Account id to signed change in ringgit, in first-touched order. Accounts
+/// that do not move are absent; no account appears twice.
+public typealias BalanceEffect = [(String, Double)]
+
+/// To the sen, halves up as JavaScript's Math.round.
+func roundSen(_ n: Double) -> Double { javaRound(n * 100.0) / 100.0 }
+
+private struct EffectBuilder {
+    var order: [String] = []
+    var sums: [String: Double] = [:]
+    mutating func add(_ id: String, _ d: Double) {
+        if sums[id] == nil { order.append(id) }
+        sums[id, default: 0] += d
+    }
+    /// Drops zero entries (including -0.0) and rounds what is left.
+    var tidy: BalanceEffect {
+        order.compactMap { id in
+            let v = roundSen(sums[id]!)
+            return v == 0 ? nil : (id, v)
+        }
+    }
+}
+
+public func balanceEffect(_ tx: Transaction) -> BalanceEffect {
+    var b = EffectBuilder()
+    switch tx.type {
+    case .expense: b.add(tx.accountId, -tx.amount)
+    case .income: b.add(tx.accountId, tx.amount)
+    case .transfer:
+        b.add(tx.accountId, -tx.amount)
+        if let to = tx.toAccountId { b.add(to, tx.amount) }
+    }
+    return b.tidy
+}
+
+/// The exact reverse of saving.
+public func deleteBalanceEffect(_ tx: Transaction) -> BalanceEffect {
+    var b = EffectBuilder()
+    for (id, d) in balanceEffect(tx) { b.add(id, -d) }
+    return b.tidy
+}
+
+/// Undo the old, apply the new, net per account.
+public func editBalanceEffect(_ before: Transaction, _ after: Transaction) -> BalanceEffect {
+    var b = EffectBuilder()
+    for (id, d) in deleteBalanceEffect(before) { b.add(id, d) }
+    for (id, d) in balanceEffect(after) { b.add(id, d) }
+    return b.tidy
+}
+
+/// What an account will read after the effect, to the sen. For the confirm
+/// sheet only: the stored balance is moved by increment, never set to this.
+public func projectedBalance(_ current: Double, _ effect: BalanceEffect, _ accountId: String) -> Double {
+    roundSen(current + (effect.first { $0.0 == accountId }?.1 ?? 0))
+}
+
+/// Keeps only accounts that exist: an update to a missing document fails the
+/// whole batch, and the transaction with it.
+public func onlyKnownAccounts(_ effect: BalanceEffect, _ knownIds: [String]) -> BalanceEffect {
+    let known = Set(knownIds)
+    return effect.filter { known.contains($0.0) }
+}
+
+// ── Activity log ──────────────────────────────────────────────────────────
+
+/// "Needs > Food & Drinks > Groceries", or as much of it as exists.
+public func categoryPath(_ categoryId: String?, _ categories: [Category]) -> String {
+    guard let categoryId, let cat = categories.first(where: { $0.id == categoryId }) else { return "" }
+    if cat.level == 1 { return cat.name }
+    guard let parent = categories.first(where: { $0.id == cat.parentId }) else { return cat.name }
+    if parent.level == 1 { return "\(parent.name) > \(cat.name)" }
+    if let grandparent = categories.first(where: { $0.id == parent.parentId }) {
+        return "\(grandparent.name) > \(parent.name) > \(cat.name)"
+    }
+    return "\(parent.name) > \(cat.name)"
+}
+
+/// JavaScript's toFixed(2): rounds the exact binary value half up, no
+/// grouping. printf's %.2f would round an exact tie (0.125) to even.
+func toFixed2(_ n: Double) -> String {
+    // Exact digits of the binary value, then half up on the third decimal.
+    let exact = String(format: "%.60f", abs(n))
+    let parts = exact.split(separator: ".")
+    let frac = Array(parts[1])
+    var cents = Decimal(string: String(parts[0]) + "." + String(frac[0..<2]))!
+    if frac[2] >= "5" { cents += Decimal(string: "0.01")! }
+    var s = NSDecimalNumber(decimal: cents).stringValue
+    if !s.contains(".") { s += ".00" } else if s.split(separator: ".")[1].count == 1 { s += "0" }
+    return (n < 0 && s != "0.00" ? "-" : "") + s
+}
+
+private func rm(_ n: Double) -> String { "RM \(toFixed2(n))" }
+
+private extension TxType {
+    var word: String {
+        switch self { case .expense: "expense"; case .income: "income"; case .transfer: "transfer" }
+    }
+}
+
+private func withPath(_ path: String) -> String { path.isEmpty ? "" : " · \(path)" }
+
+public func addedActivity(_ tx: Transaction, _ categories: [Category]) -> String {
+    "Added \(tx.type.word) \(rm(tx.amount))\(withPath(categoryPath(tx.categoryId, categories)))"
+}
+
+public func editedActivity(_ before: Transaction, _ after: Transaction, _ categories: [Category]) -> String {
+    let amount = before.amount != after.amount ? "\(rm(before.amount)) → \(rm(after.amount))" : rm(after.amount)
+    return "Edited \(after.type.word) \(amount)\(withPath(categoryPath(after.categoryId, categories)))"
+}
+
+public func deletedActivity(_ tx: Transaction, _ categories: [Category]) -> String {
+    "Deleted \(tx.type.word) \(rm(tx.amount))\(withPath(categoryPath(tx.categoryId, categories)))"
+}
+
+/// "Short by" only when this save pushes the account below zero.
+public func leavesShort(_ current: Double, _ projected: Double) -> Bool { projected < 0 && projected < current }
+
+/// Home's Accounts total. Summed in list order, as the web's reduce does.
+public func accountsTotal(_ balances: [Double]) -> Double { balances.reduce(0, +) }
