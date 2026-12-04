@@ -85,19 +85,26 @@ public func categoryPath(_ categoryId: String?, _ categories: [Category]) -> Str
     return "\(parent.name) > \(cat.name)"
 }
 
-/// JavaScript's toFixed(2): rounds the exact binary value half up, no
-/// grouping. printf's %.2f would round an exact tie (0.125) to even.
-func toFixed2(_ n: Double) -> String {
-    // Exact digits of the binary value, then half up on the third decimal.
+/// JavaScript's toFixed(scale), as Java's `BigDecimal(n).setScale(scale,
+/// HALF_UP)`: rounds the exact binary value half away from zero, no grouping.
+/// printf's %.Nf would round an exact tie (0.125) to even.
+func exactFixed(_ n: Double, _ scale: Int) -> String {
+    // Exact digits of the binary value, then half up on the next decimal.
     let exact = String(format: "%.60f", abs(n))
     let parts = exact.split(separator: ".")
     let frac = Array(parts[1])
-    var cents = Decimal(string: String(parts[0]) + "." + String(frac[0..<2]))!
-    if frac[2] >= "5" { cents += Decimal(string: "0.01")! }
-    var s = NSDecimalNumber(decimal: cents).stringValue
-    if !s.contains(".") { s += ".00" } else if s.split(separator: ".")[1].count == 1 { s += "0" }
-    return (n < 0 && s != "0.00" ? "-" : "") + s
+    var v = Decimal(string: String(parts[0]) + "." + String(frac[0..<scale]))!
+    if frac[scale] >= "5" { v += Decimal(sign: .plus, exponent: -scale, significand: 1) }
+    let unit = NSDecimalNumber(decimal: v).stringValue.split(separator: ".", omittingEmptySubsequences: false)
+    var digits = String(unit[0])
+    if scale > 0 {
+        let f = unit.count > 1 ? String(unit[1]) : ""
+        digits += "." + f + String(repeating: "0", count: scale - f.count)
+    }
+    return (n < 0 && v != 0 ? "-" : "") + digits
 }
+
+func toFixed2(_ n: Double) -> String { exactFixed(n, 2) }
 
 private func rm(_ n: Double) -> String { "RM \(toFixed2(n))" }
 
