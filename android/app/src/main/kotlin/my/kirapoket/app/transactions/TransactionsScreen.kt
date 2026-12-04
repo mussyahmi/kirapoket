@@ -99,7 +99,8 @@ fun TransactionsScreen(
     data: CycleData,
     cycle: CycleRange,
     onEdit: (Transaction) -> Unit,
-    onDelete: (Transaction, done: () -> Unit) -> Unit,
+    /** Runs once the confirm closes; the outcome comes back as a message, as on iOS. */
+    onDelete: (Transaction) -> Unit,
     modifier: Modifier = Modifier,
     /** Hoisted so the glass bars can tell whether anything is under them. */
     listState: LazyListState = rememberLazyListState(),
@@ -151,7 +152,7 @@ fun TransactionsScreen(
             item {
                 // Says why it is empty and what to do: the empty-state rule.
                 Text(
-                    text = "Nothing logged this cycle yet. Tap Add expense to log your first one.",
+                    text = "Nothing logged this cycle yet. Tap + to log your first one.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -238,7 +239,10 @@ fun TransactionsScreen(
             tx = tx,
             title = txRowTitle(tx, categories),
             accountNames = accountNames,
-            onConfirm = { done -> onDelete(tx) { confirmDelete = null; done() } },
+            onConfirm = {
+                confirmDelete = null
+                onDelete(tx)
+            },
             onDismiss = { confirmDelete = null },
         )
     }
@@ -450,10 +454,9 @@ private fun DeleteDialog(
     tx: Transaction,
     title: String,
     accountNames: Map<String, String>,
-    onConfirm: (done: () -> Unit) -> Unit,
+    onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var deleting by remember { mutableStateOf(false) }
     val amount = formatRinggit(tx.amount)
     val from = accountNames[tx.accountId]
     val to = tx.toAccountId?.let { accountNames[it] }
@@ -463,7 +466,7 @@ private fun DeleteDialog(
         TxType.TRANSFER -> "This removes the $amount transfer" +
             (if (from != null && to != null) " and moves $amount back from $to to $from." else ".")
     }
-    BasicAlertDialog(onDismissRequest = { if (!deleting) onDismiss() }) {
+    BasicAlertDialog(onDismissRequest = onDismiss) {
         FrostBehind()
         Surface(
             shape = AlertDialogDefaults.shape,
@@ -484,21 +487,18 @@ private fun DeleteDialog(
                 // full width, the action on top, Cancel under it.
                 Column(Modifier.padding(top = space.sm), verticalArrangement = Arrangement.spacedBy(space.sm)) {
                     Button(
-                        onClick = {
-                            deleting = true
-                            onConfirm { deleting = false }
-                        },
-                        enabled = !deleting,
+                        // Closes at once, as iOS's system alert does; the
+                        // outcome arrives as a message.
+                        onClick = onConfirm,
                         modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
                         // The web's `destructive-solid`, white on crimson.
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
                             contentColor = Color.White,
                         ),
-                    ) { Text(if (deleting) "Deleting…" else "Delete") }
+                    ) { Text("Delete") }
                     OutlinedButton(
                         onClick = onDismiss,
-                        enabled = !deleting,
                         modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
                     ) { Text("Cancel") }
                 }

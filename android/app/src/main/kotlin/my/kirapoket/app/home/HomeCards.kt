@@ -405,7 +405,7 @@ fun RecentCard(recent: List<Transaction>, data: CycleData, onViewAll: () -> Unit
             )
         }
         if (recent.isEmpty()) {
-            Text("No transactions yet. Tap Add transaction to log one.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            Text("No transactions yet. Tap + to log one.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             return@KiraCard
         }
         // Consecutive rows under one heading, as the web groups them.

@@ -239,9 +239,8 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                                 opened += 1
                                 formOpen = true
                             },
-                            onDelete = { tx, done ->
+                            onDelete = { tx ->
                                 home.delete(uid, tx) { outcome ->
-                                    done()
                                     notice = when (outcome) {
                                         is SaveOutcome.Saved -> "Transaction deleted."
                                         is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."

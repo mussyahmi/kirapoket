@@ -313,7 +313,7 @@ struct RecentCard: View {
                     .padding(space.sm).contentShape(Rectangle())
             }
             if recent.isEmpty {
-                Text("No transactions yet. Tap Add transaction to log one.").font(KiraTheme.font("sm")).muted()
+                Text("No transactions yet. Tap + to log one.").font(KiraTheme.font("sm")).muted()
             } else {
                 let cats = Dictionary(data.categories.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 let names = Dictionary(data.accounts.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })

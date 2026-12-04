@@ -1192,12 +1192,17 @@ function DashboardPage() {
             {recentTransactions.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No transactions yet.{" "}
+                {/* A phone has the + in the bottom bar, as on iOS and
+                    Android; the desktop sidebar has none, so it keeps a link. */}
+                {!isReadOnly && <span className="md:hidden">Tap + to log one.</span>}
                 {!isReadOnly && (
-                  <Link href="/transactions/new" className="link-underline">
-                    Add one
-                  </Link>
+                  <span className="hidden md:inline">
+                    <Link href="/transactions/new" className="link-underline">
+                      Add one
+                    </Link>
+                    .
+                  </span>
                 )}
-                {!isReadOnly && "."}
               </p>
             ) : (
               (() => {

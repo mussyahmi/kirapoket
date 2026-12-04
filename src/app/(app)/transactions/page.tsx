@@ -203,7 +203,6 @@ function TransactionsPage() {
   }, [loadingProfile, hasUrlFilters, defaultDates]);
 
   const [deleteTarget, setDeleteTarget] = useState<Transaction | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
   const GROUPS_PAGE = 10;
   const [visibleGroups, setVisibleGroups] = useState(GROUPS_PAGE);
@@ -521,17 +520,17 @@ function TransactionsPage() {
   );
   useEffect(() => () => window.clearTimeout(highlightTimer.current), []);
 
+  // The confirm closes at once and the outcome arrives as a toast, as on
+  // iOS and Android, rather than holding the dialog open on "Deleting...".
   const handleDelete = async () => {
     if (!deleteTarget) return;
-    setDeleting(true);
+    const target = deleteTarget;
+    setDeleteTarget(null);
     try {
-      await removeTransaction(deleteTarget.id);
+      await removeTransaction(target.id);
       toast.success("Transaction deleted.");
     } catch {
-      toast.error("Failed to delete transaction.");
-    } finally {
-      setDeleting(false);
-      setDeleteTarget(null);
+      toast.error("Could not delete it. Nothing was changed; try again.");
     }
   };
 
@@ -719,9 +718,16 @@ function TransactionsPage() {
                 Log your first expense or income and it will show up here,
                 grouped by day.
               </p>
+              {!isReadOnly && (
+                <p className="text-sm text-muted-foreground md:hidden">
+                  Tap + to log your first one.
+                </p>
+              )}
             </div>
+            {/* On a phone the + in the bottom bar is the way in, as on iOS
+                and Android; the desktop sidebar has no +, so it keeps a button. */}
             {!isReadOnly && (
-              <Button className="gap-2" onClick={openAdd}>
+              <Button className="hidden gap-2 md:inline-flex" onClick={openAdd}>
                 <PlusIcon /> Add your first transaction
               </Button>
             )}
@@ -740,10 +746,15 @@ function TransactionsPage() {
                 {format(parseISO(defaultDates.from), "d MMMM")}. Anything you
                 log will show up here.
               </p>
+              {!isReadOnly && (
+                <p className="text-sm text-muted-foreground md:hidden">
+                  Tap + to log your first one.
+                </p>
+              )}
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {!isReadOnly && (
-                <Button className="gap-2" onClick={openAdd}>
+                <Button className="hidden gap-2 md:inline-flex" onClick={openAdd}>
                   <PlusIcon /> Add a transaction
                 </Button>
               )}
@@ -1102,19 +1113,11 @@ function TransactionsPage() {
             undone.
           </p>
           <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleting}
-            >
+            <Button variant="outline" onClick={() => setDeleteTarget(null)}>
               Cancel
             </Button>
-            <Button
-              variant="destructive-solid"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? "Deleting..." : "Delete"}
+            <Button variant="destructive-solid" onClick={handleDelete}>
+              Delete
             </Button>
           </DialogFooter>
         </DialogContent>
