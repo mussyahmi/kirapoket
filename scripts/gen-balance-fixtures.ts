@@ -18,6 +18,7 @@ import {
   deletedActivity,
   editBalanceEffect,
   editedActivity,
+  accountsTotal,
   leavesShort,
   onlyKnownAccounts,
   type BalanceTx,
@@ -32,6 +33,7 @@ import {
   dayNetLabel,
   formatRinggit,
   groupByDate,
+  listSummary,
   sortTransactions,
   txRowAmount,
   txRowSubtitle,
@@ -269,6 +271,26 @@ const out = {
       subtitle: txRowSubtitle(t, accountName),
       amount: txRowAmount(t),
     })),
+    summary: listSummary(sorted),
+    // Edge cases: one transaction, transfers only, nothing in or nothing out.
+    summaries: [
+      [],
+      [{ type: "expense" as const, amount: 12.5 }],
+      [{ type: "transfer" as const, amount: 100 }],
+      [{ type: "income" as const, amount: 4500 }, { type: "transfer" as const, amount: 50 }],
+      [{ type: "expense" as const, amount: 0.1 }, { type: "expense" as const, amount: 0.2 }, { type: "income" as const, amount: 1 }],
+    ].map((txs) => ({ transactions: txs, expect: listSummary(txs) })),
+  },
+
+  accountsTotal: {
+    why: "The Total under Home's Accounts card and on the Accounts page: active balances summed in list order, negatives included.",
+    cases: [
+      [],
+      [-11, 2310.4, 64.2],
+      [0.1, 0.2],
+      [100, -100],
+      [1234.56, 0.01, -0.57, 99.99],
+    ].map((balances) => ({ balances, expect: accountsTotal(balances.map((balance) => ({ balance }))) })),
   },
 
   categories,

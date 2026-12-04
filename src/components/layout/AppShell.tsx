@@ -79,6 +79,16 @@ const allNavItems = [
   ...menuItems,
 ];
 
+// The bar's glass: barely filled, so it takes on what scrolls behind it, a
+// hairline edge, a light blur with strong saturation, and the e4 drop with a
+// lit top edge. Shared by the capsule; the add circle is the tinted variant.
+const GLASS = cn(
+  "bg-white/20 dark:bg-white/[0.04]",
+  "border border-black/[0.06] dark:border-white/[0.06]",
+  "backdrop-blur-sm backdrop-saturate-[2.2]",
+  "shadow-[var(--shadow-e4),var(--shadow-lit)]",
+);
+
 // Light haptic tap on supported devices (Android/Chrome; a no-op on iOS Safari)
 function haptic(ms = 8) {
   if (typeof navigator !== "undefined" && "vibrate" in navigator) {
@@ -145,24 +155,20 @@ export function AppShell({
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
 
-  const [navVisible, setNavVisible] = useState(true);
-  const lastScrollY = useRef(0);
+  // The header turns to glass once anything has scrolled under it, and back
+  // to plain page at the very top, as iOS 26 draws its navigation bar.
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      // iOS rubber-band overscroll reports positions outside the document —
-      // negative at the top, past the end at the bottom — and bouncing back
-      // flips the delta sign repeatedly. Unclamped, that toggles the bar over
-      // and over at both ends of a long list.
+      // iOS rubber-band overscroll reports positions outside the document,
+      // negative at the top: clamped, a bounce at the top reads as the top.
       const maxY = Math.max(
         0,
         document.documentElement.scrollHeight - window.innerHeight,
       );
       const currentY = Math.min(Math.max(window.scrollY, 0), maxY);
-      const delta = currentY - lastScrollY.current;
-      if (Math.abs(delta) < 4) return;
-      setNavVisible(delta < 0 || currentY < 50);
-      lastScrollY.current = currentY;
+      setScrolled(currentY > 0);
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
@@ -250,7 +256,8 @@ export function AppShell({
   const showAdd =
     !isReadOnly && (setupComplete || loadingProfile || loadingAccounts);
 
-  // Icon-only bottom-nav item (labels removed); i must stay the bottomNavItems index
+  // One tab of the iOS 26 tab bar: icon over a small label, the glass lens
+  // behind the active one. i must stay the bottomNavItems index.
   const renderNavItem = (
     { href, label, icon: Icon, requiresSetup }: (typeof bottomNavItems)[number],
     i: number,
@@ -258,51 +265,49 @@ export function AppShell({
     const disabled = requiresSetup && setupGated;
     const active = isActive(href);
     const pillCls = cn(
-      // active:scale-95 matches the centre Add button. It is the only tap
-      // acknowledgement on iOS, where navigator.vibrate does not exist, so the
-      // haptic above is silently a no-op.
-      "relative z-10 flex items-center justify-center rounded-full transition-all duration-300 active:scale-95",
-      navVisible ? "w-12 h-9" : "w-9 h-7",
+      // active:scale-95 is the only tap acknowledgement on iOS, where
+      // navigator.vibrate does not exist, so the haptic is silently a no-op.
+      "relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full transition-all duration-300 active:scale-95",
+      "h-12 w-full",
     );
-    const iconSize = navVisible ? "size-6" : "size-5";
-    // #17 — a gated tab used to be a near-invisible icon that silently did
-    // nothing when tapped (`title` never fires on touch). It now reads as
-    // locked and says why.
+    const iconSize = "size-6";
+    const labelEl = (
+      <span className="text-2xs font-medium leading-none tracking-tight whitespace-nowrap">
+        {label}
+      </span>
+    );
+    // #17 — a gated tab reads as locked and says why when tapped.
     return disabled ? (
       <button
         key={href}
         type="button"
         aria-label={`${label}, add an account first`}
-        onClick={() =>
+        onClick={() => {
           toast.info("Add an account first to start logging transactions.", {
             id: "nav-locked",
-          })
-        }
-        className="flex flex-1 items-center justify-center select-none"
+          });
+        }}
+        className="flex flex-1 min-w-0 items-center justify-center select-none"
       >
         <span
           ref={(el) => {
             pillRefs.current[i] = el;
           }}
-          className={cn(pillCls, "relative opacity-40")}
+          className={cn(pillCls, "opacity-40 text-muted-foreground")}
         >
-          <Icon
-            className={cn(
-              "text-muted-foreground transition-all duration-300",
-              iconSize,
-            )}
-          />
-          <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full bg-muted">
-            <LockIcon className="size-2.5 text-muted-foreground" />
+          <span className="relative">
+            <Icon className={cn("transition-all duration-300", iconSize)} />
+            <span className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-muted">
+              <LockIcon className="size-2 text-muted-foreground" />
+            </span>
           </span>
+          {labelEl}
         </span>
       </button>
     ) : (
       <Link
         key={href}
         href={href}
-        // The tab is icon-only and the lens is aria-hidden, so without this the
-        // active tab is conveyed by nothing but colour and stroke weight.
         aria-current={active ? "page" : undefined}
         aria-label={
           href === "/debts" && unsettledCount > 0
@@ -311,41 +316,31 @@ export function AppShell({
         }
         onClick={() => {
           if (active) return;
-          // Navigate straight away — the lens slides to the new tab off
-          // `pathname` while the page changes, so there is nothing to wait for.
           haptic();
         }}
-        className="flex items-center justify-center flex-1"
+        className="flex flex-1 min-w-0 items-center justify-center"
       >
         <span
           ref={(el) => {
             pillRefs.current[i] = el;
           }}
-          className={pillCls}
+          className={cn(pillCls, active ? "text-primary" : "text-foreground")}
         >
-          {/* Active is carried by weight as well as colour, the lens tint is
-              only primary/20 over glass, so hue alone would leave the two
-              states near-identical in sunlight or for a colourblind user. */}
+          {/* Active is carried by weight as well as colour, so the two
+              states differ for a colourblind user or in sunlight. */}
           <span className="relative flex items-center justify-center">
             <Icon
               strokeWidth={active ? 2.5 : 2}
-              className={cn(
-                "transition-all duration-300",
-                iconSize,
-                active ? "text-primary" : "text-muted-foreground",
-              )}
+              className={cn("transition-all duration-300", iconSize)}
             />
             {href === "/debts" && unsettledCount > 0 && (
-              // Hung off the icon rather than the pill corner. On the pill it
-              // landed on the lens's edge and read as a blob attached to the
-              // lozenge; on the icon it reads as a marker on Debts, and it
-              // tracks the icon automatically when the bar shrinks.
               <span
                 aria-hidden
                 className="absolute -top-0.5 -right-1 size-2 rounded-full bg-danger ring-1 ring-danger/40"
               />
             )}
           </span>
+          {labelEl}
         </span>
       </Link>
     );
@@ -452,8 +447,13 @@ export function AppShell({
           className={cn(
             "md:hidden flex items-center justify-between px-4 py-3 sticky top-0 z-[60]",
             fullScreenMobile && "hidden",
-            // Matches the page background, with a hairline to separate from content
-            "bg-background border-b border-border",
+            "border-b transition-[background-color,border-color,backdrop-filter] duration-300",
+            // At the top it is simply the page: no fill of its own, no
+            // hairline. Scrolled, it is glass: the content shows through,
+            // blurred and saturated, over a faint edge.
+            scrolled
+              ? "bg-background/60 backdrop-blur-xl backdrop-saturate-[1.8] border-border/60"
+              : "bg-background border-transparent",
           )}
         >
           <Link href="/" className="flex items-center gap-2">
@@ -596,70 +596,64 @@ export function AppShell({
         </main>
       </div>
 
-      {/* ── Mobile Bottom Nav, Liquid Glass; shrinks & drops labels on scroll ── */}
-      <nav
-        ref={navRef}
-        aria-label="Main"
+      {/* ── Mobile bottom bar, iOS 26 Liquid Glass ──
+          A glass capsule of tabs, and the add button in its own circle beside
+          it: navigation in the capsule, the action outside it and under the
+          right thumb. It stays full size while scrolling. */}
+      <div
         style={{
-          // Lift the bottom by half the height drop so the bar shrinks toward its centre
-          bottom: navVisible
-            ? "max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem))"
-            : "calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + 0.375rem)",
-          // At rest: full-width bar. On scroll: narrower, shorter (icons close up)
-          width: navVisible ? "calc(100vw - 5rem)" : "17rem",
-          height: navVisible ? "4rem" : "3.25rem",
+          bottom: "max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem))",
           transition:
-            "width 350ms cubic-bezier(0.34,1.4,0.5,1), height 350ms cubic-bezier(0.34,1.4,0.5,1), bottom 350ms cubic-bezier(0.34,1.4,0.5,1), transform 300ms cubic-bezier(0.34,1.4,0.5,1), opacity 250ms ease",
+            "transform 300ms cubic-bezier(0.34,1.4,0.5,1), opacity 250ms ease",
         }}
         className={cn(
-          "md:hidden fixed left-1/2 -translate-x-1/2 z-50 flex items-center justify-around px-2",
-          "rounded-3xl",
+          "md:hidden fixed inset-x-4 z-50 flex items-end justify-between gap-3 pointer-events-none",
           fullScreenMobile && "hidden",
           // Slide out of the way while the add-transaction sheet is open
-          addOpen && "translate-y-[140%] opacity-0 pointer-events-none",
-          // Minimal fill — the bar tints toward whatever content scrolls behind it
-          "bg-white/20 dark:bg-white/[0.04]",
-          // Faint hairline border — kept subtle so it doesn't read as a hard outline
-          "border border-black/[0.06] dark:border-white/[0.06]",
-          // Light lens-blur + strong saturation so content colour bleeds through vividly
-          "backdrop-blur-sm backdrop-saturate-[2.2]",
-          // e4 drop + lit top edge. The two bottom-corner glints that used to
-          // sit here were hardcoded white at 0.5 with no dark-mode variant, so
-          // they blew out into smudges on a dark background — and being at the
-          // bottom they contradicted the light-from-above the lit edge sets up.
-          "shadow-[var(--shadow-e4),var(--shadow-lit)]",
+          addOpen && "translate-y-[140%] opacity-0",
         )}
       >
-        {/* Top-down gloss, specular sheen across the glass surface */}
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-3xl bg-gradient-to-b from-white/30 via-transparent to-white/[0.06] dark:from-white/[0.12] dark:to-white/[0.02]"
-        />
-        {/* Sliding Liquid Glass lens, animates between tabs */}
-        {lens.show && (
+        <nav
+          ref={navRef}
+          aria-label="Main"
+          className={cn(
+            "relative flex h-16 flex-1 min-w-0 items-center rounded-full px-1 pointer-events-auto",
+            GLASS,
+          )}
+        >
+          {/* Top-down gloss, the specular sheen across the glass */}
           <span
             aria-hidden
-            style={{
-              left: lens.x,
-              top: lens.top,
-              width: lens.w,
-              height: lens.h,
-              transformOrigin: stretch.toRight ? "left center" : "right center",
-              transform: `scaleX(${stretch.active ? 1.28 : 1})`,
-              transition:
-                lensReady && lensAnimating
-                  ? "left 450ms cubic-bezier(0.34,1.4,0.5,1), top 450ms cubic-bezier(0.34,1.4,0.5,1), width 450ms cubic-bezier(0.34,1.4,0.5,1), height 450ms cubic-bezier(0.34,1.4,0.5,1), transform 300ms cubic-bezier(0.5,0,0.2,1)"
-                  : undefined,
-            }}
-            className={cn(
-              "pointer-events-none absolute z-0 rounded-full",
-              "bg-primary/20 dark:bg-primary/25",
-              // A defined edge so the lens reads as a shape, not just a tint
-              "ring-1 ring-primary/30 dark:ring-primary/25",
-            )}
+            className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/30 via-transparent to-white/[0.06] dark:from-white/[0.12] dark:to-white/[0.02]"
           />
-        )}
-        {bottomNavItems.slice(0, 2).map((item, i) => renderNavItem(item, i))}
+          {/* The lens: clear glass behind the active tab, as iOS draws it.
+              Neutral, not tinted; the tab's own icon and label carry the
+              colour. */}
+          {lens.show && (
+            <span
+              aria-hidden
+              style={{
+                left: lens.x,
+                top: lens.top,
+                width: lens.w,
+                height: lens.h,
+                transformOrigin: stretch.toRight ? "left center" : "right center",
+                transform: `scaleX(${stretch.active ? 1.18 : 1})`,
+                transition:
+                  lensReady && lensAnimating
+                    ? "left 450ms cubic-bezier(0.34,1.4,0.5,1), top 450ms cubic-bezier(0.34,1.4,0.5,1), width 450ms cubic-bezier(0.34,1.4,0.5,1), height 450ms cubic-bezier(0.34,1.4,0.5,1), transform 300ms cubic-bezier(0.5,0,0.2,1)"
+                    : undefined,
+              }}
+              className={cn(
+                "pointer-events-none absolute z-0 rounded-full",
+                "bg-black/[0.06] dark:bg-white/[0.12]",
+                "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",
+                "shadow-[var(--shadow-lit)]",
+              )}
+            />
+          )}
+          {bottomNavItems.map((item, i) => renderNavItem(item, i))}
+        </nav>
         {showAdd && (
           <button
             type="button"
@@ -668,27 +662,25 @@ export function AppShell({
               haptic(12);
               openAdd();
             }}
-            className="flex items-center justify-center flex-1"
+            className={cn(
+              "relative shrink-0 flex size-16 items-center justify-center rounded-full pointer-events-auto active:scale-95",
+              // The one action, so it is the one solid thing on the glass: the
+              // full brand colour with nothing showing through, its glyph in
+              // the high-contrast foreground. A see-through + went faint over
+              // busy content.
+              "bg-primary text-primary-foreground",
+              "ring-1 ring-white/25",
+              "shadow-[var(--shadow-e4),var(--shadow-lit)]",
+            )}
           >
             <span
-              className={cn(
-                "flex items-center justify-center rounded-full bg-primary text-primary-foreground transition-all duration-300 active:scale-95",
-                "shadow-e2",
-                navVisible ? "size-12" : "size-10",
-              )}
-            >
-              <PlusIcon
-                className={cn(
-                  "transition-all duration-300",
-                  navVisible ? "size-6" : "size-5",
-                )}
-                strokeWidth={2.5}
-              />
-            </span>
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/20 via-transparent to-transparent"
+            />
+            <PlusIcon className="relative size-8" strokeWidth={3} />
           </button>
         )}
-        {bottomNavItems.slice(2).map((item, i) => renderNavItem(item, i + 2))}
-      </nav>
+      </div>
     </div>
   );
 }

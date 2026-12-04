@@ -909,6 +909,101 @@
         "subtitle": "— → — · top up",
         "amount": "RM 20.00"
       }
+    ],
+    "summary": "8 transactions · RM 152.40 out · RM 4,550.00 in",
+    "summaries": [
+      {
+        "transactions": [],
+        "expect": "0 transactions"
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 12.5
+          }
+        ],
+        "expect": "1 transaction · RM 12.50 out"
+      },
+      {
+        "transactions": [
+          {
+            "type": "transfer",
+            "amount": 100
+          }
+        ],
+        "expect": "1 transaction"
+      },
+      {
+        "transactions": [
+          {
+            "type": "income",
+            "amount": 4500
+          },
+          {
+            "type": "transfer",
+            "amount": 50
+          }
+        ],
+        "expect": "2 transactions · RM 4,500.00 in"
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 0.1
+          },
+          {
+            "type": "expense",
+            "amount": 0.2
+          },
+          {
+            "type": "income",
+            "amount": 1
+          }
+        ],
+        "expect": "3 transactions · RM 0.30 out · RM 1.00 in"
+      }
+    ]
+  },
+  "accountsTotal": {
+    "why": "The Total under Home's Accounts card and on the Accounts page: active balances summed in list order, negatives included.",
+    "cases": [
+      {
+        "balances": [],
+        "expect": 0
+      },
+      {
+        "balances": [
+          -11,
+          2310.4,
+          64.2
+        ],
+        "expect": 2363.6
+      },
+      {
+        "balances": [
+          0.1,
+          0.2
+        ],
+        "expect": 0.30000000000000004
+      },
+      {
+        "balances": [
+          100,
+          -100
+        ],
+        "expect": 0
+      },
+      {
+        "balances": [
+          1234.56,
+          0.01,
+          -0.57,
+          99.99
+        ],
+        "expect": 1333.99
+      }
     ]
   },
   "categories": [

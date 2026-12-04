@@ -10,6 +10,11 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
+  /* The tab bar's labels and nothing else: iOS's 10pt, the one size under
+     the type scale's floor. Four labels and the add circle share a 360px
+     row, and "Transactions" does not fit at 12px. */
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.75rem;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -448,7 +453,8 @@
      = 2 4 8 12 16 24 32 48 64px. No two adjacent steps are within ~25%, so
      the choice between them carries meaning. Do not reintroduce 1.5/2.5/5.
    Type scale: text-xs sm base lg xl 2xl 3xl 4xl (12 14 16 18 20 24 30 36).
-     No arbitrary text-[Npx] / text-[Nrem].
+     No arbitrary text-[Npx] / text-[Nrem]. text-2xs (10) is the bottom
+     tab bar's labels only, as iOS sets them; nothing else uses it.
    Elevation: shadow-e1..e5, chosen by z-position, never by looks.
    Widths: max-w-content (pages), max-w-form (single-column forms).
    Radius (roles, not a ramp — sm/md/lg sat within ~33% of each other):
@@ -456,7 +462,8 @@
      rounded-lg    controls: buttons, inputs, selects, menu items, cells
      rounded-xl    cards and panels
      rounded-2xl   overlays: dialogs, sheets, the glass surfaces
-     rounded-3xl   reserved for the floating bottom nav
+     rounded-3xl   unused since the bottom bar became an iOS capsule
+                   (rounded-full, with its add circle)
    Bars: every proportion bar is h-2.
    Touch: interactive controls get a 44px floor via pointer-coarse:.
    Opacity: 5 10 20 30 50 70 90. The codebase still contains older values

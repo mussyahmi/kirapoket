@@ -57,6 +57,25 @@ export function dayNet(txs: Pick<Transaction, "type" | "amount">[]): number {
   }, 0);
 }
 
+/**
+ * The line over the list: "14 transactions · RM 1,909.10 out · RM 4,500.00 in".
+ * Whole amounts, like a day's net, and transfers in neither total. A side
+ * with nothing in it is left out rather than shown as RM 0.00.
+ */
+export function listSummary(txs: Pick<Transaction, "type" | "amount">[]): string {
+  let out = 0;
+  let inn = 0;
+  for (const t of txs) {
+    if (t.type === "expense") out += t.amount;
+    else if (t.type === "income") inn += t.amount;
+  }
+  return (
+    `${txs.length} transaction${txs.length === 1 ? "" : "s"}` +
+    (out > 0 ? ` · ${formatRinggit(out)} out` : "") +
+    (inn > 0 ? ` · ${formatRinggit(inn)} in` : "")
+  );
+}
+
 /** The row's first line. */
 export function txRowTitle(
   tx: Transaction,

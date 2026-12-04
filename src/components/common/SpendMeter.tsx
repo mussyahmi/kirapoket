@@ -1,3 +1,4 @@
+import { spendMeterView } from "@/lib/cycleSummary";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,32 +22,22 @@ export function SpendMeter({
   barClassName?: string;
   className?: string;
 }) {
-  if (!(total > 0)) return null;
-  const pct = (spent / total) * 100;
-  const leftPct = 100 - pct;
-  const over = remaining < 0;
-
-  const spentLabel = pct >= 99.5 && pct < 100 ? "~100" : Math.round(pct);
-  const rightLabel = over
-    ? "over budget"
-    : remaining > 0 && leftPct < 0.5
-      ? "<1% left"
-      : `${Math.max(0, Math.round(leftPct))}% left`;
-
+  const view = spendMeterView(spent, total, remaining);
+  if (!view) return null;
   return (
     <div className={cn("w-full space-y-2", className)}>
       <div className="h-2 overflow-hidden rounded-full bg-muted">
         <div
           className={cn(
             "h-full rounded-full transition-all duration-500",
-            barClassName ?? (over ? "bg-danger" : "bg-primary"),
+            barClassName ?? (view.over ? "bg-danger" : "bg-primary"),
           )}
-          style={{ width: `${Math.min(Math.max(pct, 0), 100)}%` }}
+          style={{ width: `${view.fill}%` }}
         />
       </div>
       <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
-        <span>{spentLabel}% spent</span>
-        <span className={cn(over && "text-danger")}>{rightLabel}</span>
+        <span>{view.spentLabel}</span>
+        <span className={cn(view.over && "text-danger")}>{view.leftLabel}</span>
       </div>
     </div>
   );

@@ -11,6 +11,12 @@ import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { SpendMeter } from "@/components/common/SpendMeter";
+import {
+  deltaView,
+  heldLine,
+  heroDelta,
+  summaryMoney,
+} from "@/lib/cycleSummary";
 
 /**
  * The cycle summary — one hero figure with two supporting ones.
@@ -20,14 +26,7 @@ import { SpendMeter } from "@/components/common/SpendMeter";
  * presentational: every number arrives as a prop.
  */
 
-const money = (n: number) => {
-  const v = parseFloat(n.toFixed(2));
-  return new Intl.NumberFormat("ms-MY", {
-    style: "currency",
-    currency: "MYR",
-    minimumFractionDigits: 2,
-  }).format(v === 0 ? 0 : v);
-};
+const money = summaryMoney;
 
 export function Delta({
   current,
@@ -40,35 +39,25 @@ export function Delta({
   direction?: "expense" | "income";
   showZero?: boolean;
 }) {
-  // Didn't exist last cycle (undefined) or had nothing in it →"new"
-  if ((prev === undefined || prev === 0) && current > 0) {
+  const view = deltaView(current, prev, direction, showZero);
+  if (!view) return null;
+  if (view.kind === "new" || view.kind === "same") {
     return (
       <span className="block text-xs tabular-nums text-muted-foreground">
-        new
+        {view.kind === "new" ? "new" : "same as last"}
       </span>
     );
   }
-  if (prev === undefined) return null;
-  const diff = current - prev;
-  if (Math.abs(diff) < 0.01) {
-    return showZero ? (
-      <span className="block text-xs tabular-nums text-muted-foreground">
-        same as last
-      </span>
-    ) : null;
-  }
-  const up = diff > 0;
-  const isGood = direction === "expense" ? !up : up;
-  const Icon = up ? ArrowUpIcon : ArrowDownIcon;
+  const Icon = view.up ? ArrowUpIcon : ArrowDownIcon;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-0.5 text-xs tabular-nums",
-        isGood ? "text-success" : "text-danger",
+        view.good ? "text-success" : "text-danger",
       )}
     >
       <Icon className="size-3" />
-      {money(Math.abs(diff))}
+      {view.amount}
     </span>
   );
 }
@@ -145,20 +134,10 @@ export function CycleSummaryCard({
   heldForOthers,
   hrefs,
 }: CycleSummaryProps) {
-  const held = heldForOthers;
-  const overpaid = held ? held.left < -0.005 : false;
-  const heldLabel = !held
-    ? ""
-    : held.left > 0.005
-      ? "Still holding for others"
-      : overpaid
-        ? "Paid for others beyond what you held"
-        : "All of what you held has been paid out";
+  const held = heldLine(heldForOthers);
   const spentPct = income > 0 ? (expenses / income) * 100 : null;
-  const heroDiff = prevRemaining === undefined ? 0 : remaining - prevRemaining;
-  const heroUp = heroDiff > 0;
-  const HeroIcon = heroUp ? ArrowUpIcon : ArrowDownIcon;
-
+  const hero = heroDelta(remaining, prevRemaining, hasPrev);
+  const HeroIcon = hero?.up ? ArrowUpIcon : ArrowDownIcon;
   return (
     <Card className="overflow-hidden py-0">
       <CardContent className="p-0">
@@ -183,17 +162,17 @@ export function CycleSummaryCard({
           >
             {money(remaining)}
           </p>
-          {hasPrev && Math.abs(heroDiff) >= 0.01 && (
+          {hero && (
             <span
               className={cn(
                 "inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium tabular-nums",
-                heroUp
+                hero.up
                   ? "bg-success-soft text-success-strong"
                   : "bg-danger-soft text-danger-strong",
               )}
             >
               <HeroIcon className="size-3" />
-              {money(Math.abs(heroDiff))} vs last cycle
+              {hero.label}
             </span>
           )}
           {spentPct !== null && (
@@ -292,15 +271,15 @@ export function CycleSummaryCard({
             </p>
           </FooterRow>
         )}
-        {held && held.held > 0 && (
+        {held && (
           <FooterRow
             href={hrefs?.held}
             className={cn(
               "border-t border-border px-4 py-2.5",
-              overpaid && "bg-warning-soft",
+              held.overpaid && "bg-warning-soft",
             )}
           >
-            {overpaid ? (
+            {held.overpaid ? (
               <TriangleAlertIcon className="size-4 shrink-0 text-warning-strong" />
             ) : (
               <UsersIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -308,18 +287,18 @@ export function CycleSummaryCard({
             <p
               className={cn(
                 "flex-1 text-xs",
-                overpaid ? "text-warning-strong" : "text-muted-foreground",
+                held.overpaid ? "text-warning-strong" : "text-muted-foreground",
               )}
             >
-              {heldLabel}
+              {held.label}
             </p>
             <p
               className={cn(
                 "text-xs font-semibold tabular-nums",
-                overpaid ? "text-warning-strong" : "text-muted-foreground",
+                held.overpaid ? "text-warning-strong" : "text-muted-foreground",
               )}
             >
-              {money(Math.abs(held.left))}
+              {held.amount}
             </p>
           </FooterRow>
         )}

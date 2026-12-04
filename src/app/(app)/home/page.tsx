@@ -33,15 +33,13 @@ import {
   Loader2Icon,
 } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
-import {
-  sumEarnedIncome,
-  isOwnExpense,
-  ownShare,
-  nonIncomeInflowBreakdown,
-  sumGiftIncome,
-  heldForOthersBalance,
-} from "@/lib/income";
-import { amountDueNow, dueThisCycle } from "@/lib/dueDates";
+import { dueThisCycle } from "@/lib/dueDates";
+import { cycleFigures, summaryMoney } from "@/lib/cycleSummary";
+import { dueBeforePayday } from "@/lib/dueBeforePayday";
+import { spendingBreakdown } from "@/lib/spendingBreakdown";
+import type { DeltaView } from "@/lib/cycleSummary";
+import { accountsTotal } from "@/lib/balance";
+import { txRowAmount, txRowSubtitle, txRowTitle } from "@/lib/txList";
 import { toast } from "sonner";
 import { deleteCycleStart } from "@/lib/firestore";
 import {
@@ -89,14 +87,8 @@ const DUE_COLLAPSE = 5;
 
 // Module scope, not inside the component: it closes over nothing, and as a
 // `const` in the body it was unreachable from the memos that run before it.
-const formatMoney = (n: number) => {
-  const v = parseFloat(n.toFixed(2));
-  return new Intl.NumberFormat("ms-MY", {
-    style: "currency",
-    currency: "MYR",
-    minimumFractionDigits: 2,
-  }).format(v === 0 ? 0 : v);
-};
+// The card's rounding, shared with the phone: src/lib/cycleSummary.ts.
+const formatMoney = summaryMoney;
 
 function DashboardPage() {
   const router = useRouter();
@@ -312,261 +304,66 @@ function DashboardPage() {
 
   // Earned income and gifts — loans and savings withdrawals are reported separately
   // below so a borrowed cycle can't read as an earned one.
-  const totalIncome = useMemo(
-    () => sumEarnedIncome(cycleTransactions),
+  // src/lib/cycleSummary.ts, so the phone prints the same figures.
+  const figures = useMemo(
+    () => cycleFigures(cycleTransactions),
     [cycleTransactions],
   );
-
-  const nonIncome = useMemo(
-    () => nonIncomeInflowBreakdown(cycleTransactions),
-    [cycleTransactions],
-  );
-
-  const gifts = useMemo(
-    () => sumGiftIncome(cycleTransactions),
-    [cycleTransactions],
-  );
-
-  const heldForOthers = useMemo(
-    () => heldForOthersBalance(cycleTransactions),
-    [cycleTransactions],
-  );
+  const {
+    income: totalIncome,
+    expenses: totalExpenses,
+    remaining: cycleBalance,
+    borrowed,
+    borrowedLabel: nonIncomeLabel,
+    gifts,
+    held: heldForOthers,
+  } = figures;
 
   // Bills with a due day on their category, worked out from this cycle's
   // spending. Past cycles are excluded: "overdue" has no meaning once the
   // cycle has closed and payday has already been and gone.
-  const dueBills = useMemo(() => {
-    if (cycleOffset < 0) return [];
-    const endStr = format(end, "yyyy-MM-dd");
-    const todayStart = startOfDay(new Date());
-
-    const bills = dueThisCycle(activeCategories, cycleTransactions, start, end)
-      .filter((b) => b.state !== "paid")
-      .map((b) => ({
-        key: b.category.id,
-        name: b.category.name,
-        amount: b.outstanding,
-        date: b.date,
-        daysAway: b.daysAway,
-        overdue: b.state === "overdue",
-        prefix: null,
-        progress:
-          b.state === "partial" && b.expected
-            ? `${formatMoney(b.paid)} of ${formatMoney(b.expected)} paid`
-            : null,
+  // src/lib/dueBeforePayday.ts, so the phone lists the same rows. Past
+  // cycles are excluded: "overdue" has no meaning once payday has been.
+  const due = useMemo(() => {
+    if (cycleOffset < 0) return { rows: [], total: 0, noAmountCount: 0 };
+    return dueBeforePayday(
+      dueThisCycle(activeCategories, cycleTransactions, start, end),
+      debts,
+      format(new Date(), "yyyy-MM-dd"),
+      format(end, "yyyy-MM-dd"),
+    );
+  }, [activeCategories, cycleTransactions, debts, start, end, cycleOffset]);
+  const dueBills = useMemo(
+    () =>
+      due.rows.map((r) => ({
+        ...r,
         // A category bill is marked paid by spending in it: paid status is
         // derived from this cycle's transactions, never stored. So logging
         // the transaction IS settling the bill, and the form is the right
-        // destination. The outstanding amount, not the full budget, because
-        // a part-paid bill only wants the rest.
-        // A due day without a budget gives us no figure to prefill, so the
-        // category goes over on its own and the amount is left blank.
-        href:
-          b.outstanding !== undefined
-            ? `/transactions/new?category=${b.category.id}&amount=${b.outstanding.toFixed(2)}`
-            : `/transactions/new?category=${b.category.id}`,
-      }));
-
-    // Money owed to a person sits in Debts, not on a category, but it is due
-    // before payday just the same. Overdue is kept rather than filtered out.
-    //
-    // Grouped by person AND due date, never by person alone. Three debts to
-    // the same person falling on three different days are three different
-    // facts: collapsing them takes the earliest date for all of them, which
-    // reports money as overdue that is not yet due. Sharing a date is the
-    // only case where one row can honestly speak for several debts.
-    const owingByDue = new Map<
-      string,
-      {
-        person: string;
-        total: number;
-        balance: number;
-        count: number;
-        note?: string;
-        date: Date;
-        ids: string[];
-      }
-    >();
-    for (const d of debts) {
-      if (
-        d.settled ||
-        d.direction !== "i_owe" ||
-        !d.dueDate ||
-        d.dueDate > endStr
-      )
-        continue;
-      const key = `${d.personName}|${d.dueDate}`;
-      const seen = owingByDue.get(key);
-      // What falls due is one instalment, not the balance behind it.
-      const due = amountDueNow(d);
-      if (seen) {
-        seen.total += due;
-        seen.balance += d.amount;
-        seen.count += 1;
-        seen.ids.push(d.id);
-      } else {
-        owingByDue.set(key, {
-          person: d.personName,
-          total: due,
-          balance: d.amount,
-          count: 1,
-          note: d.note,
-          date: parseISO(d.dueDate),
-          ids: [d.id],
-        });
-      }
-    }
-    const owing = [...owingByDue.entries()].map(([key, v], i) => {
-      // "Me" names a row no better than a blank does. When one debt stands
-      // alone its note is what the person is actually looking for, so it
-      // takes the title and the name drops to the line below. A bucket of
-      // several can only be named by the person they are all owed to.
-      const alone = v.count === 1 && !!v.note;
-      return {
-        key: `debt:${key}:${i}`,
-        name: alone ? v.note! : v.person,
-        amount: v.total,
-        date: v.date,
-        daysAway: differenceInCalendarDays(v.date, todayStart),
-        overdue: differenceInCalendarDays(v.date, todayStart) < 0,
-        prefix: alone ? v.person : null,
-        // An instalment shown alone reads like the whole debt, so the balance
-        // it is chipping away at goes beside it.
-        progress:
-          v.count > 1
-            ? `${v.count} items`
-            : v.balance > v.total + 0.005
-              ? `${formatMoney(v.balance)} left in total`
-              : null,
-        // Straight into the pay flow rather than the top of the Debts list.
-        // Never the transaction form: paying a debt also has to advance the
-        // due date and decrement what is left, which only the pay flow does.
-        // Logging it as a plain expense would leave the debt untouched and
-        // the money counted twice.
-        href: `/debts?pay=${v.ids.join(",")}`,
-      };
-    });
-
-    // Soonest first, then biggest. Within a single date the old order was
-    // whatever the two sources happened to produce, which put RM11.52 above
-    // RM2,079.00. It never read oddly while everything was on screen; it
-    // does the moment the list is cut short. Rows with no budget set carry
-    // no amount and sit last, since there is nothing to rank them by.
-    return [...bills, ...owing].sort((a, b) => {
-      const byDate = a.date.getTime() - b.date.getTime();
-      if (byDate !== 0) return byDate;
-      return (b.amount ?? -1) - (a.amount ?? -1);
-    });
-  }, [activeCategories, cycleTransactions, debts, start, end, cycleOffset]);
-
-  const dueTotal = useMemo(
-    () => dueBills.reduce((sum, b) => sum + (b.amount ?? 0), 0),
-    [dueBills],
-  );
-  const dueNoAmountCount = useMemo(
-    () => dueBills.filter((b) => b.amount === undefined).length,
-    [dueBills],
+        // destination, prefilled with what is still owed. A debt goes
+        // straight into its pay flow, never the form: paying a debt also
+        // advances its due date and reduces what is left, which only the
+        // pay flow does.
+        href: r.debtIds
+          ? `/debts?pay=${r.debtIds.join(",")}`
+          : r.amount !== undefined
+            ? `/transactions/new?category=${r.categoryId}&amount=${r.amount.toFixed(2)}`
+            : `/transactions/new?category=${r.categoryId}`,
+      })),
+    [due],
   );
 
-  const nonIncomeLabel =
-    nonIncome.borrowed > 0 && nonIncome.withdrawn > 0
-      ? "Borrowed or withdrawn this cycle"
-      : nonIncome.borrowed > 0
-        ? "Borrowed this cycle"
-        : "Withdrawn from savings this cycle";
-
-  const totalExpenses = useMemo(
-    () => cycleTransactions.reduce((s, t) => s + ownShare(t), 0),
-    [cycleTransactions],
-  );
-
-  const cycleBalance = useMemo(
-    () => totalIncome - totalExpenses,
-    [totalIncome, totalExpenses],
-  );
+  const { total: dueTotal, noAmountCount: dueNoAmountCount } = due;
 
   const totalBalance = useMemo(
-    () => activeAccounts.reduce((s, a) => s + a.balance, 0),
+    () => accountsTotal(activeAccounts),
     [activeAccounts],
   );
-
-  // Build L1 category spending
-  const l1Categories = useMemo(() => {
-    const order: Record<string, number> = { needs: 0, wants: 1, savings: 2 };
-    return categories
-      .filter((c) => c.level === 1)
-      .sort((a, b) => (order[a.type ?? ""] ?? 9) - (order[b.type ?? ""] ?? 9));
-  }, [categories]);
 
   const categoryMap = useMemo(
     () => Object.fromEntries(categories.map((c) => [c.id, c])),
     [categories],
   );
-
-  const l1Spending = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const t of cycleTransactions) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      let cat = categoryMap[t.categoryId];
-      while (cat && cat.level !== 1 && cat.parentId)
-        cat = categoryMap[cat.parentId];
-      if (cat?.level === 1)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [cycleTransactions, categoryMap]);
-
-  // Largest-spending L1 root, auto-expanded until the user picks their own state
-  const largestL1Id = useMemo(() => {
-    let id: string | null = null;
-    let max = -1;
-    for (const [k, v] of Object.entries(l1Spending)) {
-      if (v > max) {
-        max = v;
-        id = k;
-      }
-    }
-    return id;
-  }, [l1Spending]);
-
-  const effectiveExpanded = useMemo(
-    () => expandedL1 ?? new Set(largestL1Id ? [largestL1Id] : []),
-    [expandedL1, largestL1Id],
-  );
-
-  const toggleL1 = (id: string) => {
-    const next = new Set(effectiveExpanded);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    try {
-      localStorage.setItem("home:expandedL1", JSON.stringify([...next]));
-    } catch {}
-    setExpandedL1(next);
-  };
-
-  const l2Spending = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const t of cycleTransactions) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      let cat = categoryMap[t.categoryId];
-      while (cat && cat.level !== 2 && cat.parentId)
-        cat = categoryMap[cat.parentId];
-      if (cat?.level === 2)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [cycleTransactions, categoryMap]);
-
-  const l3Spending = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const t of cycleTransactions) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      const cat = categoryMap[t.categoryId];
-      if (cat?.level === 3)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [cycleTransactions, categoryMap]);
 
   // Previous-cycle comparison
   const prevCycleTx = useMemo(() => {
@@ -583,120 +380,63 @@ function DashboardPage() {
 
   const hasPrev = prevCycleTx.length > 0;
 
-  const prevIncome = useMemo(() => sumEarnedIncome(prevCycleTx), [prevCycleTx]);
+  const prevFigures = useMemo(() => cycleFigures(prevCycleTx), [prevCycleTx]);
+  const {
+    income: prevIncome,
+    expenses: prevExpenses,
+    remaining: prevBalance,
+  } = prevFigures;
 
-  const prevExpenses = useMemo(
-    () => prevCycleTx.reduce((s, t) => s + ownShare(t), 0),
-    [prevCycleTx],
+  // src/lib/spendingBreakdown.ts, so the phone draws the same tree, bar
+  // and comparisons. Last cycle's rows only when it had any.
+  const breakdown = useMemo(
+    () => spendingBreakdown(cycleTransactions, hasPrev ? prevCycleTx : null, categories),
+    [cycleTransactions, prevCycleTx, hasPrev, categories],
   );
 
-  const prevBalance = useMemo(
-    () => prevIncome - prevExpenses,
-    [prevIncome, prevExpenses],
-  );
-
-  const prevL1Spending = useMemo(() => {
-    const result: Record<string, number> = {};
-    if (!hasPrev) return result;
-    for (const t of prevCycleTx) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      let cat = categoryMap[t.categoryId];
-      while (cat && cat.level !== 1 && cat.parentId)
-        cat = categoryMap[cat.parentId];
-      if (cat?.level === 1)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [prevCycleTx, categoryMap, hasPrev]);
-
-  const prevL2Spending = useMemo(() => {
-    const result: Record<string, number> = {};
-    if (!hasPrev) return result;
-    for (const t of prevCycleTx) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      let cat = categoryMap[t.categoryId];
-      while (cat && cat.level !== 2 && cat.parentId)
-        cat = categoryMap[cat.parentId];
-      if (cat?.level === 2)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [prevCycleTx, categoryMap, hasPrev]);
-
-  const prevL3Spending = useMemo(() => {
-    const result: Record<string, number> = {};
-    if (!hasPrev) return result;
-    for (const t of prevCycleTx) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      const cat = categoryMap[t.categoryId];
-      if (cat?.level === 3)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [prevCycleTx, categoryMap, hasPrev]);
-
-  const pieData = useMemo(
+  // The largest root opens until the user picks their own state.
+  const effectiveExpanded = useMemo(
     () =>
-      l1Categories
-        .map((c) => ({
-          name: c.name,
-          value: l1Spending[c.id] ?? 0,
-          type: c.type ?? "",
-        }))
-        .filter((d) => d.value > 0),
-    [l1Categories, l1Spending],
+      expandedL1 ??
+      new Set(breakdown.openByDefault ? [breakdown.openByDefault] : []),
+    [expandedL1, breakdown.openByDefault],
   );
+
+  const toggleL1 = (id: string) => {
+    const next = new Set(effectiveExpanded);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    try {
+      localStorage.setItem("home:expandedL1", JSON.stringify([...next]));
+    } catch {}
+    setExpandedL1(next);
+  };
 
   const recentTransactions = useMemo(
     () => [...transactions].slice(0, 5),
     [transactions],
   );
 
-  const renderDelta = (
-    current: number,
-    prev: number | undefined,
-    options: { direction?: "expense" | "income"; showZero?: boolean } = {},
-  ) => {
-    const dir = options.direction ?? "expense";
-    if (!hasPrev) return null;
-    // Category didn't exist last cycle (undefined) or had zero spending → show"new"
-    if ((prev === undefined || prev === 0) && current > 0) {
+  // The line beside each category: src/lib/spendingBreakdown.ts decides it.
+  const renderDelta = (view: DeltaView | null) => {
+    if (!view) return null;
+    if (view.kind !== "change") {
       return (
         <span className="block text-xs text-muted-foreground tabular-nums">
-          new
+          {view.kind === "new" ? "new" : "same as last"}
         </span>
       );
     }
-    if (prev === undefined) return null;
-    const diff = current - prev;
-    if (Math.abs(diff) < 0.01) {
-      if (options.showZero) {
-        return (
-          <span className="block text-xs text-muted-foreground tabular-nums">
-            same as last
-          </span>
-        );
-      }
-      return null;
-    }
-    const up = diff > 0;
-    const isGood = dir === "expense" ? !up : up;
-    const color = isGood ? "text-success" : "text-danger";
-    const abs = new Intl.NumberFormat("ms-MY", {
-      style: "currency",
-      currency: "MYR",
-      minimumFractionDigits: 2,
-    }).format(Math.abs(diff));
-    const Icon = up ? ArrowUpIcon : ArrowDownIcon;
+    const Icon = view.up ? ArrowUpIcon : ArrowDownIcon;
     return (
       <span
         className={cn(
           "inline-flex items-center gap-0.5 text-xs tabular-nums",
-          color,
+          view.good ? "text-success" : "text-danger",
         )}
       >
         <Icon className="size-3" />
-        {abs}
+        {view.amount}
       </span>
     );
   };
@@ -1046,7 +786,7 @@ function DashboardPage() {
           prevRemaining={prevBalance}
           prevIncome={prevIncome}
           prevExpenses={prevExpenses}
-          borrowed={nonIncome.total}
+          borrowed={borrowed}
           borrowedLabel={nonIncomeLabel}
           gifts={gifts}
           heldForOthers={heldForOthers}
@@ -1095,15 +835,7 @@ function DashboardPage() {
                           : "text-muted-foreground",
                       )}
                     >
-                      {b.prefix ? `${b.prefix} \u00b7 ` : ""}
-                      {b.overdue
-                        ? `${Math.abs(b.daysAway)} day${Math.abs(b.daysAway) === 1 ? "" : "s"} overdue`
-                        : b.daysAway === 0
-                          ? "Due today"
-                          : b.daysAway === 1
-                            ? "Due tomorrow"
-                            : `Due in ${b.daysAway} days`}
-                      {b.progress ? ` \u00b7 ${b.progress}` : ""}
+                      {b.detail}
                     </p>
                   </div>
                   {/* No budget means no expected amount, so there is nothing
@@ -1275,7 +1007,7 @@ function DashboardPage() {
       )}
 
       {/* Spending by Category */}
-      {l1Categories.length > 0 && totalExpenses > 0 && (
+      {breakdown.show && (
         <Card>
           <CardHeader>
             <CardTitle>Spending by Category</CardTitle>
@@ -1286,65 +1018,42 @@ function DashboardPage() {
             )}
           </CardHeader>
           <CardContent className="space-y-4">
-            {pieData.length > 0 &&
-              (() => {
-                const total = pieData.reduce((s, d) => s + d.value, 0);
-                return (
-                  <div className="space-y-3 pb-3 border-b border-border">
-                    <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
-                      {pieData.map((entry) => {
-                        const pct = total > 0 ? (entry.value / total) * 100 : 0;
-                        const color = l1Color(entry.type);
-                        return (
-                          <span
-                            key={entry.name}
-                            style={{ width: `${pct}%`, backgroundColor: color }}
-                          />
-                        );
-                      })}
+            {breakdown.bar.length > 0 && (
+              <div className="space-y-3 pb-3 border-b border-border">
+                <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+                  {breakdown.bar.map((slice) => (
+                    <span
+                      key={slice.id}
+                      style={{
+                        width: `${slice.share}%`,
+                        backgroundColor: l1Color(slice.type),
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+                  {breakdown.bar.map((slice) => (
+                    <div
+                      key={slice.id}
+                      className="flex items-center gap-2 text-xs"
+                    >
+                      <span
+                        className="size-2 rounded-full shrink-0"
+                        style={{ backgroundColor: l1Color(slice.type) }}
+                      />
+                      <span>{slice.label}</span>
                     </div>
-                    <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
-                      {pieData.map((entry) => {
-                        const pct =
-                          total > 0
-                            ? ((entry.value / total) * 100).toFixed(0)
-                            : 0;
-                        const color = l1Color(entry.type);
-                        return (
-                          <div
-                            key={entry.name}
-                            className="flex items-center gap-2 text-xs"
-                          >
-                            <span
-                              className="size-2 rounded-full shrink-0"
-                              style={{ backgroundColor: color }}
-                            />
-                            <span>
-                              {entry.name} {pct}%
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })()}
-            {l1Categories.map((l1) => {
-              const l1Spent = l1Spending[l1.id] ?? 0;
-              if (l1Spent === 0) return null;
-
+                  ))}
+                </div>
+              </div>
+            )}
+            {breakdown.roots.map((l1) => {
               const color = l1Color(l1.type);
-              const l2s = categories
-                .filter((c) => c.level === 2 && c.parentId === l1.id)
-                .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
-                .filter((c) => (l2Spending[c.id] ?? 0) > 0);
-
               const isExpanded = effectiveExpanded.has(l1.id);
-
               return (
                 <div key={l1.id} className="space-y-2">
                   <div className="flex items-center gap-1 -mx-2">
-                    {l2s.length > 0 ? (
+                    {l1.children.length > 0 ? (
                       <button
                         type="button"
                         onClick={() => toggleL1(l1.id)}
@@ -1383,93 +1092,78 @@ function DashboardPage() {
                       </span>
                       <span className="flex flex-col items-end shrink-0 sm:flex-row sm:items-center sm:gap-4">
                         <span className="w-24 text-right text-sm tabular-nums">
-                          {formatMoney(l1Spent)}
+                          {formatMoney(l1.spent)}
                         </span>
                         {hasPrev && (
                           <span className="w-20 text-right sm:w-28">
-                            {renderDelta(l1Spent, prevL1Spending[l1.id])}
+                            {renderDelta(l1.delta)}
                           </span>
                         )}
                       </span>
                     </button>
                   </div>
-                  {l2s.length > 0 && isExpanded && (
+                  {l1.children.length > 0 && isExpanded && (
                     <div
                       className="space-y-2 pl-4 border-l-2"
                       style={{ borderColor: tint(color, 40) }}
                     >
-                      {l2s.map((l2) => {
-                        const l3s = categories
-                          .filter((c) => c.level === 3 && c.parentId === l2.id)
-                          .sort(
-                            (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
-                          )
-                          .filter((c) => (l3Spending[c.id] ?? 0) > 0);
-
-                        return (
-                          <div key={l2.id} className="space-y-1">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                router.push(
-                                  `/transactions?category=${l2.id}&from=${startStr}&to=${endStr}`,
-                                )
-                              }
-                              className="flex items-center justify-between text-xs gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground hover:text-foreground"
-                            >
-                              <span className="truncate text-left">
-                                {l2.name}
+                      {l1.children.map((l2) => (
+                        <div key={l2.id} className="space-y-1">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              router.push(
+                                `/transactions?category=${l2.id}&from=${startStr}&to=${endStr}`,
+                              )
+                            }
+                            className="flex items-center justify-between text-xs gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground hover:text-foreground"
+                          >
+                            <span className="truncate text-left">
+                              {l2.name}
+                            </span>
+                            <span className="flex flex-col items-end shrink-0 sm:flex-row sm:items-center sm:gap-4">
+                              <span className="w-24 text-right tabular-nums">
+                                {formatMoney(l2.spent)}
                               </span>
-                              <span className="flex flex-col items-end shrink-0 sm:flex-row sm:items-center sm:gap-4">
-                                <span className="w-24 text-right tabular-nums">
-                                  {formatMoney(l2Spending[l2.id] ?? 0)}
+                              {hasPrev && (
+                                <span className="w-20 text-right sm:w-28">
+                                  {renderDelta(l2.delta)}
                                 </span>
-                                {hasPrev && (
-                                  <span className="w-20 text-right sm:w-28">
-                                    {renderDelta(
-                                      l2Spending[l2.id] ?? 0,
-                                      prevL2Spending[l2.id],
+                              )}
+                            </span>
+                          </button>
+                          {l2.children.length > 0 && (
+                            <div className="space-y-0.5 pl-3 border-l border-border/40">
+                              {l2.children.map((l3) => (
+                                <button
+                                  key={l3.id}
+                                  type="button"
+                                  onClick={() =>
+                                    router.push(
+                                      `/transactions?category=${l3.id}&from=${startStr}&to=${endStr}`,
+                                    )
+                                  }
+                                  className="flex items-center justify-between text-xs gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground/70 hover:text-muted-foreground"
+                                >
+                                  <span className="truncate text-left">
+                                    {l3.name}
+                                  </span>
+                                  <span className="flex flex-col items-end shrink-0 sm:flex-row sm:items-center sm:gap-4">
+                                    <span className="w-24 text-right tabular-nums">
+                                      {formatMoney(l3.spent)}
+                                    </span>
+                                    {hasPrev && (
+                                      <span className="w-20 text-right sm:w-28">
+                                        {renderDelta(l3.delta)}
+                                      </span>
                                     )}
                                   </span>
-                                )}
-                              </span>
-                            </button>
-                            {l3s.length > 0 && (
-                              <div className="space-y-0.5 pl-3 border-l border-border/40">
-                                {l3s.map((l3) => (
-                                  <button
-                                    key={l3.id}
-                                    type="button"
-                                    onClick={() =>
-                                      router.push(
-                                        `/transactions?category=${l3.id}&from=${startStr}&to=${endStr}`,
-                                      )
-                                    }
-                                    className="flex items-center justify-between text-xs gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground/70 hover:text-muted-foreground"
-                                  >
-                                    <span className="truncate text-left">
-                                      {l3.name}
-                                    </span>
-                                    <span className="flex flex-col items-end shrink-0 sm:flex-row sm:items-center sm:gap-4">
-                                      <span className="w-24 text-right tabular-nums">
-                                        {formatMoney(l3Spending[l3.id] ?? 0)}
-                                      </span>
-                                      {hasPrev && (
-                                        <span className="w-20 text-right sm:w-28">
-                                          {renderDelta(
-                                            l3Spending[l3.id] ?? 0,
-                                            prevL3Spending[l3.id],
-                                          )}
-                                        </span>
-                                      )}
-                                    </span>
-                                  </button>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -1478,7 +1172,6 @@ function DashboardPage() {
           </CardContent>
         </Card>
       )}
-
       {/* Recent Transactions, only on the current cycle;"recent" is misleading when viewing a past cycle */}
       {cycleOffset < 0 ? null : loadingTransactions ? (
         <CardListSkeleton rows={4} />
@@ -1530,15 +1223,6 @@ function DashboardPage() {
                     </p>
                     <div className="space-y-0.5">
                       {txs.map((tx) => {
-                        const account = accounts.find(
-                          (a) => a.id === tx.accountId,
-                        );
-                        const toAccount = tx.toAccountId
-                          ? accounts.find((a) => a.id === tx.toAccountId)
-                          : null;
-                        const category = tx.categoryId
-                          ? categoryMap[tx.categoryId]
-                          : null;
                         return (
                           <div
                             key={tx.id}
@@ -1562,24 +1246,17 @@ function DashboardPage() {
                                 <ArrowUpRightIcon className="size-4" />
                               )}
                             </div>
+                            {/* Worded by src/lib/txList.ts, as the
+                                Transactions page and the phone word them. */}
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium truncate">
-                                {tx.type === "expense"
-                                  ? (category?.name ?? "Expense")
-                                  : tx.type === "income"
-                                    ? tx.note
-                                      ? tx.note.charAt(0).toUpperCase() +
-                                        tx.note.slice(1)
-                                      : "Income"
-                                    : "Transfer"}
+                                {txRowTitle(tx, categoryMap)}
                               </p>
                               <p className="text-xs text-muted-foreground truncate">
-                                {tx.type === "transfer"
-                                  ? `${account?.name ?? "—"} → ${toAccount?.name ?? "—"}${tx.note ? ` · ${tx.note}` : ""}`
-                                  : tx.type === "income"
-                                    ? // the title already IS the note for income
-                                      (account?.name ?? "—")
-                                    : `${account?.name}${tx.note ? ` · ${tx.note}` : ""}`}
+                                {txRowSubtitle(
+                                  tx,
+                                  (id) => accounts.find((a) => a.id === id)?.name,
+                                )}
                               </p>
                             </div>
                             <span
@@ -1592,12 +1269,7 @@ function DashboardPage() {
                                     : "text-danger",
                               )}
                             >
-                              {tx.type === "income"
-                                ? "+"
-                                : tx.type === "transfer"
-                                  ? ""
-                                  : "-"}
-                              {formatMoney(tx.amount)}
+                              {txRowAmount(tx)}
                             </span>
                           </div>
                         );

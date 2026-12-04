@@ -4,6 +4,7 @@ import {
   dayNet,
   dayNetLabel,
   groupByDate,
+  listSummary,
   txRowAmount,
   txRowSubtitle,
   txRowTitle,
@@ -340,16 +341,6 @@ function TransactionsPage() {
     return transactions.filter(match);
   }, [transactions, filters, categories, categoryMap]);
 
-  const totals = useMemo(() => {
-    let out = 0;
-    let inn = 0;
-    for (const t of filtered) {
-      if (t.type === "expense") out += t.amount;
-      else if (t.type === "income") inn += t.amount;
-    }
-    return { out, in: inn };
-  }, [filtered]);
-
   // The query string for the current filters. Empty when nothing differs from
   // the default view, so the plain page keeps a plain URL. Dates are always
   // written alongside any other filter, because a link with no dates means
@@ -666,9 +657,7 @@ function TransactionsPage() {
 
           {filtered.length > 0 && (
             <p className="text-sm text-muted-foreground tabular-nums">
-              {filtered.length} transaction{filtered.length === 1 ? "" : "s"}
-              {totals.out > 0 && <> · {formatMoney(totals.out, "")} out</>}
-              {totals.in > 0 && <> · {formatMoney(totals.in, "")} in</>}
+              {listSummary(filtered)}
             </p>
           )}
 

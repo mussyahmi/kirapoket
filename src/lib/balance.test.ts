@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Category } from "./types.ts";
 import {
+  accountsTotal,
   addedActivity,
   balanceEffect,
   categoryPath,
@@ -31,6 +32,7 @@ import {
   dayNetLabel,
   formatRinggit,
   groupByDate,
+  listSummary,
   sortTransactions,
   txRowAmount,
   txRowSubtitle,
@@ -123,6 +125,18 @@ test("the list sorts, groups and words rows as the fixture says", () => {
     sorted.map((t) => ({ id: t.id, title: txRowTitle(t, map), subtitle: txRowSubtitle(t, name), amount: txRowAmount(t) })),
     l.rows,
   );
+});
+
+test("the accounts total sums as the fixture says", () => {
+  for (const c of fixture.accountsTotal.cases) {
+    assert.equal(accountsTotal(c.balances.map((balance: number) => ({ balance }))), c.expect);
+  }
+});
+
+test("the line over the list reads as the fixture says", () => {
+  const l = fixture.list;
+  assert.equal(listSummary(sortTransactions(l.transactions as Transaction[])), l.summary);
+  for (const c of l.summaries) assert.equal(listSummary(c.transactions), c.expect);
 });
 
 // ── Invariants ─────────────────────────────────────────────────────────────

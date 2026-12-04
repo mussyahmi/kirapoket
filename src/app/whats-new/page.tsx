@@ -29,6 +29,20 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.23.0",
+    dateRange: "2026-12-04",
+    changes: [
+      {
+        type: "feat",
+        text: "A new bottom bar on your phone. Every tab now has its name under its icon, and the add button sits on its own on the right, solid and easy to spot, where your thumb already rests. The bar stays put while you scroll",
+      },
+      {
+        type: "feat",
+        text: "The bar at the top of the page now turns to frosted glass when you scroll, so you can still see what is underneath, and goes back to plain when you are at the top",
+      },
+    ],
+  },
+  {
     version: "0.22.3",
     dateRange: "2026-12-03",
     changes: [

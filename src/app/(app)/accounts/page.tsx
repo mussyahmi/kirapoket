@@ -55,6 +55,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RowSkeleton, LoadError } from "@/components/common/Skeletons";
 import type { Account } from "@/lib/types";
+import { accountsTotal } from "@/lib/balance";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_TINT, ACCOUNT_ICON, accountColor } from "@/lib/palette";
 
@@ -338,7 +339,7 @@ function AccountsPage() {
     }
   };
 
-  const totalBalance = activeAccounts.reduce((s, a) => s + a.balance, 0);
+  const totalBalance = accountsTotal(activeAccounts);
 
   const typeBreakdown = useMemo(() => {
     const totals: Partial<Record<AccountType, number>> = {};

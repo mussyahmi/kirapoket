@@ -157,3 +157,12 @@ export function deletedActivity(tx: ActivityTx, categories: Category[]): string 
 export function leavesShort(current: number, projected: number): boolean {
   return projected < 0 && projected < current;
 }
+
+/**
+ * What every account holds together: the Total under Home's Accounts card
+ * and the Accounts page. Pass the active accounts; archived ones are out of
+ * both. Summed in list order, so every client lands on the same double.
+ */
+export function accountsTotal(accounts: { balance: number }[]): number {
+  return accounts.reduce((s, a) => s + a.balance, 0);
+}
