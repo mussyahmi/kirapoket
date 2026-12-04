@@ -14,7 +14,12 @@ struct KiraPoketApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
+                #if DEBUG
+                if DemoSource.enabled { HomeView(model: HomeModel(source: DemoSource()), uid: "demo") }
+                else if auth.user == nil { SignInView() } else { RootView() }
+                #else
                 if auth.user == nil { SignInView() } else { RootView() }
+                #endif
             }
             .environment(auth)
             .onOpenURL { GIDSignIn.sharedInstance.handle($0) }

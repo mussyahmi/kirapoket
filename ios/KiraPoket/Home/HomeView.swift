@@ -1,0 +1,54 @@
+import KiraCore
+import SwiftUI
+
+/// The dashboard. Reads nothing and computes nothing: HomeModel hands it a
+/// state KiraCore already worked out.
+struct HomeView: View {
+    let model: HomeModel
+    let uid: String
+    var onViewAll: () -> Void = {}
+    /// A sentence for the message bar: a refresh or a step that failed.
+    var onMessage: (String) -> Void = { _ in }
+
+    var body: some View {
+        let state = model.state
+        Group {
+            if state.loading {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = state.error {
+                VStack(spacing: KiraTheme.spacing.md) {
+                    Text(error).font(KiraTheme.font("sm")).foregroundStyle(KiraTheme.color("danger-strong"))
+                        .multilineTextAlignment(.center)
+                    Button("Try again") { Task { await model.retry(uid: uid) } }
+                        .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+                        .frame(minHeight: KiraTheme.touchTarget)
+                }
+                .padding(KiraTheme.spacing.xl)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: KiraTheme.spacing.lg) {
+                        CycleHeader(state: state) { by in
+                            Task { if let m = await model.step(uid: uid, by: by) { onMessage(m) } }
+                        }
+                        SummaryCard(figures: state.figures, prev: state.prevFigures)
+                        DueCard(due: state.dueSoon)
+                        // Balances and the newest rows are today's: neither
+                        // belongs to a past cycle, so the web hides both there.
+                        if state.offset == 0 { AccountsCard(accounts: state.data?.activeAccounts ?? []) }
+                        SpendingCard(breakdown: state.spending, hasPrev: state.prevFigures != nil)
+                        if state.offset == 0, let data = state.data {
+                            RecentCard(recent: state.recent, data: data, onViewAll: onViewAll)
+                        }
+                    }
+                    .padding(KiraTheme.spacing.xl)
+                    .opacity(state.refreshing ? 0.6 : 1)
+                }
+                .refreshable { if let m = await model.refresh(uid: uid) { onMessage(m) } }
+            }
+        }
+        .foregroundStyle(KiraTheme.color("foreground"))
+        .background(KiraTheme.color("background").ignoresSafeArea())
+        .task(id: uid) { await model.load(uid: uid) }
+    }
+}

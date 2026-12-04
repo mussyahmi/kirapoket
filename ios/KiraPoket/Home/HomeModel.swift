@@ -1,0 +1,203 @@
+import FirebaseFirestore
+import Foundation
+import KiraCore
+import Observation
+import os
+
+/// What Home reads: FirestoreRepository adopts it; tests pass a fake.
+protocol CycleSource: Sendable {
+    func loadProfile(uid: String) async throws -> Profile
+    func loadCycle(uid: String, profile: Profile, range: CycleRange) async throws -> CycleData
+    func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction]
+    func hasTransactionBefore(uid: String, date: String) async throws -> Bool
+}
+
+extension FirestoreRepository: CycleSource {}
+
+/// The dashboard, as Android's HomeState: every figure computed by KiraCore.
+struct HomeState {
+    var loading = true
+    var error: String?
+    var cycle: CycleRange?
+    /// False when the user never set a salary day, so the UI can say so.
+    var salaryDayIsReal = true
+    var salaryDay = 0
+    var figures = cycleFigures([])
+    /// Last cycle's, for comparisons; nil when it had nothing.
+    var prevFigures: CycleFigures?
+    /// Last cycle's rows, kept so a local fold can recompute without a read.
+    var prevTransactions: [KiraCore.Transaction] = []
+    /// The five newest across this cycle and last, as the web's Recent card.
+    var recent: [KiraCore.Transaction] = []
+    var spending = spendingBreakdown([], prev: nil, categories: [])
+    var dueSoon = DueBeforePayday(rows: [], total: 0, noAmountCount: 0)
+    /// What the figures were computed from; the add form starts from it.
+    var data: CycleData?
+    /// A refresh or a cycle step is reading; what is on screen stays.
+    var refreshing = false
+    /// Cycles back from the current one: 0 is now, -1 last cycle.
+    var offset = 0
+    /// Anything dated before this cycle, so the back arrow has somewhere to go.
+    var hasPrevCycle = false
+}
+
+/// Android's HomeViewModel. Fetches and arranges; does no arithmetic.
+@MainActor @Observable
+final class HomeModel {
+    private(set) var state = HomeState()
+
+    @ObservationIgnored private let source: CycleSource
+    @ObservationIgnored private let today: () -> LocalDate
+    @ObservationIgnored private var loadedFor: String?
+    @ObservationIgnored private let log = Logger(subsystem: "my.kirapoket", category: "home")
+
+    init(source: CycleSource, today: @escaping () -> LocalDate = { .today() }) {
+        self.source = source
+        self.today = today
+    }
+
+    /// Once per uid unless forced: every extra call is document reads
+    /// against a daily quota this project has already hit once.
+    func load(uid: String, force: Bool = false) async {
+        if !force && loadedFor == uid { return }
+        loadedFor = uid
+        state = HomeState(loading: true)
+        do {
+            state = try await fetch(uid: uid, offset: 0)
+            log.info("loaded \(self.state.data?.transactions.count ?? 0, privacy: .public) transactions this cycle")
+        } catch {
+            log.error("load failed: \(error.localizedDescription, privacy: .public)")
+            loadedFor = nil // let a retry actually retry
+            state = HomeState(loading: false, error: friendlyMessage(error))
+        }
+    }
+
+    /// Pull to refresh. What is on screen stays while it reads, and stays if
+    /// the read fails; the failure is returned as a sentence for a message.
+    @discardableResult
+    func refresh(uid: String) async -> String? {
+        guard !state.refreshing, state.data != nil else { return nil }
+        state.refreshing = true
+        do {
+            state = try await fetch(uid: uid, offset: state.offset)
+            loadedFor = uid
+            return nil
+        } catch {
+            log.error("refresh failed: \(error.localizedDescription, privacy: .public)")
+            state.refreshing = false
+            return "Couldn't refresh. \(friendlyMessage(error))"
+        }
+    }
+
+    /// The salary day decides the cycle, the cycle decides the rows: two
+    /// round trips, not collapsible.
+    private func fetch(uid: String, offset: Int) async throws -> HomeState {
+        let profile = try await source.loadProfile(uid: uid)
+        let day = profile.effectiveSalaryDay, now = today()
+        let reference = cycleReferenceDate(salaryDay: day, offset: offset, cycleStarts: profile.cycleStarts, now: now)
+        let cycle = salaryCycleRange(salaryDay: day, referenceDate: reference, cycleStarts: profile.cycleStarts)
+        let prev = previousCycleRange(salaryDay: day, referenceDate: reference, cycleStarts: profile.cycleStarts)
+        async let prevTxs = source.loadTransactionsBetween(uid: uid, start: cycleKey(prev.start), end: cycleKey(prev.end))
+        async let hasPrev = source.hasTransactionBefore(uid: uid, date: cycleKey(cycle.start))
+        let data = try await source.loadCycle(uid: uid, profile: profile, range: cycle)
+        return try await summarise(data, prev: prevTxs, cycle: cycle, salaryDay: day, salaryDayIsReal: profile.hasSalaryDay,
+                                   today: now, offset: offset, hasPrevCycle: hasPrev)
+    }
+
+    /// Pages by cycles, as the web's arrows. Accounts, categories and debts
+    /// are kept; only the two cycles' rows are read.
+    @discardableResult
+    func step(uid: String, by: Int) async -> String? {
+        guard let data = state.data, !state.refreshing else { return nil }
+        let offset = min(state.offset + by, 0)
+        guard offset != state.offset else { return nil }
+        let current = state
+        state.refreshing = true
+        do {
+            let now = today(), starts = data.profile.cycleStarts
+            let reference = cycleReferenceDate(salaryDay: current.salaryDay, offset: offset, cycleStarts: starts, now: now)
+            let cycle = salaryCycleRange(salaryDay: current.salaryDay, referenceDate: reference, cycleStarts: starts)
+            let prev = previousCycleRange(salaryDay: current.salaryDay, referenceDate: reference, cycleStarts: starts)
+            async let txs = source.loadTransactionsBetween(uid: uid, start: cycleKey(cycle.start), end: cycleKey(cycle.end))
+            async let prevTxs = source.loadTransactionsBetween(uid: uid, start: cycleKey(prev.start), end: cycleKey(prev.end))
+            async let hasPrev = source.hasTransactionBefore(uid: uid, date: cycleKey(cycle.start))
+            var next = data
+            next.transactions = try await txs
+            state = try await summarise(next, prev: prevTxs, cycle: cycle, salaryDay: current.salaryDay,
+                                        salaryDayIsReal: current.salaryDayIsReal, today: now, offset: offset, hasPrevCycle: hasPrev)
+            return nil
+        } catch {
+            log.error("cycle step failed: \(error.localizedDescription, privacy: .public)")
+            state.refreshing = false
+            return "Couldn't load that cycle. \(friendlyMessage(error))"
+        }
+    }
+
+    func retry(uid: String) async { await load(uid: uid, force: true) }
+
+    // ── Folding this phone's own writes in, without a read ──────────────────
+    // A re-fetch costs every category again against the daily quota, and
+    // after an offline save a server read would fail outright. KiraCore
+    // recomputes from the same data plus the change, as a reload would.
+
+    func recordAdded(_ tx: KiraCore.Transaction) { fold(balanceEffect(tx), removeId: nil, add: tx) }
+
+    func recordEdited(_ before: KiraCore.Transaction, _ after: KiraCore.Transaction) {
+        fold(editBalanceEffect(before, after), removeId: before.id, add: after)
+    }
+
+    func recordDeleted(_ tx: KiraCore.Transaction) { fold(deleteBalanceEffect(tx), removeId: tx.id, add: nil) }
+
+    private func fold(_ raw: BalanceEffect, removeId: String?, add: KiraCore.Transaction?) {
+        guard var data = state.data, let cycle = state.cycle else { return }
+        let effect = onlyKnownAccounts(raw, data.accounts.map(\.id))
+        data.accounts = data.accounts.map { a in
+            var a = a
+            a.balance = projectedBalance(a.balance, effect, a.id)
+            return a
+        }
+        // Balances move whatever the date; rows only if inside the cycle on screen.
+        let inCycle = add.flatMap { LocalDate(iso: $0.date) }.map { $0 >= cycle.start && $0 <= cycle.end } ?? false
+        data.transactions = data.transactions.filter { $0.id != removeId } + (inCycle ? [add!] : [])
+        state = summarise(data, prev: state.prevTransactions, cycle: cycle, salaryDay: state.salaryDay,
+                          salaryDayIsReal: state.salaryDayIsReal, today: today(), offset: state.offset,
+                          hasPrevCycle: state.hasPrevCycle)
+    }
+
+    private func summarise(_ data: CycleData, prev: [KiraCore.Transaction], cycle: CycleRange, salaryDay: Int,
+                           salaryDayIsReal: Bool, today: LocalDate, offset: Int, hasPrevCycle: Bool) -> HomeState {
+        let due = dueThisCycle(data.activeCategories, cycleTransactions: data.transactions,
+                               start: cycle.start, end: cycle.end, today: today)
+        return HomeState(
+            loading: false,
+            cycle: cycle,
+            salaryDayIsReal: salaryDayIsReal,
+            salaryDay: salaryDay,
+            figures: cycleFigures(data.transactions),
+            prevFigures: prev.isEmpty ? nil : cycleFigures(prev),
+            prevTransactions: prev,
+            recent: Array(sortTransactions(data.transactions + prev).prefix(5)),
+            // Every category, archived included, as the web passes them.
+            spending: spendingBreakdown(data.transactions, prev: prev.isEmpty ? nil : prev, categories: data.categories),
+            // A past cycle has nothing still due: the web empties the card there.
+            dueSoon: offset < 0 ? DueBeforePayday(rows: [], total: 0, noAmountCount: 0)
+                : dueBeforePayday(bills: due, debts: data.debts, today: today.description, cycleEnd: cycle.end.description),
+            data: data,
+            offset: offset,
+            hasPrevCycle: hasPrevCycle)
+    }
+}
+
+/// Firestore's messages are for developers; these are the cases a person
+/// can act on, as Android words them.
+func friendlyMessage(_ error: Error) -> String {
+    let e = error as NSError
+    guard e.domain == FirestoreErrorDomain else { return "Could not reach your data. Check your connection." }
+    switch FirestoreErrorCode.Code(rawValue: e.code) {
+    case .permissionDenied: return "This account cannot read that data. Try signing out and back in."
+    case .unavailable: return "Can't reach your data right now. Check your connection."
+    case .resourceExhausted: return "KiraPoket has hit its daily limit. It resets at midnight US Pacific."
+    case .failedPrecondition: return "This build is missing a database index. The developer has to add it; retrying won't help."
+    default: return "Could not load your data."
+    }
+}

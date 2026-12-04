@@ -1,0 +1,59 @@
+#if DEBUG
+import KiraCore
+
+/// Made-up data for screenshots and layout checks, never real figures.
+/// Launch with -KiraDemo to skip sign-in and read from this instead.
+struct DemoSource: CycleSource {
+    static var enabled: Bool { CommandLine.arguments.contains("-KiraDemo") }
+
+    private func tx(_ id: String, _ type: TxType, _ amount: Double, _ date: String, _ account: String, cat: String? = nil,
+                    source: IncomeSource? = nil, note: String? = nil, time: String = "12:00") -> KiraCore.Transaction {
+        KiraCore.Transaction(id: id, type: type, amount: amount, date: date, accountId: account, categoryId: cat,
+                             source: source, time: time, note: note)
+    }
+
+    func loadProfile(uid: String) async throws -> Profile { Profile(salaryDay: 25, cycleStarts: [:]) }
+
+    func loadCycle(uid: String, profile: Profile, range: CycleRange) async throws -> CycleData {
+        let cats: [KiraCore.Category] = [
+            .init(id: "needs", name: "Needs", level: 1, type: "needs"),
+            .init(id: "wants", name: "Wants", level: 1, type: "wants"),
+            .init(id: "savings", name: "Savings", level: 1, type: "savings"),
+            .init(id: "food", name: "Food & Drinks", level: 2, parentId: "needs", sortOrder: 1),
+            .init(id: "groceries", name: "Groceries", level: 3, parentId: "food", budget: 400, budgetType: .cycle),
+            .init(id: "bills", name: "Bills", level: 2, parentId: "needs", sortOrder: 2),
+            .init(id: "internet", name: "Internet", level: 3, parentId: "bills", budget: 99, budgetType: .cycle, dueDay: 10),
+            .init(id: "fun", name: "Fun", level: 2, parentId: "wants"),
+            .init(id: "movies", name: "Movies", level: 3, parentId: "fun"),
+            .init(id: "goals", name: "Goals", level: 2, parentId: "savings"),
+            .init(id: "trip", name: "Trip fund", level: 3, parentId: "goals"),
+        ]
+        let s = range.start
+        func d(_ n: Int) -> String { cycleKey(s.plusDays(n)) }
+        let txs = [
+            tx("i1", .income, 3200, d(0), "bank", source: .earned, note: "salary"),
+            tx("e1", .expense, 86.4, d(1), "bank", cat: "groceries", note: "Weekly shop"),
+            tx("e2", .expense, 32, d(3), "cash", cat: "movies"),
+            tx("e3", .expense, 150, d(4), "bank", cat: "trip"),
+            tx("e4", .expense, 54.9, d(6), "ewallet", cat: "groceries", time: "18:30"),
+            tx("t1", .transfer, 100, d(7), "bank", note: "Top up"),
+        ].map { t -> KiraCore.Transaction in var t = t; if t.type == .transfer { t.toAccountId = "ewallet" }; return t }
+        return CycleData(
+            profile: profile,
+            accounts: [
+                Account(id: "bank", name: "Bank account", type: "bank", balance: 2713.6, archived: false, earmarked: false, sortOrder: 0),
+                Account(id: "cash", name: "Cash", type: "cash", balance: 48, archived: false, earmarked: false, sortOrder: 1),
+                Account(id: "ewallet", name: "E-wallet", type: "ewallet", balance: 45.1, archived: false, earmarked: false, sortOrder: 2),
+            ],
+            categories: cats, transactions: txs,
+            debts: [DueDebt(id: "d1", personName: "Ali", amount: 200, installmentAmount: 50, note: "Phone",
+                            direction: .iOwe, dueDate: d(20))])
+    }
+
+    func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] {
+        [tx("p1", .income, 3200, start, "bank", source: .earned), tx("p2", .expense, 310, start, "bank", cat: "groceries")]
+    }
+
+    func hasTransactionBefore(uid: String, date: String) async throws -> Bool { true }
+}
+#endif

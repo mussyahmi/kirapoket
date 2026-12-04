@@ -24,16 +24,16 @@ public struct Profile: Equatable, Sendable {
 }
 
 public struct Account: Equatable, Sendable, Identifiable {
-    public let id: String
-    public let name: String
-    public let type: String
-    public let balance: Double
-    public let archived: Bool
+    public var id: String
+    public var name: String
+    public var type: String
+    public var balance: Double
+    public var archived: Bool
     /// Money already committed to an envelope: real, but not free to spend.
-    public let earmarked: Bool
-    public let sortOrder: Int?
+    public var earmarked: Bool
+    public var sortOrder: Int?
     /// Milliseconds, for ordering only; absent sorts last.
-    public let createdAt: Int64?
+    public var createdAt: Int64?
 
     public init(id: String, name: String, type: String, balance: Double, archived: Bool, earmarked: Bool,
                 sortOrder: Int? = nil, createdAt: Int64? = nil) {
@@ -44,15 +44,15 @@ public struct Account: Equatable, Sendable, Identifiable {
 
 /// Everything one cycle's dashboard needs, fetched together.
 public struct CycleData: Sendable {
-    public let profile: Profile
+    public var profile: Profile
     /// Every account, archived included.
-    public let accounts: [Account]
+    public var accounts: [Account]
     /// Every category, archived included, so an old transaction can be named.
-    public let categories: [Category]
-    public let transactions: [Transaction]
-    public let archivedCategoryIds: Set<String>
+    public var categories: [Category]
+    public var transactions: [Transaction]
+    public var archivedCategoryIds: Set<String>
     /// Every debt, settled ones included: KiraCore decides what is due.
-    public let debts: [DueDebt]
+    public var debts: [DueDebt]
 
     public init(profile: Profile, accounts: [Account], categories: [Category], transactions: [Transaction],
                 archivedCategoryIds: Set<String> = [], debts: [DueDebt] = []) {

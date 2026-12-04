@@ -59,6 +59,10 @@ public struct DueBeforePayday: Sendable {
     public let total: Double
     /// Rows with no amount, which the total therefore leaves out.
     public let noAmountCount: Int
+
+    public init(rows: [DueRow], total: Double, noAmountCount: Int) {
+        self.rows = rows; self.total = total; self.noAmountCount = noAmountCount
+    }
 }
 
 private func whenDue(_ daysAway: Int, _ overdue: Bool) -> String {

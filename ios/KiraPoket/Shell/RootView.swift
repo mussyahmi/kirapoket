@@ -1,15 +1,11 @@
 import SwiftUI
 
-/// Placeholder until the tab shell (Task 10).
+/// Placeholder until the tab shell (Task 10): Home alone.
 struct RootView: View {
     @Environment(AuthModel.self) private var auth
+    @State private var home = HomeModel(source: FirestoreRepository())
 
     var body: some View {
-        VStack(spacing: KiraTheme.spacing.lg) {
-            Text("Signed in").font(KiraTheme.font("lg", .semibold))
-            Button("Sign out") { auth.signOut() }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(KiraTheme.color("background").ignoresSafeArea())
+        if let user = auth.user { HomeView(model: home, uid: user.uid) }
     }
 }

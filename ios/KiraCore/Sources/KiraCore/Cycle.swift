@@ -17,6 +17,13 @@ public let MANUAL_START_TOLERANCE_DAYS = 7
 public typealias CycleKey = String
 public typealias CycleStarts = [CycleKey: String]
 
+public extension CycleRange {
+    /// "Day X": the start is day 1.
+    func dayNumber(of date: LocalDate) -> Int { start.daysUntil(date) + 1 }
+    /// Days in the cycle, both ends counted.
+    var length: Int { start.daysUntil(end) + 1 }
+}
+
 public func cycleKey(_ date: LocalDate) -> CycleKey { date.description }
 
 /// The boundary inside one month (index zero-based, may be -1 or 12), with the

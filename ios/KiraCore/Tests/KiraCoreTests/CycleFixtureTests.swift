@@ -138,3 +138,13 @@ final class CycleFixtureTests: XCTestCase {
         XCTAssertEqual(cycleIndexOf(d("2026-01-28"), salaryDay: 25) - cycleIndexOf(d("2025-12-28"), salaryDay: 25), 1)
     }
 }
+
+final class CycleDayTests: XCTestCase {
+    let range = CycleRange(start: LocalDate(iso: "2026-11-25")!, end: LocalDate(iso: "2026-12-24")!)
+
+    func testTheFirstDayIsDayOneAndTheLengthCountsBothEnds() {
+        XCTAssertEqual(range.dayNumber(of: LocalDate(iso: "2026-11-25")!), 1)
+        XCTAssertEqual(range.dayNumber(of: LocalDate(iso: "2026-12-04")!), 10)
+        XCTAssertEqual(range.length, 30)
+    }
+}
