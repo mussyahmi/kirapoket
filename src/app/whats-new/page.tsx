@@ -40,6 +40,14 @@ const releases: Release[] = [
         type: "feat",
         text: "The bar at the top of the page now turns to frosted glass when you scroll, so you can still see what is underneath, and goes back to plain when you are at the top",
       },
+      {
+        type: "fix",
+        text: "Tapping a tab in the bottom bar while the page is still scrolling now opens it straight away. Before, the first tap only stopped the scroll and you had to tap again",
+      },
+      {
+        type: "fix",
+        text: "On the What's new and Privacy pages, the top bar no longer slides away as you scroll. It stays put and turns to frosted glass, like everywhere else",
+      },
     ],
   },
   {

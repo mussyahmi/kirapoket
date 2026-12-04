@@ -26,6 +26,7 @@ import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
 import { toast } from "sonner";
+import { HEADER_GLASS, HEADER_PLAIN, useScrolled } from "@/hooks/useScrolled";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/common/LogoMark";
 import FeedbackButton from "@/components/common/FeedbackButton";
@@ -82,6 +83,9 @@ const allNavItems = [
 // The bar's glass: barely filled, so it takes on what scrolls behind it, a
 // hairline edge, a light blur with strong saturation, and the e4 drop with a
 // lit top edge. Shared by the capsule; the add circle is the tinted variant.
+/** The element the app scrolls in, in place of the window. */
+export const APP_SCROLLER_ID = "app-scroller";
+
 const GLASS = cn(
   "bg-white/20 dark:bg-white/[0.04]",
   "border border-black/[0.06] dark:border-white/[0.06]",
@@ -157,22 +161,13 @@ export function AppShell({
 
   // The header turns to glass once anything has scrolled under it, and back
   // to plain page at the very top, as iOS 26 draws its navigation bar.
-  const [scrolled, setScrolled] = useState(false);
+  const scrolled = useScrolled(APP_SCROLLER_ID);
 
+  // The page scrolls inside the content column, so a new page has to be
+  // sent back to the top by hand; the window never moves.
   useEffect(() => {
-    const handleScroll = () => {
-      // iOS rubber-band overscroll reports positions outside the document,
-      // negative at the top: clamped, a bounce at the top reads as the top.
-      const maxY = Math.max(
-        0,
-        document.documentElement.scrollHeight - window.innerHeight,
-      );
-      const currentY = Math.min(Math.max(window.scrollY, 0), maxY);
-      setScrolled(currentY > 0);
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    document.getElementById(APP_SCROLLER_ID)?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
@@ -347,9 +342,13 @@ export function AppShell({
   };
 
   return (
-    <div className="flex h-full min-h-screen">
+    // The window never scrolls: the content column does, and the bottom bar
+    // sits outside it. A tap on the bar then never lands on the scroll that
+    // is still coasting, so the phone does not spend it on stopping that
+    // scroll; the tab opens on the first tap, as MariSolat's bar does.
+    <div className="flex h-dvh overflow-hidden">
       {/* ── Desktop Sidebar ── */}
-      <aside className="hidden md:flex md:flex-col md:w-56 md:shrink-0 md:border-r md:border-border md:bg-card md:sticky md:top-0 md:h-screen md:overflow-y-auto">
+      <aside className="hidden md:flex md:flex-col md:w-56 md:shrink-0 md:border-r md:border-border md:bg-card md:overflow-y-auto">
         <div className="flex items-center justify-between px-4 py-4 border-b border-border">
           <Link href="/" className="flex items-center gap-2">
             <LogoMark className="size-7" />
@@ -441,7 +440,10 @@ export function AppShell({
       </aside>
 
       {/* ── Main Content Area ── */}
-      <div className="flex flex-1 flex-col min-w-0">
+      <div
+        id={APP_SCROLLER_ID}
+        className="flex flex-1 flex-col min-w-0 overflow-y-auto overscroll-y-contain"
+      >
         {/* Mobile Header, solid, edge-pinned, always visible */}
         <header
           className={cn(
@@ -451,9 +453,7 @@ export function AppShell({
             // At the top it is simply the page: no fill of its own, no
             // hairline. Scrolled, it is glass: the content shows through,
             // blurred and saturated, over a faint edge.
-            scrolled
-              ? "bg-background/60 backdrop-blur-xl backdrop-saturate-[1.8] border-border/60"
-              : "bg-background border-transparent",
+            scrolled ? HEADER_GLASS : HEADER_PLAIN,
           )}
         >
           <Link href="/" className="flex items-center gap-2">
@@ -583,7 +583,7 @@ export function AppShell({
         {banner}
         <main
           className={cn(
-            "flex-1 overflow-auto md:pb-0",
+            "flex-1 md:pb-0",
             // No floating bottom nav to clear when the page owns the screen
             fullScreenMobile ? "pb-0" : "pb-32",
           )}
