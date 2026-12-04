@@ -16,9 +16,11 @@ struct RootView: View {
     @State private var editing: KiraCore.Transaction?
     @State private var message: String?
     private let uid: String
+    private let writer: TransactionWriter
 
-    init(uid: String, source: CycleSource = FirestoreRepository()) {
+    init(uid: String, source: CycleSource & TransactionWriter = FirestoreRepository()) {
         self.uid = uid
+        writer = source
         _home = State(initialValue: HomeModel(source: source))
     }
 
@@ -30,16 +32,36 @@ struct RootView: View {
         // Add opens a sheet, not a page, so it is not a tab: its own circle
         // beside the bar, as on the web and Android. The search-role tab
         // that iOS 26 separates did not separate on iOS 27.
-        .overlay(alignment: .bottomTrailing) { addCircle.ignoresSafeArea(.keyboard) }
+        // The one primary action, on both tabs, once there is something to add it to.
+        .overlay(alignment: .bottomTrailing) { if home.state.data != nil { addCircle.ignoresSafeArea(.keyboard) } }
         .tint(KiraTheme.color("primary"))
         .toast($message)
         .sheet(isPresented: $adding, onDismiss: { editing = nil }) {
-            AddPlaceholder(editing: editing)
+            if let data = home.state.data, let cycle = home.state.cycle {
+                ExpenseSheet(uid: uid, data: data, cycle: cycle, editing: editing, writer: writer,
+                             onClose: { adding = false }, onSaved: saved)
+            }
         }
         .task(id: uid) { await home.load(uid: uid) }
         #if DEBUG
         .onAppear { if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions } }
+        .onChange(of: home.state.data != nil) { _, loaded in
+            if loaded && CommandLine.arguments.contains("-KiraAdd") { adding = true }
+        }
         #endif
+    }
+
+    /// Folds the row in without a read and says what happened, as Android does.
+    private func saved(_ outcome: SaveOutcome, _ tx: KiraCore.Transaction) {
+        let before = editing
+        if let before { home.recordEdited(before, tx) } else { home.recordAdded(tx) }
+        message = switch outcome {
+        case .saved: before != nil ? "Changes saved."
+            : tx.type == .income ? "Income saved." : tx.type == .transfer ? "Transfer saved." : "Expense saved."
+        // Said plainly: it is on the phone, not yet on the server.
+        case .queued: "Saved on this phone. It will sync when you're back online."
+        }
+        adding = false
     }
 
     /// Centred on the tab bar's own height, on its trailing side.
@@ -93,8 +115,18 @@ struct RootView: View {
     }
 }
 
-/// Until Task 12.
-private struct AddPlaceholder: View {
-    let editing: KiraCore.Transaction?
-    var body: some View { Text(editing == nil ? "Add transaction" : "Edit transaction").presentationDetents([.medium]) }
+/// A fresh form each time it opens, so a cancelled half-filled one never comes back.
+private struct ExpenseSheet: View {
+    @State private var model: AddExpenseModel
+    let onClose: () -> Void
+    let onSaved: (SaveOutcome, KiraCore.Transaction) -> Void
+
+    init(uid: String, data: CycleData, cycle: CycleRange, editing: KiraCore.Transaction?, writer: TransactionWriter,
+         onClose: @escaping () -> Void, onSaved: @escaping (SaveOutcome, KiraCore.Transaction) -> Void) {
+        _model = State(initialValue: AddExpenseModel(uid: uid, data: data, cycle: cycle, editing: editing, writer: writer))
+        self.onClose = onClose
+        self.onSaved = onSaved
+    }
+
+    var body: some View { AddExpenseView(model: model, onClose: onClose, onSaved: onSaved) }
 }

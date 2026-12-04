@@ -49,6 +49,7 @@ struct TransactionDetailSheet: View {
                     if canEditOnPhone(tx) {
                         Button(action: onEdit) {
                             Label("Edit", systemImage: "pencil").font(KiraTheme.font("sm", .semibold))
+                                .foregroundStyle(KiraTheme.color("primary-foreground"))
                                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                         }
                         .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))

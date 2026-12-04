@@ -1,0 +1,141 @@
+import KiraCore
+import SwiftUI
+
+/// Android's ConfirmSheet: what is about to be saved, every account it moves,
+/// and the item's budget. Cancel outlined, Save solid.
+struct ConfirmSheet: View {
+    let preview: ExpensePreview
+    let isEdit: Bool
+    let saving: Bool
+    let onCancel: () -> Void
+    let onSave: () -> Void
+    private let space = KiraTheme.spacing
+
+    var body: some View {
+        let anyShort = preview.impacts.contains { leavesShort($0.before, $0.after) }
+        let (sign, accent): (String, Color) = switch preview.type {
+        case .expense: ("-", KiraTheme.color("danger-strong"))
+        case .income: ("+", KiraTheme.color("success-strong"))
+        case .transfer: ("", KiraTheme.color("info-strong"))
+        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: space.lg) {
+                // The web's two titles, word for word.
+                Text(isEdit ? "Confirm changes" : "Confirm new transaction").font(KiraTheme.font("base", .medium))
+
+                VStack(spacing: space.xs) {
+                    Text(preview.type.rawValue.uppercased()).font(KiraTheme.font("xs", .medium)).muted()
+                    Text("\(sign)\(formatRinggit(preview.amount))").font(KiraTheme.font("2xl", .bold)).foregroundStyle(accent)
+                }
+                .frame(maxWidth: .infinity)
+
+                VStack(spacing: space.sm) {
+                    Detail("Date", "\(preview.date.formatted("d MMM yyyy")), \(clockTime(preview.time) ?? preview.time)")
+                    if preview.type == .transfer {
+                        Detail("Accounts", "\(preview.accountName)  →  \(preview.toAccountName ?? "")")
+                    } else {
+                        Detail("Account", preview.accountName)
+                    }
+                    if !preview.categoryPath.isEmpty { Detail("Category", preview.categoryPath) }
+                    if let label = preview.sourceLabel {
+                        Detail("Source", label, under: preview.sourceExcluded ? "Not counted as income" : nil)
+                    }
+                    if !preview.note.isEmpty { Detail("Note", preview.note) }
+                }
+
+                VStack(alignment: .leading, spacing: space.sm) {
+                    Caption("ACCOUNT IMPACT")
+                    // One panel per account that moves: an edit that switches
+                    // account moves two, one back and one out.
+                    ForEach(preview.impacts) { impact in
+                        let short = leavesShort(impact.before, impact.after)
+                        Panel(tint: short ? KiraTheme.color("danger-soft") : nil) {
+                            HStack {
+                                Text(impact.account.name).font(KiraTheme.font("sm", .medium))
+                                Spacer()
+                                Text("\(formatRinggit(impact.before))  →  \(formatRinggit(impact.after))").font(KiraTheme.font("sm"))
+                                    .foregroundStyle(short ? KiraTheme.color("danger-strong") : KiraTheme.color("foreground"))
+                            }
+                            if short {
+                                Text("Short by \(formatRinggit(-impact.after)), not enough in this account.")
+                                    .font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("danger-strong"))
+                            }
+                        }
+                    }
+                }
+
+                if let b = preview.budget {
+                    VStack(alignment: .leading, spacing: space.sm) {
+                        Caption("BUDGET IMPACT")
+                        Panel(tint: b.isOver ? KiraTheme.color("danger-soft") : nil) {
+                            HStack {
+                                Text(b.categoryName).font(KiraTheme.font("sm", .medium))
+                                Spacer()
+                                Text("\(formatRinggit(b.leftOrOver)) \(b.isOver ? "over" : "left")").font(KiraTheme.font("xs", .medium))
+                                    .foregroundStyle(b.isOver ? KiraTheme.color("danger-strong") : KiraTheme.color("muted-foreground"))
+                            }
+                            ProgressView(value: b.usedFraction)
+                                .tint(b.isOver ? KiraTheme.color("danger") : KiraTheme.color("primary"))
+                            Text("\(formatRinggit(b.projected)) of \(formatRinggit(b.budget))").font(KiraTheme.font("xs")).muted()
+                        }
+                    }
+                }
+
+                // Cancel outlined, the action solid: the confirm-dialog rule.
+                HStack(spacing: space.md) {
+                    Button(action: onCancel) {
+                        Text("Cancel").font(KiraTheme.font("sm", .semibold)).frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
+                    }
+                    .buttonStyle(.bordered).disabled(saving)
+                    Button(action: onSave) {
+                        // Saving past zero is allowed, and the button says so.
+                        Text(saving ? "Saving…" : anyShort ? "Save anyway" : "Save")
+                            .font(KiraTheme.font("sm", .semibold)).foregroundStyle(KiraTheme.color("primary-foreground")).frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
+                    }
+                    .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary")).disabled(saving)
+                }
+            }
+            .padding(space.xl)
+        }
+        .foregroundStyle(KiraTheme.color("foreground"))
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(saving)
+    }
+}
+
+private struct Caption: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(KiraTheme.font("xs", .medium)).muted() }
+}
+
+private struct Panel<Content: View>: View {
+    let tint: Color?
+    @ViewBuilder let content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: KiraTheme.spacing.sm) { content }
+            .padding(KiraTheme.spacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(tint ?? KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// A label and its value; `under` is a muted second line beneath the value.
+private struct Detail: View {
+    let label: String
+    let value: String
+    var under: String?
+    init(_ label: String, _ value: String, under: String? = nil) { self.label = label; self.value = value; self.under = under }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: KiraTheme.spacing.md) {
+            Text(label).font(KiraTheme.font("xs")).muted()
+            Spacer()
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(value).font(KiraTheme.font("xs")).multilineTextAlignment(.trailing)
+                if let under { Text(under).font(KiraTheme.font("xs")).muted() }
+            }
+        }
+    }
+}

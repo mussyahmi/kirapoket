@@ -1,9 +1,10 @@
+import Foundation
 #if DEBUG
 import KiraCore
 
 /// Made-up data for screenshots and layout checks, never real figures.
 /// Launch with -KiraDemo to skip sign-in and read from this instead.
-struct DemoSource: CycleSource {
+struct DemoSource: CycleSource, TransactionWriter {
     static var enabled: Bool { CommandLine.arguments.contains("-KiraDemo") }
 
     private func tx(_ id: String, _ type: TxType, _ amount: Double, _ date: String, _ account: String, cat: String? = nil,
@@ -56,6 +57,12 @@ struct DemoSource: CycleSource {
 
     func hasTransactionBefore(uid: String, date: String) async throws -> Bool { true }
     /// Writes nothing: the demo has no server.
+    func addTransaction(uid: String, fields: [String: Any], effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
+        .saved(id: UUID().uuidString)
+    }
+    func updateTransaction(uid: String, id: String, fields: [String: Any?], effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
+        .saved(id: id)
+    }
     func deleteTransaction(uid: String, id: String, effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
         .saved(id: id)
     }
