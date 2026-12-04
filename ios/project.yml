@@ -9,6 +9,7 @@ settings:
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
     CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: CHB6S726U8
 packages:
   KiraCore:
     path: KiraCore
@@ -36,6 +37,7 @@ targets:
         INFOPLIST_FILE: KiraPoket/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
       path: KiraPoket/Info.plist
       properties:

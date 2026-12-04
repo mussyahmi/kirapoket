@@ -1,4 +1,5 @@
 build/
+build-device/
 *.xcodeproj/
 .build/
 KiraCore/.build/

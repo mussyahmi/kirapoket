@@ -85,7 +85,20 @@ and iOS together.
 
 ## On a real iPhone
 
-Automatic signing with the Apple team MariSolat uses. Connect the phone,
-choose it as the destination in Xcode, and run. Google sign-in needs the
+Automatic signing with team `CHB6S726U8`, set in `project.yml`. It is a free
+Personal Team, so an install opens for 7 days and then needs installing again.
+Connect the phone (Developer Mode on), then:
+
+```bash
+xcodebuild -scheme KiraPoket -configuration Debug \
+  -destination 'id=<device udid>' -derivedDataPath build-device \
+  -allowProvisioningUpdates build
+xcrun devicectl device install app --device <device udid> \
+  build-device/Build/Products/Debug-iphoneos/KiraPoket.app
+```
+
+The first install on a phone needs Settings, General, VPN & Device
+Management, then Trust. The app icon is the web's LogoMark, full bleed, in
+`KiraPoket/Assets.xcassets`. Google sign-in needs the
 `GoogleService-Info.plist` in `KiraPoket/`, which is the public client config
 for the `kira-poket` project, not a secret.
