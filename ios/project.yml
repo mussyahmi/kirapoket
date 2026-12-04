@@ -24,6 +24,12 @@ targets:
     platform: iOS
     sources:
       - KiraPoket
+      # The repo's one copy of each, never a duplicate: the tokens the web
+      # generates, and the Nunito cut Android already ships.
+      - path: ../fixtures/tokens.json
+        buildPhase: resources
+      - path: ../android/app/src/main/res/font
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: my.kirapoket
@@ -38,6 +44,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
+        UIAppFonts: [nunito_400.ttf, nunito_500.ttf, nunito_600.ttf, nunito_700.ttf, nunito_800.ttf]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CFBundleURLTypes:
           - CFBundleTypeRole: Editor

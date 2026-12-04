@@ -31,6 +31,14 @@
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>nunito_400.ttf</string>
+		<string>nunito_500.ttf</string>
+		<string>nunito_600.ttf</string>
+		<string>nunito_700.ttf</string>
+		<string>nunito_800.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>
