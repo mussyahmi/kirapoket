@@ -95,7 +95,6 @@ dependencies {
     // circle, blur for the header once content scrolls under it.
     implementation(libs.haze)
     implementation(libs.haze.blur)
-    implementation(libs.haze.glass)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     // collectAsStateWithLifecycle: stops collecting when the app is backgrounded.
     implementation(libs.androidx.lifecycle.runtime.compose)

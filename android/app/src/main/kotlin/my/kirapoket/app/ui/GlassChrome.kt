@@ -1,5 +1,6 @@
 package my.kirapoket.app.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,6 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
@@ -54,8 +59,6 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import dev.chrisbanes.haze.glass.GlassStyle
-import dev.chrisbanes.haze.glass.hazeGlass
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
 
@@ -96,13 +99,11 @@ fun GlassTopBar(
     // The page colour fades out as content scrolls under, uncovering the
     // blur that was there all along; at the top it is simply the page.
     val plain by animateFloatAsState(if (scrolled) 0f else 1f, label = "topBarPlain")
-    val blur = remember(background) {
-        HazeBlurStyle {
-            blurRadius(24.dp)
-            colorEffects(listOf(HazeColorEffect.tint(background.copy(alpha = 0.72f))))
-        }
-    }
+    val blur = headerGlassStyle()
     var menuOpen by remember { mutableStateOf(false) }
+
+    // Back closes the menu, not the app.
+    BackHandler(enabled = menuOpen) { menuOpen = false }
 
     // The whole screen, so the open menu can catch a tap anywhere to close;
     // closed, only the bar itself takes touches.
@@ -185,23 +186,11 @@ fun GlassMenu(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    val fill = scheme.surfaceContainerHigh.copy(alpha = if (dark) 0.82f else 0.86f)
     val shape = RoundedCornerShape(16.dp)
-    val style = remember(fill) {
-        HazeBlurStyle {
-            blurRadius(24.dp)
-            colorEffects(listOf(HazeColorEffect.tint(fill)))
-        }
-    }
     Column(
         modifier
             .width(240.dp)
-            .shadow(12.dp, shape)
-            .clip(shape)
-            .hazeBlur(HazeInput.Sources(hazeState), style)
-            .border(0.5.dp, Color.White.copy(alpha = if (dark) 0.08f else 0.5f), shape)
+            .webGlass(hazeState, shape, popoverGlass())
             // Its own taps stay in the panel, not on the close layer under it.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         content = content,
@@ -223,11 +212,7 @@ fun GlassBottomBar(
     val scheme = MaterialTheme.colorScheme
     val primary = scheme.primary
     val height = BottomBarHeight
-    val glass = remember { GlassStyle { shape(RoundedCornerShape(percent = 50)) } }
-    // Frosting over the glass, thick enough that a label never fights the
-    // text scrolling behind it: what shows through is colour, not words.
-    val frost = scheme.surface.copy(alpha = if (scheme.background.luminance() < 0.5f) 0.62f else 0.55f)
-    val input = HazeInput.Sources(hazeState)
+    val dark = scheme.background.luminance() < 0.5f
 
     Row(
         modifier
@@ -237,11 +222,13 @@ fun GlassBottomBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
-        val capsule = Modifier
-            .height(height)
-            .hazeGlass(input, glass)
-            .background(frost, CircleShape)
-        BoxWithConstraints(capsule.weight(1f).clip(CircleShape)) {
+        BoxWithConstraints(
+            Modifier
+                .weight(1f)
+                .height(height)
+                // The web's GLASS, value for value.
+                .webGlass(hazeState, CircleShape, capsuleGlass()),
+        ) {
             val tabWidth = maxWidth / tabs.size
             val lensX by animateDpAsState(tabWidth * selected, springy, label = "lens")
             // The lens: clear glass behind the active tab. Neutral, as
@@ -252,7 +239,10 @@ fun GlassBottomBar(
                     .width(tabWidth)
                     .fillMaxHeight()
                     .padding(4.dp)
-                    .background(lensColor(), CircleShape),
+                    // The web's lens: black/6 or white/12, a faint ring, lit.
+                    .background(lensColor(), CircleShape)
+                    .border(1.dp, if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.04f), CircleShape)
+                    .innerShadow(CircleShape, Shadow(radius = 1.dp, color = Color.White.copy(alpha = if (dark) 0.10f else 0.55f), offset = DpOffset(0.dp, 1.dp))),
             )
             Row(Modifier.fillMaxSize()) {
                 tabs.forEachIndexed { i, tab ->
@@ -290,13 +280,16 @@ fun GlassBottomBar(
             Box(
                 Modifier
                     .size(height)
-                    .shadow(8.dp, CircleShape)
+                    .webShadow(CircleShape, Elevation.E4, dark)
                     // The one action, so it is the one solid thing among the
                     // glass: the full brand colour, nothing showing through,
                     // its glyph in the high-contrast foreground. A see-through
                     // + went faint over busy content.
                     .background(primary, CircleShape)
+                    // The web's sheen (from-white/20) and lit edge.
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.20f), Color.Transparent)), CircleShape)
                     .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                    .innerShadow(CircleShape, Shadow(radius = 1.dp, color = Color.White.copy(alpha = if (dark) 0.10f else 0.55f), offset = DpOffset(0.dp, 1.dp)))
                     .clip(CircleShape)
                     .clickable(role = Role.Button, onClickLabel = "Add transaction", onClick = onAdd),
                 contentAlignment = Alignment.Center,
@@ -324,23 +317,12 @@ private fun lensColor(): Color =
 @Composable
 fun GlassSnackbar(data: SnackbarData, hazeState: HazeState) {
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
-    val fill = scheme.surfaceContainerHigh.copy(alpha = if (dark) 0.82f else 0.86f)
     val shape = RoundedCornerShape(16.dp)
-    val style = remember(fill) {
-        HazeBlurStyle {
-            blurRadius(24.dp)
-            colorEffects(listOf(HazeColorEffect.tint(fill)))
-        }
-    }
     Row(
         Modifier
             .padding(horizontal = BottomBarInset, vertical = KiraTheme.spacing.sm)
             .fillMaxWidth()
-            .shadow(12.dp, shape)
-            .clip(shape)
-            .hazeBlur(HazeInput.Sources(hazeState), style)
-            .border(0.5.dp, Color.White.copy(alpha = if (dark) 0.08f else 0.5f), shape)
+            .webGlass(hazeState, shape, popoverGlass())
             .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
