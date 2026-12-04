@@ -26,6 +26,7 @@ struct HomeView: View {
                 .padding(KiraTheme.spacing.xl)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
+                ScrollViewReader { proxy in
                 ScrollView {
                     VStack(spacing: KiraTheme.spacing.lg) {
                         CycleHeader(state: state) { by in
@@ -43,8 +44,13 @@ struct HomeView: View {
                     }
                     .padding(KiraTheme.spacing.xl)
                     .opacity(state.refreshing ? 0.6 : 1)
+                    Color.clear.frame(height: 1).id("end")
                 }
                 .refreshable { if let m = await model.refresh(uid: uid) { onMessage(m) } }
+                #if DEBUG
+                .task { if CommandLine.arguments.contains("-KiraScrolled") { proxy.scrollTo("end", anchor: .bottom) } }
+                #endif
+                }
             }
         }
         .foregroundStyle(KiraTheme.color("foreground"))

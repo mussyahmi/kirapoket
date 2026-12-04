@@ -15,10 +15,10 @@ struct KiraPoketApp: App {
         WindowGroup {
             Group {
                 #if DEBUG
-                if DemoSource.enabled { HomeView(model: HomeModel(source: DemoSource()), uid: "demo") }
-                else if auth.user == nil { SignInView() } else { RootView() }
+                if DemoSource.enabled { RootView(uid: "demo", source: DemoSource()) }
+                else if let user = auth.user { RootView(uid: user.uid) } else { SignInView() }
                 #else
-                if auth.user == nil { SignInView() } else { RootView() }
+                if let user = auth.user { RootView(uid: user.uid) } else { SignInView() }
                 #endif
             }
             .environment(auth)
