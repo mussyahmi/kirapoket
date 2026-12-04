@@ -7,27 +7,33 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.core.BalanceEffect
+import my.kirapoket.core.CycleFigures
 import my.kirapoket.core.CycleRange
-import my.kirapoket.core.DueStatus
+import my.kirapoket.core.DueBeforePayday
+import my.kirapoket.core.SpendingBreakdown
+import my.kirapoket.core.sortTransactions
+import my.kirapoket.core.spendingBreakdown
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.balanceEffect
+import my.kirapoket.core.cycleFigures
 import my.kirapoket.core.cycleKey
+import my.kirapoket.core.cycleReferenceDate
 import my.kirapoket.core.deleteBalanceEffect
 import my.kirapoket.core.deletedActivity
 import my.kirapoket.core.dueThisCycle
 import my.kirapoket.core.editBalanceEffect
-import my.kirapoket.core.isOwnExpense
 import my.kirapoket.core.onlyKnownAccounts
-import my.kirapoket.core.outstandingBeforePayday
-import my.kirapoket.core.ownShare
+import my.kirapoket.core.dueBeforePayday
 import my.kirapoket.core.projectedBalance
+import my.kirapoket.core.previousCycleRange
 import my.kirapoket.core.salaryCycleRange
-import my.kirapoket.core.sumEarnedIncome
 import java.time.LocalDate
 
 /**
@@ -45,15 +51,27 @@ data class HomeState(
     /** False when the user has never set a salary day, so the UI can say so. */
     val salaryDayIsReal: Boolean = true,
     val salaryDay: Int = 0,
-    val income: Double = 0.0,
-    val spent: Double = 0.0,
-    val transactionCount: Int = 0,
-    val due: List<DueStatus> = emptyList(),
-    val outstanding: Double = 0.0,
+    /** This cycle's figures: the summary card, from `:core`. */
+    val figures: CycleFigures = cycleFigures(emptyList()),
+    /** Last cycle's, for the card's comparisons; null when it had nothing. */
+    val prevFigures: CycleFigures? = null,
+    /** Last cycle's rows, kept so a local fold can recompute without a read. */
+    val prevTransactions: List<Transaction> = emptyList(),
+    /** The five newest, as the web's Recent card takes them: this cycle and
+     *  last together, so a cycle's first days are not an empty card. */
+    val recent: List<Transaction> = emptyList(),
+    /** "Spending by Category": the tree, bar and comparisons, from `:core`. */
+    val spending: SpendingBreakdown = spendingBreakdown(emptyList(), null, emptyList()),
+    /** "Due before payday": unpaid bills and debts, as the web lists them. */
+    val dueSoon: DueBeforePayday = DueBeforePayday(emptyList(), 0.0, 0),
     /** What the figures were computed from; the add-expense form starts from it. */
     val data: CycleData? = null,
     /** A pull-to-refresh is reading; what is on screen stays until it lands. */
     val refreshing: Boolean = false,
+    /** Cycles back from the current one: 0 is now, -1 last cycle. */
+    val offset: Int = 0,
+    /** Anything dated before this cycle, so the back arrow has somewhere to go. */
+    val hasPrevCycle: Boolean = false,
 )
 
 class HomeViewModel(
@@ -105,7 +123,7 @@ class HomeViewModel(
         _state.value = current.copy(refreshing = true)
         viewModelScope.launch {
             try {
-                _state.value = fetch(uid, LocalDate.now())
+                _state.value = fetch(uid, LocalDate.now(), current.offset)
                 loadedFor = uid
             } catch (e: Exception) {
                 Log.w(TAG, "Refresh failed", e)
@@ -120,21 +138,72 @@ class HomeViewModel(
      * decides the cycle, and the cycle decides which transactions are worth
      * asking for.
      */
-    private suspend fun fetch(uid: String, today: LocalDate): HomeState {
+    private suspend fun fetch(uid: String, today: LocalDate, offset: Int = 0): HomeState {
         val profile = repository.loadProfile(uid)
         val salaryDay = profile.effectiveSalaryDay
+        val reference = cycleReferenceDate(salaryDay, offset, profile.cycleStarts, today)
         val cycle = salaryCycleRange(
             salaryDay = salaryDay,
-            referenceDate = today,
+            referenceDate = reference,
             cycleStarts = profile.cycleStarts,
         )
-        val data = repository.loadCycle(
-            uid = uid,
-            profile = profile,
-            startDate = cycleKey(cycle.start),
-            endDate = cycleKey(cycle.end),
-        )
-        return summarise(data, cycle, salaryDay, profile.hasSalaryDay, today)
+        val prev = previousCycleRange(salaryDay, reference, profile.cycleStarts)
+        return coroutineScope {
+            // Last cycle's rows only, read alongside this cycle's: the same
+            // range the web compares against, not a scan.
+            val prevTxs = async { repository.loadTransactionsBetween(uid, cycleKey(prev.start), cycleKey(prev.end)) }
+            val hasPrev = async { repository.hasTransactionBefore(uid, cycleKey(cycle.start)) }
+            val data = repository.loadCycle(
+                uid = uid,
+                profile = profile,
+                startDate = cycleKey(cycle.start),
+                endDate = cycleKey(cycle.end),
+            )
+            summarise(data, prevTxs.await(), cycle, salaryDay, profile.hasSalaryDay, today, offset, hasPrev.await())
+        }
+    }
+
+    /**
+     * Pages to the cycle [by] steps away, as the web's arrows do. Accounts,
+     * categories and debts are kept from the last load; only the two cycles'
+     * transactions are read, so a tap costs a few reads, not a hundred.
+     * What is on screen stays until the new cycle lands, and stays if it fails.
+     */
+    fun step(uid: String, by: Int, onFailed: (String) -> Unit) {
+        val current = _state.value
+        val data = current.data ?: return
+        val offset = (current.offset + by).coerceAtMost(0)
+        if (current.refreshing || offset == current.offset) return
+        _state.value = current.copy(refreshing = true)
+        viewModelScope.launch {
+            try {
+                val today = LocalDate.now()
+                val starts = data.profile.cycleStarts
+                val reference = cycleReferenceDate(current.salaryDay, offset, starts, today)
+                val cycle = salaryCycleRange(current.salaryDay, reference, starts)
+                val prev = previousCycleRange(current.salaryDay, reference, starts)
+                val next = coroutineScope {
+                    val txs = async { repository.loadTransactionsBetween(uid, cycleKey(cycle.start), cycleKey(cycle.end)) }
+                    val prevTxs = async { repository.loadTransactionsBetween(uid, cycleKey(prev.start), cycleKey(prev.end)) }
+                    val hasPrev = async { repository.hasTransactionBefore(uid, cycleKey(cycle.start)) }
+                    summarise(
+                        data.copy(transactions = txs.await()),
+                        prevTxs.await(),
+                        cycle,
+                        current.salaryDay,
+                        current.salaryDayIsReal,
+                        today,
+                        offset,
+                        hasPrev.await(),
+                    )
+                }
+                _state.value = next
+            } catch (e: Exception) {
+                Log.w(TAG, "Cycle step failed", e)
+                _state.value = _state.value.copy(refreshing = false)
+                onFailed("Couldn't load that cycle. ${e.friendlyMessage()}")
+            }
+        }
     }
 
     fun retry(uid: String) = load(uid, force = true)
@@ -165,12 +234,17 @@ class HomeViewModel(
         // the transaction falls inside the cycle on screen.
         val inCycle = add != null && LocalDate.parse(add.date).let { !it.isBefore(cycle.start) && !it.isAfter(cycle.end) }
         val transactions = data.transactions.filter { it.id != removeId } + listOfNotNull(add.takeIf { inCycle })
+        // A write dated in last cycle is not folded into its comparison: the
+        // form logs today's spending almost always, and the next load reads it.
         _state.value = summarise(
             data.copy(accounts = accounts, transactions = transactions),
+            current.prevTransactions,
             cycle,
             current.salaryDay,
             current.salaryDayIsReal,
             LocalDate.now(),
+            current.offset,
+            current.hasPrevCycle,
         )
     }
 
@@ -200,10 +274,13 @@ class HomeViewModel(
 
     private fun summarise(
         data: CycleData,
+        prevTransactions: List<Transaction>,
         cycle: CycleRange,
         salaryDay: Int,
         salaryDayIsReal: Boolean,
         today: LocalDate,
+        offset: Int,
+        hasPrevCycle: Boolean,
     ): HomeState {
         val due = dueThisCycle(
             categories = data.activeCategories,
@@ -218,15 +295,24 @@ class HomeViewModel(
             cycle = cycle,
             salaryDayIsReal = salaryDayIsReal,
             salaryDay = salaryDay,
-            income = sumEarnedIncome(data.transactions),
-            // Own share, not the whole amount: an expense paid partly with
-            // someone else's money is only partly yours. `:core` is the only
-            // place that rule lives.
-            spent = data.transactions.filter(::isOwnExpense).sumOf(::ownShare),
-            transactionCount = data.transactions.size,
-            due = due,
-            outstanding = outstandingBeforePayday(due),
+            // Own share of spending, earned income only: `:core` holds both
+            // rules, to the same fixture as the web's card.
+            figures = cycleFigures(data.transactions),
+            prevFigures = prevTransactions.takeIf { it.isNotEmpty() }?.let(::cycleFigures),
+            prevTransactions = prevTransactions,
+            // Every category, archived included, as the web passes them:
+            // last month's spending in an archived one still has a parent.
+            recent = sortTransactions(data.transactions + prevTransactions).take(5),
+            spending = spendingBreakdown(data.transactions, prevTransactions.takeIf { it.isNotEmpty() }, data.categories),
+            // A past cycle has nothing still due: the web empties the card there.
+            dueSoon = if (offset < 0) {
+                DueBeforePayday(emptyList(), 0.0, 0)
+            } else {
+                dueBeforePayday(due, data.debts, today.toString(), cycle.end.toString())
+            },
             data = data,
+            offset = offset,
+            hasPrevCycle = hasPrevCycle,
         )
     }
 }

@@ -91,6 +91,11 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    // The iOS 26 Liquid Glass bars: glass for the tab capsule and add
+    // circle, blur for the header once content scrolls under it.
+    implementation(libs.haze)
+    implementation(libs.haze.blur)
+    implementation(libs.haze.glass)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     // collectAsStateWithLifecycle: stops collecting when the app is backgrounded.
     implementation(libs.androidx.lifecycle.runtime.compose)

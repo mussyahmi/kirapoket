@@ -132,3 +132,10 @@ fun deletedActivity(tx: Transaction, categories: List<Category>): String =
  * short, not more. The web's `leavesShort`, pinned by the fixture's `short`.
  */
 fun leavesShort(current: Double, projected: Double): Boolean = projected < 0 && projected < current
+
+/**
+ * What every account holds together: the Total under Home's Accounts card.
+ * Pass the active accounts. Summed in list order, as the web's reduce does,
+ * so the double is the same one.
+ */
+fun accountsTotal(balances: List<Double>): Double = balances.fold(0.0) { s, b -> s + b }

@@ -14,6 +14,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Typography
+import my.kirapoket.R
 import my.kirapoket.core.Tokens
 
 /**
@@ -30,6 +38,10 @@ import my.kirapoket.core.Tokens
 // extension with the same signature, so `color` here would silently resolve to
 // Tokens.color and hand back a ColorToken instead of a Compose Color.
 private fun Tokens.composeColor(name: String, dark: Boolean) = Color(color(name, dark).argbInt)
+
+/** A size from the web's type scale, which is in px; one px is one sp. */
+private fun Tokens.typeSp(name: String): TextUnit =
+    (typeScale[name] ?: error("No \"$name\" in the type scale")).sp
 
 private fun Tokens.radiusDp(role: String): Dp =
     (radius[role] ?: error("No radius role '$role'")).dp
@@ -188,6 +200,71 @@ fun KiraPoketTheme(
         LocalKiraColors provides remember(dark) { KiraColors(tokens, dark) },
         LocalKiraSpacing provides remember { KiraSpacing(tokens.spacing) },
     ) {
-        MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
+        MaterialTheme(
+            colorScheme = colorScheme,
+            shapes = shapes,
+            typography = remember { kiraTypography(tokens) },
+            content = content,
+        )
     }
 }
+
+// ── Type ──────────────────────────────────────────────────────────────────
+
+/**
+ * Nunito, the web's typeface (`next/font/google` in `src/app/layout.tsx`).
+ * One static file per weight, cut from Google Fonts' variable Nunito with
+ * fonttools' instancer. Not the variable file itself: Compose loaded it once
+ * and drew every weight at that one instance, so bold headings came out
+ * regular.
+ */
+private val Nunito = FontFamily(
+    Font(R.font.nunito_400, FontWeight.Normal),
+    Font(R.font.nunito_500, FontWeight.Medium),
+    Font(R.font.nunito_600, FontWeight.SemiBold),
+    Font(R.font.nunito_700, FontWeight.Bold),
+    Font(R.font.nunito_800, FontWeight.ExtraBold),
+)
+
+/**
+ * Material's roles filled from the web's type scale (`typeScale` in the
+ * tokens fixture), with Tailwind's line height for each size and no extra
+ * letter spacing, which Tailwind does not add either. Material's own
+ * defaults put an 11sp label and a 28sp headline on screen, neither of which
+ * the web's scale has.
+ */
+private fun kiraTypography(tokens: Tokens): Typography {
+    fun style(size: String, weight: Int = 400) = TextStyle(
+        fontFamily = Nunito,
+        fontWeight = FontWeight(weight),
+        fontSize = tokens.typeSp(size),
+        lineHeight = TAILWIND_LEADING.getValue(size).sp,
+        letterSpacing = 0.sp,
+    )
+    return Typography(
+        displayLarge = style("4xl", 700),
+        displayMedium = style("4xl", 700),
+        displaySmall = style("3xl", 700),
+        headlineLarge = style("3xl", 700),
+        // The confirm step's amount: the web's text-3xl bold.
+        headlineMedium = style("3xl", 700),
+        headlineSmall = style("2xl", 600),
+        titleLarge = style("xl", 600),
+        // Sheet and dialog titles: the web's DialogTitle is text-lg semibold.
+        titleMedium = style("lg", 600),
+        titleSmall = style("sm", 600),
+        bodyLarge = style("base"),
+        bodyMedium = style("sm"),
+        bodySmall = style("xs"),
+        // Buttons and field labels: text-sm font-medium, as the web's are.
+        labelLarge = style("sm", 500),
+        labelMedium = style("xs", 500),
+        labelSmall = style("xs", 500),
+    )
+}
+
+/** Tailwind's default line height for each text size, in the same units. */
+private val TAILWIND_LEADING = mapOf(
+    "xs" to 16, "sm" to 20, "base" to 24, "lg" to 28,
+    "xl" to 28, "2xl" to 32, "3xl" to 36, "4xl" to 40,
+)

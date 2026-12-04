@@ -4,14 +4,29 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.runtime.derivedStateOf
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import my.kirapoket.app.ui.BottomBarHeight
+import my.kirapoket.app.ui.BottomBarInset
+import my.kirapoket.app.ui.GlassBottomBar
+import my.kirapoket.app.ui.GlassTab
+import my.kirapoket.app.ui.GlassTopBar
+import my.kirapoket.app.ui.TopBarHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -162,81 +177,117 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
             },
         )
     } else {
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
-            floatingActionButton = {
-                // The one primary action, on both tabs, once there is
-                // something to add it to.
-                if (data != null) {
-                    ExtendedFloatingActionButton(
-                        onClick = {
-                            editingId = null
-                            opened += 1
-                            formOpen = true
-                        },
-                    ) { Text("Add transaction") }
+        // The glass bars float over the content, which runs underneath them
+        // edge to edge as their source, as on iOS.
+        val hazeState = rememberHazeState()
+        val homeScroll = rememberScrollState()
+        val listState = rememberLazyListState()
+        // Whether anything is under the header: it is glass only then.
+        val scrolled by remember {
+            derivedStateOf {
+                if (tab == Tab.HOME) {
+                    homeScroll.value > 0
+                } else {
+                    listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
                 }
-            },
-            bottomBar = {
-                NavigationBar {
-                    Tab.entries.forEach { t ->
-                        NavigationBarItem(
-                            selected = tab == t,
-                            onClick = { tab = t },
-                            icon = { Icon(painterResource(t.icon), contentDescription = null) },
-                            label = { Text(t.label) },
+            }
+        }
+
+        val barsTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + TopBarHeight
+        val barsBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
+            BottomBarHeight + BottomBarInset
+        val bars = PaddingValues(top = barsTop, bottom = barsBottom)
+        val pullState = rememberPullToRefreshState()
+
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbar, Modifier.padding(bottom = barsBottom)) },
+            contentWindowInsets = WindowInsets(0),
+        ) { _ ->
+            Box(Modifier.fillMaxSize()) {
+                // Pull down on either tab to read again from the server: the
+                // one way to see what the website or another phone changed.
+                // Never automatic: each read is every category again, against
+                // a daily quota.
+                PullToRefreshBox(
+                    isRefreshing = homeState.refreshing,
+                    onRefresh = { home.refresh(uid) { notice = it } },
+                    state = pullState,
+                    modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                    indicator = {
+                        PullToRefreshDefaults.Indicator(
+                            state = pullState,
+                            isRefreshing = homeState.refreshing,
+                            modifier = Modifier.align(Alignment.TopCenter).padding(top = barsTop),
+                        )
+                    },
+                ) {
+                    when {
+                        tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
+                            data = data,
+                            cycle = cycle,
+                            listState = listState,
+                            contentPadding = bars,
+                            onEdit = { tx ->
+                                editingId = tx.id
+                                opened += 1
+                                formOpen = true
+                            },
+                            onDelete = { tx, done ->
+                                home.delete(uid, tx) { outcome ->
+                                    done()
+                                    notice = when (outcome) {
+                                        is SaveOutcome.Saved -> "Transaction deleted."
+                                        is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
+                                        null -> "Could not delete it. Nothing was changed; try again."
+                                    }
+                                }
+                            },
+                        )
+                        // Until Home has loaded, both tabs show Home's own loading
+                        // and error states: the list has nothing of its own to show.
+                        else -> HomeScreen(
+                            state = homeState,
+                            onRetry = { home.retry(uid) },
+                            scrollState = homeScroll,
+                            contentPadding = bars,
+                            onViewAll = { tab = Tab.TRANSACTIONS },
+                            onStepCycle = { by -> home.step(uid, by) { notice = it } },
                         )
                     }
                 }
-            },
-        ) { padding ->
-            // Pull down on either tab to read again from the server: the one
-            // way to see what the website or another phone changed. Never
-            // automatic: each read is every category again, against a daily
-            // quota. Before the first load there is nothing to refresh, and
-            // Home's error state has its own Retry.
-            PullToRefreshBox(
-                isRefreshing = homeState.refreshing,
-                onRefresh = { home.refresh(uid) { notice = it } },
-                modifier = Modifier.padding(padding),
-            ) {
-                when {
-                    tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
-                        data = data,
-                        cycle = cycle,
-                        onEdit = { tx ->
-                            editingId = tx.id
+                GlassTopBar(
+                    scrolled = scrolled,
+                    hazeState = hazeState,
+                    signedInAs = signedInAs,
+                    onSignOut = onSignOut,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                )
+                GlassBottomBar(
+                    tabs = Tab.entries.map { GlassTab(it.label, it.icon) },
+                    selected = tab.ordinal,
+                    onSelect = { tab = Tab.entries[it] },
+                    // The one primary action, on both tabs, once there is
+                    // something to add it to.
+                    onAdd = if (data != null) {
+                        {
+                            editingId = null
                             opened += 1
                             formOpen = true
-                        },
-                        onDelete = { tx, done ->
-                            home.delete(uid, tx) { outcome ->
-                                done()
-                                notice = when (outcome) {
-                                    is SaveOutcome.Saved -> "Transaction deleted."
-                                    is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
-                                    null -> "Could not delete it. Nothing was changed; try again."
-                                }
-                            }
-                        },
-                    )
-                    // Until Home has loaded, both tabs show Home's own loading
-                    // and error states: the list has nothing of its own to show.
-                    else -> HomeScreen(
-                        state = homeState,
-                        signedInAs = signedInAs,
-                        onRetry = { home.retry(uid) },
-                        onSignOut = onSignOut,
-                    )
-                }
+                        }
+                    } else {
+                        null
+                    },
+                    hazeState = hazeState,
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
             }
         }
     }
 }
 
 private enum class Tab(val label: String, val icon: Int) {
-    HOME("Home", R.drawable.ic_home),
-    TRANSACTIONS("Transactions", R.drawable.ic_list),
+    HOME("Home", R.drawable.ic_tab_home),
+    TRANSACTIONS("Transactions", R.drawable.ic_tab_transactions),
 }
 
 @Composable

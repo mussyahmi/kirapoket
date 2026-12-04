@@ -62,6 +62,26 @@ fun dayNetLabel(net: Double): String {
     }
 }
 
+/**
+ * The line over the list: "14 transactions · RM 1,909.10 out · RM 4,500.00 in".
+ * Whole amounts, transfers in neither total, an empty side left out. Summed
+ * in list order, as the web's loop does, so the doubles agree.
+ */
+fun listSummary(txs: List<Transaction>): String {
+    var out = 0.0
+    var inn = 0.0
+    for (t in txs) {
+        when (t.type) {
+            TxType.EXPENSE -> out += t.amount
+            TxType.INCOME -> inn += t.amount
+            TxType.TRANSFER -> Unit
+        }
+    }
+    return "${txs.size} transaction${if (txs.size == 1) "" else "s"}" +
+        (if (out > 0) " · ${formatRinggit(out)} out" else "") +
+        (if (inn > 0) " · ${formatRinggit(inn)} in" else "")
+}
+
 /** The row's first line. */
 fun txRowTitle(tx: Transaction, categories: Map<String, Category>): String = when (tx.type) {
     TxType.EXPENSE -> tx.categoryId?.let { categories[it]?.name } ?: "Expense"

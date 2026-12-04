@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -36,10 +37,13 @@ import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,10 +63,12 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
 import my.kirapoket.core.isAmountInput
 import my.kirapoket.core.Category
@@ -130,17 +136,17 @@ fun AddExpenseScreen(
     var showClock by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().statusBarsPadding().imePadding()) {
-        // Header: the title, and the way out. Text rather than an arrow: the
-        // app carries no icon set, and "Cancel" says what happens to the form.
+        // Header, as the web's: a ghost back arrow and the title at xl/600.
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = space.sm, vertical = space.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onClose) { Text("Cancel") }
+            IconButton(onClick = onClose) {
+                Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Back", modifier = Modifier.size(20.dp))
+            }
             Text(
-                text = if (viewModel.isEdit) "Edit transaction" else "Add transaction",
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = space.xs),
+                text = if (viewModel.isEdit) "Edit Transaction" else "New Transaction",
+                style = MaterialTheme.typography.titleLarge,
             )
         }
 
@@ -171,7 +177,8 @@ fun AddExpenseScreen(
                 }
             }
 
-            // Amount: the reason the screen exists, so it is the biggest thing on it.
+            // Amount: labelled above, a plain box, as every web field is.
+            Section("Amount (MYR)") {
             OutlinedTextField(
                 value = TextFieldValue(form.amount, amountCaret),
                 onValueChange = { typed ->
@@ -181,14 +188,12 @@ fun AddExpenseScreen(
                         amountCaret = typed.selection
                     }
                 },
-                label = { Text("Amount (MYR)") },
-                prefix = { Text("RM ") },
                 placeholder = { Text("0.00") },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.headlineSmall,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().focusRequester(amountFocus),
             )
+            }
 
             Section("Date") {
                 FlowRow(
@@ -209,6 +214,7 @@ fun AddExpenseScreen(
                     Pill(
                         selected = picked,
                         onClick = { showCalendar = true },
+                        icon = R.drawable.ic_calendar,
                         label = { Text(if (picked) form.date.format(dayMonthYear) else "Pick a date") },
                     )
                     // Same row as the date, as on the web: it answers the same
@@ -216,6 +222,7 @@ fun AddExpenseScreen(
                     Pill(
                         selected = false,
                         onClick = { showClock = true },
+                        icon = R.drawable.ic_clock,
                         label = { Text(form.time.format(clock)) },
                     )
                 }
@@ -314,11 +321,10 @@ fun AddExpenseScreen(
                         }
                     }
                     if (form.whose == Whose.BOTH) {
+                        FieldLabel("Someone else's part (MYR)", Modifier.padding(top = space.sm))
                         OutlinedTextField(
                             value = form.othersPart,
                             onValueChange = viewModel::setOthersPart,
-                            label = { Text("Someone else's part (MYR)") },
-                            prefix = { Text("RM ") },
                             placeholder = { Text("0.00") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -341,12 +347,15 @@ fun AddExpenseScreen(
                 }
             }
 
-            OutlinedTextField(
-                value = form.note,
-                onValueChange = viewModel::setNote,
-                label = { Text("Note (optional)") },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Section("Note (optional)") {
+                OutlinedTextField(
+                    value = form.note,
+                    onValueChange = viewModel::setNote,
+                    placeholder = { Text("Add a note...") },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         // The one solid button, pinned so it is reachable with the keyboard up.
@@ -432,13 +441,15 @@ private fun Section(label: String, revealOn: Any? = null, content: @Composable (
         modifier = Modifier.bringIntoViewRequester(reveal),
         verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm),
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        FieldLabel(label)
         content()
     }
+}
+
+/** The web's `<Label>`: text-sm, medium, in the text colour, not muted. */
+@Composable
+private fun FieldLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = modifier)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -460,14 +471,21 @@ private fun Pills(options: List<Category>, selected: String?, onPick: (String) -
  * Material default tints it a grey-violet that is not in KiraPoket's palette.
  */
 @Composable
-private fun Pill(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit) {
+private fun Pill(selected: Boolean, onClick: () -> Unit, icon: Int? = null, label: @Composable () -> Unit) {
     FilterChip(
         selected = selected,
         onClick = onClick,
-        label = label,
+        // The web's pills: text-sm at normal weight, in the text colour
+        // whether picked or not; picked is the fill, not dimmer words.
+        label = { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { label() } },
+        leadingIcon = icon?.let { { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(16.dp)) } },
+        modifier = Modifier.heightIn(min = 36.dp),
         colors = FilterChipDefaults.filterChipColors(
+            labelColor = MaterialTheme.colorScheme.onSurface,
+            iconColor = MaterialTheme.colorScheme.onSurface,
             selectedContainerColor = MaterialTheme.colorScheme.primary,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary,
         ),
     )
 }

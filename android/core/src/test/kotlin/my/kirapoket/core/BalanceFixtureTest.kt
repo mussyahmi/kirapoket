@@ -68,7 +68,13 @@ class BalanceFixtureTest {
         val sortedIds: List<String>,
         val groups: List<Group>,
         val rows: List<Row>,
+        val summary: String,
+        val summaries: List<SummaryCase>,
     )
+    @Serializable data class TotalCase(val balances: List<Double>, val expect: Double)
+    @Serializable data class AccountsTotal(val cases: List<TotalCase>)
+    @Serializable data class SummaryCase(val transactions: List<SummaryTx>, val expect: String)
+    @Serializable data class SummaryTx(val type: TxType, val amount: Double)
     @Serializable data class Fixture(
         val save: List<SaveCase>,
         val edit: List<EditCase>,
@@ -78,6 +84,7 @@ class BalanceFixtureTest {
         val short: Short,
         val money: List<MoneyCase>,
         val list: ListCase,
+        val accountsTotal: AccountsTotal,
         val categories: List<Category>,
         val categoryPath: List<PathCase>,
         val activity: Activity,
@@ -166,6 +173,21 @@ class BalanceFixtureTest {
             l.rows,
             sorted.map { Row(it.id, txRowTitle(it, cats), txRowSubtitle(it) { id -> l.accounts[id] }, txRowAmount(it)) },
         )
+    }
+
+    @Test
+    fun `the accounts total is the web's double`() {
+        for (c in fixture.accountsTotal.cases) assertEquals(c.expect, accountsTotal(c.balances), "${c.balances}")
+    }
+
+    @Test
+    fun `the line over the list reads as the web's`() {
+        val l = fixture.list
+        assertEquals(l.summary, listSummary(sortTransactions(l.transactions)))
+        for (c in l.summaries) {
+            val txs = c.transactions.map { Transaction(type = it.type, amount = it.amount, date = "2026-12-03", accountId = "a") }
+            assertEquals(c.expect, listSummary(txs))
+        }
     }
 
     // ── Invariants ────────────────────────────────────────────────────────

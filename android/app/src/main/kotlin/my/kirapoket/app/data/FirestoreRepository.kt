@@ -19,6 +19,8 @@ import my.kirapoket.core.BudgetType
 import my.kirapoket.core.Category
 import my.kirapoket.core.DEFAULT_SALARY_DAY
 import my.kirapoket.core.IncomeSource
+import my.kirapoket.core.DebtDirection
+import my.kirapoket.core.DueDebt
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.TxType
 
@@ -81,6 +83,8 @@ data class CycleData(
     /** Which category ids carry the archived flag, kept out of [categories]
      *  because `:core`'s Category does not model it. */
     val archivedCategoryIds: Set<String> = emptySet(),
+    /** Every debt, settled ones included: `:core` decides what is due. */
+    val debts: List<DueDebt> = emptyList(),
 ) {
     /**
      * Accounts minus archived ones: for totals and pickers. In the web's
@@ -140,6 +144,7 @@ class FirestoreRepository(
             val accounts = async { loadAccounts(uid) }
             val categories = async { loadCategories(uid) }
             val transactions = async { loadTransactions(uid, startDate, endDate) }
+            val debts = async { loadDebts(uid) }
 
             val (cats, archived) = categories.await()
             CycleData(
@@ -148,6 +153,7 @@ class FirestoreRepository(
                 categories = cats,
                 transactions = transactions.await(),
                 archivedCategoryIds = archived,
+                debts = debts.await(),
             )
         }
     }
@@ -303,6 +309,31 @@ class FirestoreRepository(
                 )
             }
 
+    /**
+     * The user's debts, for Home's "Due before payday". All of them, as the
+     * web reads them: a `settled == false` filter would miss a debt saved
+     * before that field was always written. `:core` drops the settled ones.
+     */
+    private suspend fun loadDebts(uid: String): List<DueDebt> =
+        db.collection("debts")
+            .whereEqualTo("userId", uid)
+            .get(Source.SERVER)
+            .await()
+            .documents
+            .mapNotNull { d ->
+                DueDebt(
+                    id = d.id,
+                    personName = d.getString("personName").orEmpty(),
+                    amount = d.getDouble("amount") ?: return@mapNotNull null,
+                    installmentAmount = d.getDouble("installmentAmount"),
+                    note = d.getString("note"),
+                    // Anything but "i_owe" is skipped by the card, as on the web.
+                    direction = if (d.getString("direction") == "i_owe") DebtDirection.I_OWE else DebtDirection.THEY_OWE,
+                    dueDate = d.getString("dueDate"),
+                    settled = d.getBoolean("settled") ?: false,
+                )
+            }
+
     /** Returns the categories and, separately, which of them are archived. */
     private suspend fun loadCategories(uid: String): Pair<List<Category>, Set<String>> {
         val docs = db.collection("categories")
@@ -316,6 +347,29 @@ class FirestoreRepository(
             .toSet()
 
         return docs.map { it.toCategory() } to archived
+    }
+
+    /**
+     * One date range of transactions on its own: Home's comparison with last
+     * cycle needs that cycle's rows and nothing else of it.
+     */
+    suspend fun loadTransactionsBetween(uid: String, startDate: String, endDate: String): List<Transaction> =
+        withContext(Dispatchers.IO) { loadTransactions(uid, startDate, endDate) }
+
+    /**
+     * Whether anything is dated before [date]: Home's back arrow shows only
+     * when there is an earlier cycle to page to. One document at most, and
+     * the same shape as [loadTransactions], so it rides the same index.
+     */
+    suspend fun hasTransactionBefore(uid: String, date: String): Boolean = withContext(Dispatchers.IO) {
+        !db.collection("transactions")
+            .whereEqualTo("userId", uid)
+            .whereLessThan("date", date)
+            .orderBy("date", Query.Direction.DESCENDING)
+            .limit(1)
+            .get(Source.SERVER)
+            .await()
+            .isEmpty
     }
 
     private suspend fun loadTransactions(

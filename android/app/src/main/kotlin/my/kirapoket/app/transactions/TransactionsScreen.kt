@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,9 +18,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AlertDialogDefaults
+import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -29,6 +35,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -59,6 +66,7 @@ import my.kirapoket.core.formatRinggit
 import my.kirapoket.core.groupByDate
 import my.kirapoket.core.incomeSourceMeta
 import my.kirapoket.core.incomeSourceOf
+import my.kirapoket.core.listSummary
 import my.kirapoket.core.isSplitExpense
 import my.kirapoket.core.ownShare
 import my.kirapoket.core.sortTransactions
@@ -90,8 +98,13 @@ fun TransactionsScreen(
     onEdit: (Transaction) -> Unit,
     onDelete: (Transaction, done: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
+    /** Hoisted so the glass bars can tell whether anything is under them. */
+    listState: LazyListState = rememberLazyListState(),
+    /** Room for the bars that float over this screen, top and bottom. */
+    contentPadding: PaddingValues = PaddingValues(),
 ) {
     val space = KiraTheme.spacing
+    val layout = LocalLayoutDirection.current
     val categories = remember(data) { data.categories.associateBy { it.id } }
     val accountNames = remember(data) { data.accounts.associate { it.id to it.name } }
     val groups = remember(data) { groupByDate(sortTransactions(data.transactions)) }
@@ -101,18 +114,33 @@ fun TransactionsScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        // Bottom room for the floating Add expense button.
-        contentPadding = PaddingValues(start = space.lg, end = space.lg, top = space.xl, bottom = 96.dp),
+        state = listState,
+        // Clear of the glass bars above and below, which the rows scroll under.
+        contentPadding = PaddingValues(
+            start = space.lg + contentPadding.calculateStartPadding(layout),
+            end = space.lg + contentPadding.calculateEndPadding(layout),
+            top = space.xl + contentPadding.calculateTopPadding(),
+            bottom = space.xl + contentPadding.calculateBottomPadding(),
+        ),
         verticalArrangement = Arrangement.spacedBy(space.sm),
     ) {
         item {
-            Column(Modifier.padding(bottom = space.sm)) {
-                Text("Transactions", style = MaterialTheme.typography.headlineSmall)
+            // The web's header: the title at xl/600, the cycle (its "This
+            // cycle" picker, read-only here), then the count and totals.
+            Column(Modifier.padding(bottom = space.sm), verticalArrangement = Arrangement.spacedBy(space.xs)) {
+                Text("Transactions", style = MaterialTheme.typography.titleLarge)
                 Text(
                     text = "${cycle.start.format(dayMonth)} to ${cycle.end.format(dayMonth)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                if (data.transactions.isNotEmpty()) {
+                    Text(
+                        text = listSummary(data.transactions),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
 
@@ -215,10 +243,11 @@ fun TransactionsScreen(
 
 // ── A row ──────────────────────────────────────────────────────────────────
 
-private data class TypeStyle(val icon: Int, val soft: Color, val strong: Color)
+internal data class TypeStyle(val icon: Int, val soft: Color, val strong: Color)
 
+/** A row's icon and colours by type: shared with Home's Recent card. */
 @Composable
-private fun typeStyle(type: TxType): TypeStyle {
+internal fun typeStyle(type: TxType): TypeStyle {
     val c = KiraTheme.colors
     return when (type) {
         TxType.EXPENSE -> TypeStyle(R.drawable.ic_money_out, c.dangerSoft, c.dangerStrong)
@@ -296,7 +325,8 @@ private fun TransactionSheet(
                     Icon(painterResource(style.icon), contentDescription = null, tint = style.strong, modifier = Modifier.size(16.dp))
                 }
                 Spacer(Modifier.width(space.md))
-                Text(txRowTitle(tx, categories), style = MaterialTheme.typography.titleMedium)
+                // The web's DialogTitle: text-base, medium.
+                Text(txRowTitle(tx, categories), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             }
 
             // 2. The one number.
@@ -307,34 +337,39 @@ private fun TransactionSheet(
                 Text(txRowAmount(tx), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = style.strong)
             }
 
-            // 3. Supporting facts. Muted labels, plain values.
-            Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
+            // 3. Supporting facts, labelled by an icon rather than a word,
+            // as the web does (§2: labels are a last resort). A formatted
+            // date needs neither.
+            Column(verticalArrangement = Arrangement.spacedBy(space.md)) {
                 val date = LocalDate.parse(tx.date).format(longDate)
                 val time = tx.time?.let { runCatching { LocalTime.parse(it).format(clock) }.getOrNull() }
-                Fact("Date", if (time != null) "$date at $time" else date)
+                Text(if (time != null) "$date at $time" else date, style = MaterialTheme.typography.bodyMedium)
                 Fact(
-                    if (tx.type == TxType.TRANSFER) "Accounts" else "Account",
+                    R.drawable.ic_wallet,
                     if (tx.type == TxType.TRANSFER) {
                         "${accountNames[tx.accountId] ?: "Unknown account"} → ${tx.toAccountId?.let { accountNames[it] } ?: "Unknown account"}"
                     } else {
                         accountNames[tx.accountId] ?: "Unknown account"
                     },
                 )
-                categoryLine(tx, categories)?.let { Fact("Category", it) }
-                if (tx.type == TxType.INCOME) Fact("Source", incomeSourceMeta(incomeSourceOf(tx)).label)
+                categoryLine(tx, categories)?.let { Fact(R.drawable.ic_tag, it) }
+                // Source is income's category, so it takes the same tag.
+                if (tx.type == TxType.INCOME) Fact(R.drawable.ic_tag, incomeSourceMeta(incomeSourceOf(tx)).label)
                 whoseMoneyLabel(tx, ::formatRinggit)?.let { whose ->
                     Fact(
-                        "Whose money",
+                        R.drawable.ic_users,
                         if (isSplitExpense(tx)) "$whose · ${formatRinggit(ownShare(tx))} yours" else whose,
                     )
                 }
-                tx.note?.takeIf { it.isNotEmpty() && tx.type != TxType.INCOME }?.let { Fact("Note", it) }
+                tx.note?.takeIf { it.isNotEmpty() && tx.type != TxType.INCOME }?.let { Fact(R.drawable.ic_note, it, muted = true) }
             }
 
             // 4. The action. 5. The way out, below a divider.
             Column {
                 if (canEditOnPhone(tx)) {
                     Button(onClick = onEdit, modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget)) {
+                        Icon(painterResource(R.drawable.ic_pencil), contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(space.sm))
                         Text("Edit")
                     }
                 } else {
@@ -348,11 +383,16 @@ private fun TransactionSheet(
                 Spacer(Modifier.height(space.lg))
                 HorizontalDivider()
                 Row(Modifier.fillMaxWidth().padding(top = space.sm), horizontalArrangement = Arrangement.End) {
-                    // The web's destructive token, which ui-patterns.md keeps
-                    // far from primary. danger-strong is a salmon that sits
-                    // next to the orange Edit button and reads as its twin.
-                    TextButton(onClick = onDelete) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    // The web's ghost button: muted until pressed, so Delete
+                    // sits a tier below Edit (§2). The red is kept for the
+                    // confirm step, where deleting is the primary action.
+                    TextButton(
+                        onClick = onDelete,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+                    ) {
+                        Icon(painterResource(R.drawable.ic_trash), contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(space.sm))
+                        Text("Delete")
                     }
                 }
             }
@@ -367,16 +407,24 @@ private fun categoryLine(tx: Transaction, categories: Map<String, Category>): St
     return if (parent.id != cat.id) "${parent.name} › ${cat.name}" else parent.name
 }
 
+/** One fact under a 16dp muted icon: the web's `flex items-center gap-2`. */
 @Composable
-private fun Fact(label: String, value: String) {
-    Row(Modifier.fillMaxWidth()) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(104.dp),
+private fun Fact(icon: Int, value: String, muted: Boolean = false) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        Icon(
+            painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Centred on the first line: 20sp line, 16dp icon.
+            modifier = Modifier.padding(top = 2.dp).size(16.dp),
         )
-        Text(value, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(KiraTheme.spacing.sm))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -387,6 +435,7 @@ private fun Fact(label: String, value: String) {
  * body says what changes and then, smaller, what does not; Cancel outlined,
  * the destructive action solid, here and only here.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DeleteDialog(
     tx: Transaction,
@@ -405,37 +454,45 @@ private fun DeleteDialog(
         TxType.TRANSFER -> "This removes the $amount transfer" +
             (if (from != null && to != null) " and moves $amount back from $to to $from." else ".")
     }
-    AlertDialog(
-        onDismissRequest = { if (!deleting) onDismiss() },
-        title = { Text("Delete $title?") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.md)) {
+    BasicAlertDialog(onDismissRequest = { if (!deleting) onDismiss() }) {
+        Surface(
+            shape = AlertDialogDefaults.shape,
+            color = AlertDialogDefaults.containerColor,
+            tonalElevation = AlertDialogDefaults.TonalElevation,
+        ) {
+            val space = KiraTheme.spacing
+            Column(Modifier.padding(space.xl), verticalArrangement = Arrangement.spacedBy(space.md)) {
+                // The web's DialogTitle: text-base, medium.
+                Text("Delete $title?", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Text(changes, style = MaterialTheme.typography.bodyMedium)
                 Text(
                     "Nothing else is touched: your other transactions, accounts and categories stay as they are.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                // The web's footer at phone width (flex-col-reverse): both
+                // full width, the action on top, Cancel under it.
+                Column(Modifier.padding(top = space.sm), verticalArrangement = Arrangement.spacedBy(space.sm)) {
+                    Button(
+                        onClick = {
+                            deleting = true
+                            onConfirm { deleting = false }
+                        },
+                        enabled = !deleting,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
+                        // The web's `destructive-solid`, white on crimson.
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = Color.White,
+                        ),
+                    ) { Text(if (deleting) "Deleting…" else "Delete") }
+                    OutlinedButton(
+                        onClick = onDismiss,
+                        enabled = !deleting,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
+                    ) { Text("Cancel") }
+                }
             }
-        },
-        dismissButton = {
-            OutlinedButton(onClick = onDismiss, enabled = !deleting) { Text("Cancel") }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    deleting = true
-                    onConfirm { deleting = false }
-                },
-                enabled = !deleting,
-                // The web's `destructive-solid`: the same crimson as the
-                // sheet's Delete link, white on it. `danger` is lighter and
-                // leaves white text faint.
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = Color.White,
-                ),
-            ) { Text(if (deleting) "Deleting…" else "Delete") }
-        },
-    )
+        }
+    }
 }
