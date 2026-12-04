@@ -10,6 +10,7 @@ protocol CycleSource: Sendable {
     func loadCycle(uid: String, profile: Profile, range: CycleRange) async throws -> CycleData
     func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction]
     func hasTransactionBefore(uid: String, date: String) async throws -> Bool
+    func deleteTransaction(uid: String, id: String, effect: BalanceEffect, activity: String) async throws -> SaveOutcome
 }
 
 extension FirestoreRepository: CycleSource {}
@@ -134,6 +135,24 @@ final class HomeModel {
     }
 
     func retry(uid: String) async { await load(uid: uid, force: true) }
+
+    /// Android's HomeViewModel.delete: the row, the balance put back and the
+    /// activity line in one batch; folded in locally once written or queued.
+    /// Nil when it failed, and then nothing on screen has changed.
+    func delete(uid: String, tx: KiraCore.Transaction) async -> SaveOutcome? {
+        guard let data = state.data else { return nil }
+        do {
+            let outcome = try await source.deleteTransaction(
+                uid: uid, id: tx.id,
+                effect: onlyKnownAccounts(deleteBalanceEffect(tx), data.accounts.map(\.id)),
+                activity: deletedActivity(tx, data.categories))
+            recordDeleted(tx)
+            return outcome
+        } catch {
+            log.error("delete failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
 
     // ── Folding this phone's own writes in, without a read ──────────────────
     // A re-fetch costs every category again against the daily quota, and

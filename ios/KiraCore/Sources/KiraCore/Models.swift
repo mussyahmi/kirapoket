@@ -11,7 +11,7 @@ public enum IncomeSource: String, Codable, Sendable { case earned, gift, returne
 
 public enum BudgetType: String, Codable, Sendable { case cycle, daily }
 
-public struct Transaction: Codable, Equatable, Sendable {
+public struct Transaction: Codable, Equatable, Sendable, Identifiable {
     public var id: String = ""
     public var type: TxType = .expense
     public var amount: Double = 0

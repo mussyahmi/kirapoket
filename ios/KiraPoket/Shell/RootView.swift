@@ -12,6 +12,8 @@ struct RootView: View {
     @State private var home: HomeModel
     @State private var tab: RootTab = .home
     @State private var adding = false
+    /// The row the form opens on; nil adds a new one.
+    @State private var editing: KiraCore.Transaction?
     @State private var message: String?
     private let uid: String
 
@@ -31,10 +33,13 @@ struct RootView: View {
         .overlay(alignment: .bottomTrailing) { addCircle.ignoresSafeArea(.keyboard) }
         .tint(KiraTheme.color("primary"))
         .toast($message)
-        .sheet(isPresented: $adding) {
-            AddPlaceholder()
+        .sheet(isPresented: $adding, onDismiss: { editing = nil }) {
+            AddPlaceholder(editing: editing)
         }
         .task(id: uid) { await home.load(uid: uid) }
+        #if DEBUG
+        .onAppear { if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions } }
+        #endif
     }
 
     /// Centred on the tab bar's own height, on its trailing side.
@@ -45,10 +50,10 @@ struct RootView: View {
             .frame(width: 56, height: 56)
         Group {
             if #available(iOS 26, *) {
-                Button { adding = true } label: { label }
+                Button { editing = nil; adding = true } label: { label }
                     .glassEffect(.regular.tint(KiraTheme.color("primary")).interactive(), in: Circle())
             } else {
-                Button { adding = true } label: { label.background(KiraTheme.color("primary"), in: Circle()) }
+                Button { editing = nil; adding = true } label: { label.background(KiraTheme.color("primary"), in: Circle()) }
                     .shadow(color: .black.opacity(0.18), radius: KiraTheme.shadowRadius("e4"), y: 8)
             }
         }
@@ -68,7 +73,7 @@ struct RootView: View {
 
     private var transactionsTab: some View {
         NavigationStack {
-            TransactionsPlaceholder(model: home, uid: uid, onMessage: { message = $0 })
+            TransactionsView(home: home, uid: uid, onEdit: { editing = $0; adding = true }, onMessage: { message = $0 })
                 .navigationTitle("Transactions")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
@@ -88,21 +93,8 @@ struct RootView: View {
     }
 }
 
-/// Until Task 11: Home's state, as a list would read it.
-private struct TransactionsPlaceholder: View {
-    let model: HomeModel
-    let uid: String
-    let onMessage: (String) -> Void
-
-    var body: some View {
-        List {
-            Text(listSummary(model.state.data?.transactions ?? []))
-        }
-        .refreshable { if let m = await model.refresh(uid: uid) { onMessage(m) } }
-    }
-}
-
 /// Until Task 12.
 private struct AddPlaceholder: View {
-    var body: some View { Text("Add transaction").presentationDetents([.medium]) }
+    let editing: KiraCore.Transaction?
+    var body: some View { Text(editing == nil ? "Add transaction" : "Edit transaction").presentationDetents([.medium]) }
 }

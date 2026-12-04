@@ -55,5 +55,9 @@ struct DemoSource: CycleSource {
     }
 
     func hasTransactionBefore(uid: String, date: String) async throws -> Bool { true }
+    /// Writes nothing: the demo has no server.
+    func deleteTransaction(uid: String, id: String, effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
+        .saved(id: id)
+    }
 }
 #endif

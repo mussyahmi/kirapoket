@@ -5,7 +5,7 @@ import SwiftUI
 private let DUE_COLLAPSE = 5
 private let ACCOUNTS_COLLAPSE = 4
 
-private extension View {
+extension View {
     func muted() -> some View { foregroundStyle(KiraTheme.color("muted-foreground")) }
 }
 

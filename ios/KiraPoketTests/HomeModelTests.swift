@@ -23,6 +23,13 @@ final class HomeModelTests: XCTestCase {
         }
         func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] { [] }
         func hasTransactionBefore(uid: String, date: String) async throws -> Bool { false }
+        var failDelete = false
+        var deleted: [(String, BalanceEffect, String)] = []
+        func deleteTransaction(uid: String, id: String, effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
+            if failDelete { throw Offline() }
+            deleted.append((id, effect, activity))
+            return .saved(id: id)
+        }
     }
 
     func model(_ src: FakeSource) -> HomeModel { HomeModel(source: src, today: { LocalDate(iso: "2026-12-04")! }) }
@@ -72,5 +79,31 @@ final class HomeModelTests: XCTestCase {
         let message = await m.step(uid: "u", by: 1)
         XCTAssertNil(message)
         XCTAssertEqual(m.state.offset, 0)
+    }
+
+    func testADeleteWritesTheReverseEffectAndFoldsIn() async {
+        let src = FakeSource()
+        let m = model(src)
+        await m.load(uid: "u")
+        let reads = src.loads
+        let outcome = await m.delete(uid: "u", tx: src.tx)
+        XCTAssertEqual(outcome, .saved(id: "t1"))
+        XCTAssertEqual(src.deleted.count, 1)
+        XCTAssertEqual(src.deleted.first?.1.first?.0, "bank")
+        XCTAssertEqual(src.deleted.first?.1.first?.1, 12.5, "the expense goes back in the account")
+        XCTAssertEqual(src.loads, reads, "no read")
+        XCTAssertEqual(m.state.data?.transactions.count, 0)
+        XCTAssertEqual(m.state.data?.accounts.first?.balance, 112.5)
+    }
+
+    func testAFailedDeleteChangesNothing() async {
+        let src = FakeSource()
+        let m = model(src)
+        await m.load(uid: "u")
+        src.failDelete = true
+        let outcome = await m.delete(uid: "u", tx: src.tx)
+        XCTAssertNil(outcome)
+        XCTAssertEqual(m.state.data?.transactions.count, 1)
+        XCTAssertEqual(m.state.data?.accounts.first?.balance, 100)
     }
 }
