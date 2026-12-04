@@ -633,7 +633,8 @@ private fun ConfirmSheet(
                 if (preview.note.isNotEmpty()) Detail("Note", preview.note)
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
+            // Empty only when the row's account no longer exists: nothing moves.
+            if (preview.impacts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
                 Caption("ACCOUNT IMPACT")
                 // One panel per account that moves: an edit that switches
                 // account moves two, one back and one out.

@@ -254,7 +254,9 @@ final class AddExpenseModel {
     func preview() -> ExpensePreview? {
         guard validateTransactionDraft(draft()) == nil else { return nil }
         let tx = transaction()
-        guard let account = accounts.first(where: { $0.id == form.accountId }) else { return nil }
+        // An old row's account may since have been deleted on the web: it
+        // still saves, named as the detail sheet names it, and moves nothing.
+        let account = accounts.first { $0.id == form.accountId }
         let effect = effect(tx)
         let moved = data.accounts.filter { a in effect.contains { $0.0 == a.id } }
         let inLoadedCycle = form.date >= cycle.start && form.date <= cycle.end
@@ -267,13 +269,13 @@ final class AddExpenseModel {
         }()
         return ExpensePreview(
             type: tx.type, amount: tx.amount, date: form.date, time: form.hhmm,
-            accountName: account.name,
+            accountName: account?.name ?? "Unknown account",
             toAccountName: tx.toAccountId.flatMap { id in accounts.first { $0.id == id }?.name },
             categoryPath: tx.type == .expense ? categoryPath(tx.categoryId, data.categories) : "",
             sourceLabel: sourceLabel,
             sourceExcluded: meta.map { !$0.isIncome } ?? false,
             note: form.note.trimmingCharacters(in: .whitespacesAndNewlines),
-            impacts: (moved.isEmpty ? [account] : moved).map {
+            impacts: (moved.isEmpty ? (account.map { [$0] } ?? []) : moved).map {
                 AccountImpact(account: $0, before: $0.balance, after: projectedBalance($0.balance, effect, $0.id))
             },
             // An item only, inside the cycle this phone loaded, and only your part.
@@ -297,9 +299,10 @@ final class AddExpenseModel {
 
     func dismissConfirm() { form.confirming = false }
 
-    /// One write however many times it is called while in flight.
+    /// One write however many times it is called: while in flight, and
+    /// after it landed while the form is still closing.
     func save() async -> SaveOutcome? {
-        guard !form.saving else { return nil }
+        guard !form.saving, form.outcome == nil else { return nil }
         let tx = transaction()
         form.saving = true
         form.error = nil

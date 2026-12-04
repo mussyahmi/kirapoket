@@ -27,6 +27,10 @@ android {
         versionName = "0.1.0"
     }
 
+    // View model tests run on the JVM: android.util.Log answers with defaults
+    // there instead of throwing.
+    testOptions { unitTests.isReturnDefaultValues = true }
+
     // The upload key lives outside the repo (~/.kirapoket/upload.jks), its
     // passwords in ~/.gradle/gradle.properties, so neither can be committed.
     // Without them, `assembleRelease` still builds, unsigned: a clone or CI
@@ -109,4 +113,12 @@ dependencies {
     implementation(libs.googleid)
     // Turns Firebase's Task API into something a coroutine can await.
     implementation(libs.kotlinx.coroutines.play.services)
+
+    testImplementation(libs.kotlin.test.junit5)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testRuntimeOnly(libs.junit.platform.launcher)
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }

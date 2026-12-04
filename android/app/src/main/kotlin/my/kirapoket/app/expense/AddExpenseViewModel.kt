@@ -12,6 +12,7 @@ import my.kirapoket.app.data.Account
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.app.data.SaveOutcome
+import my.kirapoket.app.data.TransactionWriter
 import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.BudgetImpact
 import my.kirapoket.core.Category
@@ -116,7 +117,7 @@ class AddExpenseViewModel(
     private val cycle: CycleRange,
     /** The transaction being edited, or null to add a new one. */
     private val editing: Transaction? = null,
-    private val repository: FirestoreRepository = FirestoreRepository(),
+    private val repository: TransactionWriter = FirestoreRepository(),
     today: LocalDate = LocalDate.now(),
     now: LocalTime = LocalTime.now(),
 ) : ViewModel() {
@@ -305,7 +306,9 @@ class AddExpenseViewModel(
     fun preview(form: ExpenseForm): ExpensePreview? {
         if (validateTransactionDraft(form.toDraft()) != null) return null
         val tx = form.toTransaction()
-        val account = accounts.firstOrNull { it.id == form.accountId } ?: return null
+        // An old row's account may since have been deleted on the web: it
+        // still saves, named as the detail sheet names it, and moves nothing.
+        val account = accounts.firstOrNull { it.id == form.accountId }
         val effect = effect(tx)
         val moved = data.accounts.filter { it.id in effect }
         val inLoadedCycle = !form.date.isBefore(cycle.start) && !form.date.isAfter(cycle.end)
@@ -315,7 +318,7 @@ class AddExpenseViewModel(
             amount = tx.amount,
             date = form.date,
             time = form.time,
-            accountName = account.name,
+            accountName = account?.name ?: "Unknown account",
             toAccountName = tx.toAccountId?.let { id -> accounts.firstOrNull { it.id == id }?.name },
             // The web shows a path for an expense only.
             categoryPath = if (tx.type == TxType.EXPENSE) categoryPath(tx.categoryId, data.categories) else "",
@@ -328,7 +331,7 @@ class AddExpenseViewModel(
             },
             sourceExcluded = sourceMeta != null && !sourceMeta.isIncome,
             note = form.note.trim(),
-            impacts = moved.ifEmpty { listOf(account) }.map {
+            impacts = moved.ifEmpty { listOfNotNull(account) }.map {
                 AccountImpact(it, it.balance, projectedBalance(it.balance, effect, it.id))
             },
             // Only an item, as on the web, and only inside the cycle this
@@ -375,7 +378,9 @@ class AddExpenseViewModel(
 
     fun save() {
         val form = _form.value
-        if (form.saving) return
+        // Once while in flight, and not again after it landed while the
+        // form is still closing.
+        if (form.saving || form.outcome != null) return
         val tx = form.toTransaction()
         _form.update { it.copy(saving = true, error = null) }
 

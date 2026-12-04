@@ -43,6 +43,8 @@ struct ConfirmSheet: View {
                     if !preview.note.isEmpty { Detail("Note", preview.note) }
                 }
 
+                // Empty only when the row's account no longer exists: nothing moves.
+                if !preview.impacts.isEmpty {
                 VStack(alignment: .leading, spacing: space.sm) {
                     Caption("ACCOUNT IMPACT")
                     // One panel per account that moves: an edit that switches
@@ -62,6 +64,8 @@ struct ConfirmSheet: View {
                             }
                         }
                     }
+                }
+
                 }
 
                 if let b = preview.budget {

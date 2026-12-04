@@ -78,4 +78,42 @@ final class AddExpenseModelTests: XCTestCase {
         XCTAssertEqual(m.form.amount, "12.5")
         XCTAssertFalse(m.form.saving)
     }
+
+    /// Review finding: an old row whose account was deleted on the web must
+    /// still open a confirm step that can save, not an empty sheet.
+    func testARowOnADeletedAccountStillPreviewsAndSaves() async {
+        let w = SuspendingWriter()
+        let data = CycleData(
+            profile: Profile(salaryDay: 25, cycleStarts: [:]),
+            accounts: [Account(id: "bank", name: "Bank", type: "bank", balance: 100, archived: false, earmarked: false)],
+            categories: [], transactions: [])
+        let cycle = CycleRange(start: LocalDate(iso: "2026-11-25")!, end: LocalDate(iso: "2026-12-24")!)
+        let old = KiraCore.Transaction(id: "t1", type: .transfer, amount: 20, date: "2026-12-01", accountId: "gone", toAccountId: "bank")
+        let m = AddExpenseModel(uid: "u", data: data, cycle: cycle, editing: old, writer: w,
+                                today: LocalDate(iso: "2026-12-04")!, now: (9, 0))
+        m.setNote("fixed the note")
+        _ = await m.submit()
+        XCTAssertTrue(m.form.confirming)
+        let preview = m.preview()
+        XCTAssertNotNil(preview, "the confirm sheet has something to show")
+        XCTAssertEqual(preview?.accountName, "Unknown account")
+        XCTAssertFalse(preview?.impacts.contains { $0.account.id == "gone" } ?? true)
+    }
+
+    /// Review finding: a tap while the closing form is animating away must
+    /// not log the same expense again.
+    func testASecondSaveAfterASuccessfulOneWritesNothing() async {
+        let w = SuspendingWriter()
+        let m = model(w)
+        let first = Task { await m.save() }
+        await waitForWrite(w)
+        w.answer()
+        _ = await first.value
+        let again = Task { await m.save() }
+        for _ in 0..<50 { await Task.yield() }
+        w.answer() // in case it wrote, so the test fails rather than hangs
+        let second = await again.value
+        XCTAssertNil(second)
+        XCTAssertEqual(w.adds, 1)
+    }
 }

@@ -111,9 +111,21 @@ data class CycleData(
         }
 }
 
+/** What the transaction form writes: [FirestoreRepository] adopts it; tests pass a fake. */
+interface TransactionWriter {
+    suspend fun addTransaction(uid: String, fields: Map<String, Any>, effect: BalanceEffect, activityDescription: String): SaveOutcome
+    suspend fun updateTransaction(
+        uid: String,
+        id: String,
+        fields: Map<String, Any?>,
+        effect: BalanceEffect,
+        activityDescription: String,
+    ): SaveOutcome
+}
+
 class FirestoreRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-) {
+) : TransactionWriter {
 
     /**
      * Everything for one cycle, in as few reads as the layout allows.
@@ -192,7 +204,7 @@ class FirestoreRepository(
      * computed from what was loaded: the web may have moved it since. See
      * [commit] for what happens with no signal.
      */
-    suspend fun addTransaction(
+    override suspend fun addTransaction(
         uid: String,
         fields: Map<String, Any>,
         effect: BalanceEffect,
@@ -210,7 +222,7 @@ class FirestoreRepository(
      * activity entry, in one batch, as the web's `updateTransaction` does. A
      * null value in [fields] deletes that field, as `undefined` does there.
      */
-    suspend fun updateTransaction(
+    override suspend fun updateTransaction(
         uid: String,
         id: String,
         fields: Map<String, Any?>,
