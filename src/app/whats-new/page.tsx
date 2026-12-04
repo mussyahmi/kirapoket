@@ -56,6 +56,14 @@ const releases: Release[] = [
         type: "fix",
         text: "Drop-down lists, like the one for picking an account, are now frosted glass like every other menu, and stay easy to read over whatever is behind them",
       },
+      {
+        type: "fix",
+        text: "Deleting a transaction is quicker. The confirm box closes as soon as you tap Delete, and a short message tells you it is gone, or that nothing was changed if it could not be deleted",
+      },
+      {
+        type: "fix",
+        text: "On your phone, an empty Transactions page or Recent list now points you to the + button to log your first one",
+      },
     ],
   },
   {
