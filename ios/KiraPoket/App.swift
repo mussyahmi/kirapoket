@@ -1,18 +1,23 @@
+import FirebaseCore
+import GoogleSignIn
 import SwiftUI
 
 @main
 struct KiraPoketApp: App {
+    @State private var auth: AuthModel
+
+    init() {
+        FirebaseApp.configure()
+        _auth = State(initialValue: AuthModel())
+    }
+
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                KiraTheme.color("background").ignoresSafeArea()
-                KiraCard {
-                    KiraCardTitle("KiraPoket")
-                    Text("Nunito, from the web's tokens.").font(KiraTheme.font("sm"))
-                        .foregroundStyle(KiraTheme.color("muted-foreground"))
-                }
-                .padding(KiraTheme.spacing.lg)
+            Group {
+                if auth.user == nil { SignInView() } else { RootView() }
             }
+            .environment(auth)
+            .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
         }
     }
 }
