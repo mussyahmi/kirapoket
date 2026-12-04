@@ -48,6 +48,14 @@ const releases: Release[] = [
         type: "fix",
         text: "On the What's new and Privacy pages, the top bar no longer slides away as you scroll. It stays put and turns to frosted glass, like everywhere else",
       },
+      {
+        type: "fix",
+        text: "The highlight in the bottom bar now slides across to the tab you tap, with a little stretch, instead of jumping there",
+      },
+      {
+        type: "fix",
+        text: "Drop-down lists, like the one for picking an account, are now frosted glass like every other menu, and stay easy to read over whatever is behind them",
+      },
     ],
   },
   {

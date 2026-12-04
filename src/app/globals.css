@@ -256,6 +256,15 @@
   --shadow-lit: inset 0 1px 1px rgb(255 255 255 / 0.1);
 }
 
+/* The bottom bar's lens stretching toward the tab it slides to, then
+   settling; as MariSolat's bar does (kaca-regang). */
+@keyframes lens-squash {
+  0%   { transform: scale(1, 1); }
+  35%  { transform: scale(1.28, 0.9); }
+  70%  { transform: scale(0.96, 1.03); }
+  100% { transform: scale(1, 1); }
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

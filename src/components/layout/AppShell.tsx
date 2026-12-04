@@ -133,22 +133,9 @@ export function AppShell({
   const [supportOpen, setSupportOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Liquid Glass sliding lens over the active bottom-nav tab
-  const navRef = useRef<HTMLElement>(null);
-  const pillRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const [lens, setLens] = useState({ x: 0, top: 0, w: 0, h: 0, show: false });
-  const [lensReady, setLensReady] = useState(false);
-  // Transient"liquid" squash applied while the lens is in transit
-  const [stretch, setStretch] = useState({ active: false, toRight: true });
-  // Whether the lens should animate itself. Only a real tab change earns the
-  // springy slide; a scroll reflow must not, or the lens visibly wobbles as it
-  // chases the bar's own 350ms resize.
-  const [lensAnimating, setLensAnimating] = useState(false);
-  // The lens slide and squash are decorative, so they are dropped entirely when
-  // the user asks for reduced motion — not just the deferred navigation.
+  // The lens slide and squash are decorative, so they are dropped entirely
+  // when the user asks for reduced motion.
   const [reducedMotion, setReducedMotion] = useState(false);
-  const prevIdxRef = useRef<number | null>(null);
-  const stretchTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Setup-gated tabs unlock once setup is done — but never re-lock once transactions exist
   // Logging only needs an account now — salary day is optional (defaults to a
@@ -194,57 +181,21 @@ export function AppShell({
     setMenuOpen(false);
   }, [pathname]);
 
-  // Position the sliding lens over the active tab; it animates between tabs via CSS
-  useEffect(() => {
-    const nav = navRef.current;
-    const measure = () => {
-      const activeIdx = bottomNavItems.findIndex(
-        (it) => pathname === it.href || pathname.startsWith(it.href + "/"),
-      );
-      const idx = activeIdx;
-      const pill = pillRefs.current[idx];
-      if (!nav || !pill) {
-        setLens((l) => ({ ...l, show: false }));
-        return;
-      }
-      const nr = nav.getBoundingClientRect();
-      const pr = pill.getBoundingClientRect();
-      const x = pr.left - nr.left;
-      // Squash toward the direction of travel, but only on a real tab change
-      // (not on first paint, resize, or the scroll shrink/grow reflow)
-      const prevIdx = prevIdxRef.current;
-      const tabChanged = prevIdx != null && prevIdx >= 0 && prevIdx !== idx;
-      // The bar resizes continuously while scrolling, so this remeasures every
-      // frame — with no transition the lens stays glued to its pill instead of
-      // easing toward a target that has already moved again.
-      setLensAnimating(tabChanged && !reducedMotion);
-      if (tabChanged && !reducedMotion) {
-        setStretch({ active: true, toRight: idx > prevIdx });
-        if (stretchTimer.current) clearTimeout(stretchTimer.current);
-        stretchTimer.current = setTimeout(
-          () => setStretch((s) => ({ ...s, active: false })),
-          230,
-        );
-      }
-      prevIdxRef.current = idx;
-      setLens({
-        x,
-        top: pr.top - nr.top,
-        w: pr.width,
-        h: pr.height,
-        show: true,
-      });
-      setLensReady(true);
-    };
-    const raf = requestAnimationFrame(measure);
-    const ro = new ResizeObserver(() => requestAnimationFrame(measure));
-    if (nav) ro.observe(nav);
-    return () => {
-      cancelAnimationFrame(raf);
-      ro.disconnect();
-      if (stretchTimer.current) clearTimeout(stretchTimer.current);
-    };
-  }, [pathname, setupGated, unsettledCount, reducedMotion]);
+  // The lens sits on the active tab by its index, as MariSolat's bar does:
+  // a spring transform that is always on, so it slides the moment the page
+  // changes, and a squash toward the new tab each time it moves. Nothing is
+  // measured, so no later reflow can cut the slide short.
+  const lensIdx = bottomNavItems.findIndex(
+    (it) => pathname === it.href || pathname.startsWith(it.href + "/"),
+  );
+  const [prevLensIdx, setPrevLensIdx] = useState(lensIdx);
+  const [squash, setSquash] = useState({ count: 0, toRight: true });
+  if (prevLensIdx !== lensIdx) {
+    setPrevLensIdx(lensIdx);
+    if (prevLensIdx >= 0 && lensIdx >= 0) {
+      setSquash((q) => ({ count: q.count + 1, toRight: lensIdx > prevLensIdx }));
+    }
+  }
 
   // Central quick-add button: shown unless read-only, and optimistically during
   // load so it doesn't flash out on refresh before profile/accounts arrive
@@ -252,11 +203,13 @@ export function AppShell({
     !isReadOnly && (setupComplete || loadingProfile || loadingAccounts);
 
   // One tab of the iOS 26 tab bar: icon over a small label, the glass lens
-  // behind the active one. i must stay the bottomNavItems index.
-  const renderNavItem = (
-    { href, label, icon: Icon, requiresSetup }: (typeof bottomNavItems)[number],
-    i: number,
-  ) => {
+  // behind the active one.
+  const renderNavItem = ({
+    href,
+    label,
+    icon: Icon,
+    requiresSetup,
+  }: (typeof bottomNavItems)[number]) => {
     const disabled = requiresSetup && setupGated;
     const active = isActive(href);
     const pillCls = cn(
@@ -285,9 +238,6 @@ export function AppShell({
         className="flex flex-1 min-w-0 items-center justify-center select-none"
       >
         <span
-          ref={(el) => {
-            pillRefs.current[i] = el;
-          }}
           className={cn(pillCls, "opacity-40 text-muted-foreground")}
         >
           <span className="relative">
@@ -316,9 +266,6 @@ export function AppShell({
         className="flex flex-1 min-w-0 items-center justify-center"
       >
         <span
-          ref={(el) => {
-            pillRefs.current[i] = el;
-          }}
           className={cn(pillCls, active ? "text-primary" : "text-foreground")}
         >
           {/* Active is carried by weight as well as colour, so the two
@@ -614,7 +561,6 @@ export function AppShell({
         )}
       >
         <nav
-          ref={navRef}
           aria-label="Main"
           className={cn(
             "relative flex h-16 flex-1 min-w-0 items-center rounded-full px-1 pointer-events-auto",
@@ -629,30 +575,37 @@ export function AppShell({
           {/* The lens: clear glass behind the active tab, as iOS draws it.
               Neutral, not tinted; the tab's own icon and label carry the
               colour. */}
-          {lens.show && (
+          {lensIdx >= 0 && (
             <span
               aria-hidden
+              className="pointer-events-none absolute inset-y-2 left-1 z-0"
               style={{
-                left: lens.x,
-                top: lens.top,
-                width: lens.w,
-                height: lens.h,
-                transformOrigin: stretch.toRight ? "left center" : "right center",
-                transform: `scaleX(${stretch.active ? 1.18 : 1})`,
-                transition:
-                  lensReady && lensAnimating
-                    ? "left 450ms cubic-bezier(0.34,1.4,0.5,1), top 450ms cubic-bezier(0.34,1.4,0.5,1), width 450ms cubic-bezier(0.34,1.4,0.5,1), height 450ms cubic-bezier(0.34,1.4,0.5,1), transform 300ms cubic-bezier(0.5,0,0.2,1)"
-                    : undefined,
+                width: `calc((100% - 0.5rem) / ${bottomNavItems.length})`,
+                transform: `translateX(${lensIdx * 100}%)`,
+                transition: reducedMotion
+                  ? undefined
+                  : "transform 520ms cubic-bezier(0.34,1.45,0.55,1)",
               }}
-              className={cn(
-                "pointer-events-none absolute z-0 rounded-full",
-                "bg-black/[0.06] dark:bg-white/[0.12]",
-                "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",
-                "shadow-[var(--shadow-lit)]",
-              )}
-            />
+            >
+              <span
+                key={squash.count}
+                className={cn(
+                  "block size-full rounded-full",
+                  "bg-black/[0.06] dark:bg-white/[0.12]",
+                  "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",
+                  "shadow-[var(--shadow-lit)]",
+                )}
+                style={{
+                  transformOrigin: squash.toRight ? "left center" : "right center",
+                  animation:
+                    squash.count > 0 && !reducedMotion
+                      ? "lens-squash 520ms cubic-bezier(0.34,1.45,0.55,1)"
+                      : undefined,
+                }}
+              />
+            </span>
           )}
-          {bottomNavItems.map((item, i) => renderNavItem(item, i))}
+          {bottomNavItems.map(renderNavItem)}
         </nav>
         {showAdd && (
           <button
