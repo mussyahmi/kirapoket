@@ -964,6 +964,204 @@
         ],
         "expect": "3 transactions · RM 0.30 out · RM 1.00 in"
       }
+    ],
+    "relativeDays": [
+      {
+        "date": "2026-12-06",
+        "today": "2026-12-06",
+        "expect": "Today"
+      },
+      {
+        "date": "2026-12-05",
+        "today": "2026-12-06",
+        "expect": "Yesterday"
+      },
+      {
+        "date": "2026-12-04",
+        "today": "2026-12-06",
+        "expect": null
+      },
+      {
+        "date": "2026-11-30",
+        "today": "2026-12-01",
+        "expect": "Yesterday"
+      },
+      {
+        "date": "2025-12-31",
+        "today": "2026-01-01",
+        "expect": "Yesterday"
+      },
+      {
+        "date": "2026-12-07",
+        "today": "2026-12-06",
+        "expect": null
+      }
+    ],
+    "itemSummaries": [
+      {
+        "transactions": [],
+        "expect": null
+      },
+      {
+        "transactions": [
+          {
+            "type": "income",
+            "amount": 4500
+          }
+        ],
+        "expect": null
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 15
+          }
+        ],
+        "expect": {
+          "count": 1,
+          "total": 15,
+          "average": 15,
+          "label": "Once"
+        }
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 15
+          },
+          {
+            "type": "expense",
+            "amount": 15
+          },
+          {
+            "type": "expense",
+            "amount": 20
+          }
+        ],
+        "expect": {
+          "count": 3,
+          "total": 50,
+          "average": 16.67,
+          "label": "3 times · RM 16.67 on average"
+        }
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 100,
+            "othersAmount": 60
+          },
+          {
+            "type": "expense",
+            "amount": 30,
+            "forOthers": true
+          },
+          {
+            "type": "transfer",
+            "amount": 50
+          }
+        ],
+        "expect": {
+          "count": 1,
+          "total": 40,
+          "average": 40,
+          "label": "Once"
+        }
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 10
+          },
+          {
+            "type": "expense",
+            "amount": 10
+          },
+          {
+            "type": "expense",
+            "amount": 10.01
+          }
+        ],
+        "expect": {
+          "count": 3,
+          "total": 30.01,
+          "average": 10,
+          "label": "3 times · RM 10.00 on average"
+        }
+      },
+      {
+        "transactions": [
+          {
+            "type": "expense",
+            "amount": 50,
+            "othersAmount": 50
+          }
+        ],
+        "expect": null
+      }
+    ],
+    "lastAdded": [
+      {
+        "transactions": [],
+        "expect": null
+      },
+      {
+        "transactions": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b"
+          }
+        ],
+        "expect": null
+      },
+      {
+        "transactions": [
+          {
+            "id": "a",
+            "createdMs": 100
+          },
+          {
+            "id": "b",
+            "createdMs": 300
+          },
+          {
+            "id": "c",
+            "createdMs": 200
+          }
+        ],
+        "expect": "b"
+      },
+      {
+        "transactions": [
+          {
+            "id": "a",
+            "createdMs": 300
+          },
+          {
+            "id": "b",
+            "createdMs": 300
+          }
+        ],
+        "expect": "a"
+      },
+      {
+        "transactions": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b",
+            "createdMs": 5
+          }
+        ],
+        "expect": "b"
+      }
     ]
   },
   "accountsTotal": {

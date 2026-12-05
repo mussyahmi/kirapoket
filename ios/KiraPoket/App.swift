@@ -11,6 +11,16 @@ struct KiraPoketApp: App {
         _auth = State(initialValue: AuthModel())
     }
 
+    /// Nil follows the phone. `-KiraLight` / `-KiraDark` force one, so the
+    /// screen tour can check both without touching the phone's settings.
+    private static var forcedScheme: ColorScheme? {
+        #if DEBUG
+        if CommandLine.arguments.contains("-KiraLight") { return .light }
+        if CommandLine.arguments.contains("-KiraDark") { return .dark }
+        #endif
+        return nil
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -22,6 +32,7 @@ struct KiraPoketApp: App {
                 #endif
             }
             .environment(auth)
+            .preferredColorScheme(Self.forcedScheme)
             .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
         }
     }

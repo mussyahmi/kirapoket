@@ -453,6 +453,8 @@ private fun DocumentSnapshot.toTransaction(): Transaction = Transaction(
     time = getString("time"),
     note = getString("note"),
     settledDebtIds = (get("settledDebtIds") as? List<*>)?.mapNotNull { it as? String },
+    // A Timestamp from either client; rows from before it existed have none.
+    createdAt = getTimestamp("createdAt")?.toDate()?.time,
 )
 
 /** What became of a save. */

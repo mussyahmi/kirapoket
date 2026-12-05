@@ -146,7 +146,10 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     val hazeState = rememberHazeState()
 
     if (formOpen && data != null && cycle != null) {
-        val before = editingId?.let { id -> data.transactions.firstOrNull { it.id == id } }
+        // Either cycle: Transactions can open a row from last cycle too.
+        val before = editingId?.let { id ->
+            (data.transactions + homeState.prevTransactions).firstOrNull { it.id == id }
+        }
         val form: AddExpenseViewModel = viewModel(
             key = "expense-form-$opened",
             factory = viewModelFactory {
@@ -232,6 +235,8 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                         tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
                             data = data,
                             cycle = cycle,
+                            prevTransactions = homeState.prevTransactions,
+                            prevCycle = homeState.prevCycle,
                             listState = listState,
                             contentPadding = bars,
                             onEdit = { tx ->
@@ -280,6 +285,9 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
                 GlassTopBar(
+                    // The screen's name, as iOS titles each tab. Home shows
+                    // until data loads, so it is the app's name until then too.
+                    title = if (tab == Tab.TRANSACTIONS && data != null && cycle != null) "Transactions" else "KiraPoket",
                     scrolled = scrolled,
                     hazeState = hazeState,
                     signedInAs = signedInAs,

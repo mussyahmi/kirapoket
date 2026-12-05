@@ -8,9 +8,10 @@ struct DemoSource: CycleSource, TransactionWriter {
     static var enabled: Bool { CommandLine.arguments.contains("-KiraDemo") }
 
     private func tx(_ id: String, _ type: TxType, _ amount: Double, _ date: String, _ account: String, cat: String? = nil,
-                    source: IncomeSource? = nil, note: String? = nil, time: String = "12:00") -> KiraCore.Transaction {
+                    source: IncomeSource? = nil, note: String? = nil, time: String = "12:00",
+                    created: Int64? = nil) -> KiraCore.Transaction {
         KiraCore.Transaction(id: id, type: type, amount: amount, date: date, accountId: account, categoryId: cat,
-                             source: source, time: time, note: note)
+                             source: source, time: time, note: note, createdAt: created)
     }
 
     func loadProfile(uid: String) async throws -> Profile { Profile(salaryDay: 25, cycleStarts: [:]) }
@@ -32,12 +33,14 @@ struct DemoSource: CycleSource, TransactionWriter {
         let s = range.start
         func d(_ n: Int) -> String { cycleKey(s.plusDays(n)) }
         let txs = [
-            tx("i1", .income, 3200, d(0), "bank", source: .earned, note: "salary"),
-            tx("e1", .expense, 86.4, d(1), "bank", cat: "groceries", note: "Weekly shop"),
-            tx("e2", .expense, 32, d(3), "cash", cat: "movies"),
-            tx("e3", .expense, 150, d(4), "bank", cat: "trip"),
-            tx("e4", .expense, 54.9, d(6), "ewallet", cat: "groceries", time: "18:30"),
-            tx("t1", .transfer, 100, d(7), "bank", note: "Top up"),
+            // created: the order they were entered, so Last added has one
+            // that is not simply the newest date.
+            tx("i1", .income, 3200, d(0), "bank", source: .earned, note: "salary", created: 1),
+            tx("e1", .expense, 86.4, d(1), "bank", cat: "groceries", note: "Weekly shop", created: 2),
+            tx("e2", .expense, 32, d(3), "cash", cat: "movies", created: 3),
+            tx("e3", .expense, 150, d(4), "bank", cat: "trip", created: 6),
+            tx("e4", .expense, 54.9, d(6), "ewallet", cat: "groceries", time: "18:30", created: 4),
+            tx("t1", .transfer, 100, d(7), "bank", note: "Top up", created: 5),
         ].map { t -> KiraCore.Transaction in var t = t; if t.type == .transfer { t.toAccountId = "ewallet" }; return t }
         return CycleData(
             profile: profile,
@@ -52,7 +55,8 @@ struct DemoSource: CycleSource, TransactionWriter {
     }
 
     func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] {
-        [tx("p1", .income, 3200, start, "bank", source: .earned), tx("p2", .expense, 310, start, "bank", cat: "groceries")]
+        [tx("p1", .income, 3200, start, "bank", source: .earned), tx("p2", .expense, 310, start, "bank", cat: "groceries"),
+         tx("p3", .expense, 95.5, end, "ewallet", cat: "groceries", time: "09:15")]
     }
 
     func hasTransactionBefore(uid: String, date: String) async throws -> Bool { true }

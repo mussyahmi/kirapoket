@@ -10,6 +10,9 @@ struct TransactionDetailSheet: View {
     let accountNames: [String: String]
     let onEdit: () -> Void
     let onDelete: () -> Void
+    /// "See all Groceries": the list narrowed to this one's category. Nil
+    /// when there is none to see (not an expense, or no category).
+    var seeAll: (name: String, action: () -> Void)? = nil
     private let space = KiraTheme.spacing
 
     var body: some View {
@@ -44,16 +47,35 @@ struct TransactionDetailSheet: View {
                     if let note = tx.note, !note.isEmpty, tx.type != .income { Fact(symbol: "note.text", value: note, muted: true) }
                 }
 
-                // 4. The action. 5. The way out, below a divider.
+                // 4. The actions, one row: See all outlined, Edit solid.
+                // 5. The way out, below a divider.
                 VStack(alignment: .leading, spacing: space.lg) {
-                    if canEditOnPhone(tx) {
-                        Button(action: onEdit) {
-                            Label("Edit", systemImage: "pencil").font(KiraTheme.font("sm", .semibold))
-                                .foregroundStyle(KiraTheme.color("primary-foreground"))
-                                .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
+                    if canEditOnPhone(tx) || seeAll != nil {
+                        HStack(spacing: space.sm) {
+                            if let seeAll {
+                                Button(action: seeAll.action) {
+                                    Text("See all \(seeAll.name)").font(KiraTheme.font("sm", .medium))
+                                        .lineLimit(1).minimumScaleFactor(0.8)
+                                        .foregroundStyle(KiraTheme.color("foreground"))
+                                        .padding(.horizontal, space.md)
+                                        .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
+                                        .overlay(RoundedRectangle(cornerRadius: KiraTheme.radius("lg"))
+                                            .strokeBorder(KiraTheme.color("border")))
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if canEditOnPhone(tx) {
+                                Button(action: onEdit) {
+                                    Label("Edit", systemImage: "pencil").font(KiraTheme.font("sm", .semibold))
+                                        .foregroundStyle(KiraTheme.color("primary-foreground"))
+                                        .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
+                                }
+                                .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+                            }
                         }
-                        .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
-                    } else {
+                    }
+                    if !canEditOnPhone(tx) {
                         // Said, not hidden: a missing Edit button reads as a bug.
                         Text("Edit this one on the website. The app can only edit your own expenses so far.")
                             .font(KiraTheme.font("xs")).muted()

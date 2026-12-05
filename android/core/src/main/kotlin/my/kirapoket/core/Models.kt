@@ -2,6 +2,7 @@ package my.kirapoket.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * The shapes the money maths works on, ported from `src/lib/types.ts`.
@@ -68,6 +69,12 @@ data class Transaction(
     val note: String? = null,
     /** Expense only: the debts a "Pay all" settled with this one payment. */
     val settledDebtIds: List<String>? = null,
+    /**
+     * When it was saved, in ms since the epoch, or null on rows from before
+     * the app wrote one. Read from Firestore's Timestamp by the app layer;
+     * not parsed from fixtures, which carry it as text.
+     */
+    @Transient val createdAt: Long? = null,
 )
 
 @Serializable

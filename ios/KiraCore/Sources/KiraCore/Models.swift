@@ -27,15 +27,19 @@ public struct Transaction: Codable, Equatable, Sendable, Identifiable {
     public var time: String? = nil
     public var note: String? = nil
     public var settledDebtIds: [String]? = nil
+    /// When it was saved, in milliseconds; nil on older rows. Read only, for
+    /// "Last added": never written back (the repository stamps new rows), and
+    /// not decoded from fixtures, as Android's @Transient field.
+    public var createdAt: Int64? = nil
 
     public init(id: String = "", type: TxType = .expense, amount: Double = 0, date: String = "",
                 accountId: String = "", toAccountId: String? = nil, categoryId: String? = nil,
                 source: IncomeSource? = nil, forOthers: Bool = false, othersAmount: Double? = nil,
-                time: String? = nil, note: String? = nil, settledDebtIds: [String]? = nil) {
+                time: String? = nil, note: String? = nil, settledDebtIds: [String]? = nil, createdAt: Int64? = nil) {
         self.id = id; self.type = type; self.amount = amount; self.date = date
         self.accountId = accountId; self.toAccountId = toAccountId; self.categoryId = categoryId
         self.source = source; self.forOthers = forOthers; self.othersAmount = othersAmount
-        self.time = time; self.note = note; self.settledDebtIds = settledDebtIds
+        self.time = time; self.note = note; self.settledDebtIds = settledDebtIds; self.createdAt = createdAt
     }
 
     enum CodingKeys: String, CodingKey {

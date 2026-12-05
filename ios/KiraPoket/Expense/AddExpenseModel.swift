@@ -319,6 +319,10 @@ final class AddExpenseModel {
             }
             var saved = tx
             saved.id = outcome.id
+            // The repository stamps a new row with the time now; the same
+            // here, so "Last added" shows it before any re-read. An edit keeps
+            // the row's own.
+            if editing == nil { saved.createdAt = Int64((Date().timeIntervalSince1970 * 1000).rounded()) }
             form.saving = false
             form.confirming = false
             form.outcome = outcome

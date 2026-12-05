@@ -70,7 +70,21 @@ class BalanceFixtureTest {
         val rows: List<Row>,
         val summary: String,
         val summaries: List<SummaryCase>,
+        val relativeDays: List<RelativeDayCase>,
+        val itemSummaries: List<ItemSummaryCase>,
+        val lastAdded: List<LastAddedCase>,
     )
+    @Serializable data class RelativeDayCase(val date: String, val today: String, val expect: String?)
+    @Serializable data class ItemTx(
+        val type: TxType,
+        val amount: Double,
+        val forOthers: Boolean = false,
+        val othersAmount: Double? = null,
+    )
+    @Serializable data class ItemExpect(val count: Int, val total: Double, val average: Double, val label: String)
+    @Serializable data class ItemSummaryCase(val transactions: List<ItemTx>, val expect: ItemExpect?)
+    @Serializable data class Created(val id: String, val createdMs: Long? = null)
+    @Serializable data class LastAddedCase(val transactions: List<Created>, val expect: String?)
     @Serializable data class TotalCase(val balances: List<Double>, val expect: Double)
     @Serializable data class AccountsTotal(val cases: List<TotalCase>)
     @Serializable data class SummaryCase(val transactions: List<SummaryTx>, val expect: String)
@@ -187,6 +201,38 @@ class BalanceFixtureTest {
         for (c in l.summaries) {
             val txs = c.transactions.map { Transaction(type = it.type, amount = it.amount, date = "2026-12-03", accountId = "a") }
             assertEquals(c.expect, listSummary(txs))
+        }
+    }
+
+    @Test
+    fun `today and yesterday are named as the web names them`() {
+        for (c in fixture.list.relativeDays) {
+            assertEquals(c.expect, relativeDay(c.date, c.today), "${c.date} on ${c.today}")
+        }
+    }
+
+    @Test
+    fun `what a filtered list cost you matches the web`() {
+        for (c in fixture.list.itemSummaries) {
+            val txs = c.transactions.map {
+                Transaction(
+                    type = it.type,
+                    amount = it.amount,
+                    forOthers = it.forOthers,
+                    othersAmount = it.othersAmount,
+                    date = "2026-12-03",
+                    accountId = "a",
+                )
+            }
+            val got = itemSummary(txs)?.let { ItemExpect(it.count, it.total, it.average, it.label) }
+            assertEquals(c.expect, got, "${c.transactions}")
+        }
+    }
+
+    @Test
+    fun `the last added row is the one the web picks`() {
+        for (c in fixture.list.lastAdded) {
+            assertEquals(c.expect, lastAdded(c.transactions) { it.createdMs }?.id, "${c.transactions}")
         }
     }
 

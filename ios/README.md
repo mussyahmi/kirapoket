@@ -42,6 +42,7 @@ xcodebuild -scheme KiraPoket \
 Debug builds accept launch arguments for looking at screens without signing
 in. `-KiraDemo` runs on made-up data and writes nothing. `-KiraTransactions`
 opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
+`-KiraSeeAllFirst` narrows the list to the newest categorised expense's category,
 `-KiraAdd` opens the form, `-KiraReview` fills it and opens the confirm step,
 and `-KiraScrolled` scrolls Home to the end. With `-KiraDemo`,
 `-KiraEditFirst` opens the form on the newest row.
@@ -124,3 +125,10 @@ The phone must be unlocked and signed in, to the demo account only: the
 shots show whatever account is signed in. The confirm step comes from the
 app's own `-KiraAdd -KiraReview` switches, which stop short of Save, so the
 tour never writes anything.
+
+The free Personal Team allows only three of its apps on the phone at once,
+and the tour's test runner (`my.kirapoket.KiraPoketUITests.xctrunner`) counts
+as one. With KiraPoket and MariSolat both installed, the two projects' tours
+take turns: before a run, uninstall the other project's runner only, never
+either app (`xcrun devicectl device uninstall app --device <udid> <runner id>`).
+xcodebuild reinstalls its own runner on the next run.

@@ -79,6 +79,7 @@ import {
   type TxFilters,
 } from "@/lib/txFilters";
 import { TransactionFilterSheet } from "@/components/transactions/TransactionFilterSheet";
+import { TransactionsHeadline } from "@/components/transactions/TransactionsHeadline";
 import type { Transaction, Debt } from "@/lib/types";
 
 type FilterType = TxFilterType;
@@ -654,6 +655,24 @@ function TransactionsPage() {
               </button>
             </div>
           )}
+
+          {/* The answer first (DESIGN.md): narrowed to one thing, what it
+              cost and how often; otherwise, where you left off. */}
+          <TransactionsHeadline
+            focus={
+              filterCategory !== "all" && categoryMap[filterCategory]
+                ? categoryMap[filterCategory].name
+                : filterQuery.trim()
+                  ? `“${filterQuery.trim()}”`
+                  : null
+            }
+            periodLabel={periodLabel}
+            filtered={filtered}
+            all={transactions}
+            accounts={accounts}
+            categoryMap={categoryMap}
+            onOpen={setSelectedTx}
+          />
 
           {filtered.length > 0 && (
             <p className="text-sm text-muted-foreground tabular-nums">

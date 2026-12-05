@@ -57,6 +57,8 @@ data class HomeState(
     val prevFigures: CycleFigures? = null,
     /** Last cycle's rows, kept so a local fold can recompute without a read. */
     val prevTransactions: List<Transaction> = emptyList(),
+    /** The range [prevTransactions] were read for: Transactions' "Last cycle". */
+    val prevCycle: CycleRange? = null,
     /** The five newest, as the web's Recent card takes them: this cycle and
      *  last together, so a cycle's first days are not an empty card. */
     val recent: List<Transaction> = emptyList(),
@@ -159,7 +161,7 @@ class HomeViewModel(
                 startDate = cycleKey(cycle.start),
                 endDate = cycleKey(cycle.end),
             )
-            summarise(data, prevTxs.await(), cycle, salaryDay, profile.hasSalaryDay, today, offset, hasPrev.await())
+            summarise(data, prevTxs.await(), cycle, salaryDay, profile.hasSalaryDay, today, offset, hasPrev.await(), prev)
         }
     }
 
@@ -195,6 +197,7 @@ class HomeViewModel(
                         today,
                         offset,
                         hasPrev.await(),
+                        prev,
                     )
                 }
                 _state.value = next
@@ -217,7 +220,11 @@ class HomeViewModel(
      * recomputed by `:core` from the same data plus the change, exactly as a
      * reload would, and balances move by the same effect the batch applied.
      */
-    fun recordAdded(tx: Transaction) = fold(balanceEffect(tx), removeId = null, add = tx)
+    fun recordAdded(tx: Transaction) =
+        // The server stamps its own createdAt; until the next read, this
+        // phone's clock stands in, so Transactions' "Last added" is the row
+        // just saved rather than the one before it.
+        fold(balanceEffect(tx), removeId = null, add = tx.copy(createdAt = tx.createdAt ?: System.currentTimeMillis()))
 
     fun recordEdited(before: Transaction, after: Transaction) =
         fold(editBalanceEffect(before, after), removeId = before.id, add = after)
@@ -234,17 +241,22 @@ class HomeViewModel(
         // the transaction falls inside the cycle on screen.
         val inCycle = add != null && LocalDate.parse(add.date).let { !it.isBefore(cycle.start) && !it.isAfter(cycle.end) }
         val transactions = data.transactions.filter { it.id != removeId } + listOfNotNull(add.takeIf { inCycle })
-        // A write dated in last cycle is not folded into its comparison: the
-        // form logs today's spending almost always, and the next load reads it.
+        // Last cycle's rows too: Transactions lists them, and can edit or
+        // delete one there.
+        val prev = current.prevCycle
+        val inPrev = add != null && prev != null &&
+            LocalDate.parse(add.date).let { !it.isBefore(prev.start) && !it.isAfter(prev.end) }
+        val prevTransactions = current.prevTransactions.filter { it.id != removeId } + listOfNotNull(add.takeIf { inPrev })
         _state.value = summarise(
             data.copy(accounts = accounts, transactions = transactions),
-            current.prevTransactions,
+            prevTransactions,
             cycle,
             current.salaryDay,
             current.salaryDayIsReal,
             LocalDate.now(),
             current.offset,
             current.hasPrevCycle,
+            current.prevCycle,
         )
     }
 
@@ -281,6 +293,7 @@ class HomeViewModel(
         today: LocalDate,
         offset: Int,
         hasPrevCycle: Boolean,
+        prevCycle: CycleRange?,
     ): HomeState {
         val due = dueThisCycle(
             categories = data.activeCategories,
@@ -313,6 +326,7 @@ class HomeViewModel(
             data = data,
             offset = offset,
             hasPrevCycle = hasPrevCycle,
+            prevCycle = prevCycle,
         )
     }
 }

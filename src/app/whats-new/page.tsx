@@ -29,9 +29,17 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
-    version: "0.23.1",
+    version: "0.24.0",
     dateRange: "2026-12-06",
     changes: [
+      {
+        type: "feat",
+        text: "Transactions now starts with an answer. With nothing filtered, a Last added card shows the last thing you logged, so you can carry on from there. Filter to one category or search for an item, and a card shows what it cost you, how many times, and the average each time. Recent days read Today and Yesterday",
+      },
+      {
+        type: "feat",
+        text: "In the phone app, Transactions can switch between This cycle and Last cycle, and See all on an expense lists every one of that item, so you can compare what you spent on it this cycle and last",
+      },
       {
         type: "fix",
         text: "Home now leads with what you have left. The big number says \"Left this cycle\" (or \"Over this cycle\" when you've gone past), and under the bar the part left stands out while the part spent stays in the background. Budget and category details lead with what's left too: \"RM 309 left of RM 400\"",
@@ -46,7 +54,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, and the reminder about your salary day now reads 1st, 2nd and 3rd correctly",
+        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, and the Android app's top and bottom bars now match the iPhone's",
       },
     ],
   },

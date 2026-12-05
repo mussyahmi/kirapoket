@@ -91,6 +91,8 @@ private func int(_ v: Any?) -> Int? { (v as? NSNumber).map { Int(truncating: $0)
 private func bool(_ v: Any?) -> Bool? { v as? Bool }
 private func string(_ v: Any?) -> String? { v as? String }
 private func strings(_ v: Any?) -> [String]? { (v as? [Any])?.compactMap { $0 as? String } }
+/// A Timestamp (already a Date) as milliseconds since the epoch.
+private func millis(_ v: Any?) -> Int64? { (v as? Date).map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) } }
 
 public func transaction(from d: [String: Any], id: String) -> Transaction {
     Transaction(
@@ -108,7 +110,8 @@ public func transaction(from d: [String: Any], id: String) -> Transaction {
         othersAmount: double(d["othersAmount"]),
         time: string(d["time"]),
         note: string(d["note"]),
-        settledDebtIds: strings(d["settledDebtIds"]))
+        settledDebtIds: strings(d["settledDebtIds"]),
+        createdAt: millis(d["createdAt"]))
 }
 
 public func category(from d: [String: Any], id: String) -> Category {
@@ -130,7 +133,7 @@ public func category(from d: [String: Any], id: String) -> Category {
 public func account(from d: [String: Any], id: String) -> Account {
     Account(id: id, name: string(d["name"]) ?? "", type: string(d["type"]) ?? "other", balance: double(d["balance"]) ?? 0,
             archived: bool(d["archived"]) ?? false, earmarked: bool(d["earmarked"]) ?? false, sortOrder: int(d["sortOrder"]),
-            createdAt: (d["createdAt"] as? Date).map { Int64(($0.timeIntervalSince1970 * 1000).rounded()) })
+            createdAt: millis(d["createdAt"]))
 }
 
 public func profile(from d: [String: Any]) -> Profile {

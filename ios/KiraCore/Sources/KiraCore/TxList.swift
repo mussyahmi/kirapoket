@@ -124,3 +124,60 @@ public func txRowAmount(_ tx: Transaction) -> String {
 /// Anything that did not settle debts: those stay on the web, whose edit
 /// keeps the link between the payment and what it paid off.
 public func canEditOnPhone(_ tx: Transaction) -> Bool { tx.settledDebtIds?.isEmpty ?? true }
+
+/// "Today" or "Yesterday" for a day heading, or nil so the app keeps its own
+/// date wording for older days. Both dates are the list's "yyyy-MM-dd";
+/// today is passed in, so the answer never depends on a clock here.
+public func relativeDay(_ date: String, today: String) -> String? {
+    if date == today { return "Today" }
+    return LocalDate(iso: today)?.plusDays(-1).description == date ? "Yesterday" : nil
+}
+
+/// The headline when the list is narrowed to one thing: what it cost you, how often.
+public struct ItemSummary: Equatable, Sendable {
+    /// Expenses that cost you something.
+    public let count: Int
+    /// Your share, as budgets count it: someone else's part left out.
+    public let total: Double
+    public let average: Double
+    /// "6 times · RM 57.50 on average", or "Once".
+    public let label: String
+}
+
+/// JavaScript's Math.round(x * 100) / 100, for the positive sums it is given.
+private func roundToSen(_ x: Double) -> Double { (x * 100).rounded(.toNearestOrAwayFromZero) / 100 }
+
+/// What a filtered list cost you: your share of its expenses, so it agrees
+/// with the budget for the same item. An expense paid entirely with someone
+/// else's money is left out of the count too; income and transfers are not
+/// spending. Nil when nothing counts.
+public func itemSummary(_ txs: [Transaction]) -> ItemSummary? {
+    var count = 0
+    var total = 0.0
+    for t in txs {
+        if t.type != .expense || t.forOthers { continue }
+        let share = t.amount - (t.othersAmount ?? 0)
+        if share <= 0 { continue }
+        count += 1
+        total += share
+    }
+    if count == 0 { return nil }
+    total = roundToSen(total)
+    let average = roundToSen(total / Double(count))
+    let label = count == 1 ? "Once" : "\(count) times · \(formatRinggit(average)) on average"
+    return ItemSummary(count: count, total: total, average: average, label: label)
+}
+
+/// The transaction entered most recently, whatever date it was for, so you
+/// can see where you left off. createdMs is when it was saved; rows without
+/// one (older data) are skipped. The first wins a tie. Nil when none has a time.
+public func lastAdded<T>(_ txs: [T], createdMs: (T) -> Int64?) -> T? {
+    var best: T?
+    var bestMs = Int64.min
+    for t in txs {
+        guard let ms = createdMs(t), best == nil || ms > bestMs else { continue }
+        best = t
+        bestMs = ms
+    }
+    return best
+}

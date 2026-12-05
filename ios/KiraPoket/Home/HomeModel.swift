@@ -26,8 +26,11 @@ struct HomeState {
     var figures = cycleFigures([])
     /// Last cycle's, for comparisons; nil when it had nothing.
     var prevFigures: CycleFigures?
-    /// Last cycle's rows, kept so a local fold can recompute without a read.
+    /// Last cycle's rows, kept so a local fold can recompute without a read,
+    /// and shown by Transactions' Last cycle switch.
     var prevTransactions: [KiraCore.Transaction] = []
+    /// The dates prevTransactions cover.
+    var prevCycle: CycleRange?
     /// The five newest across this cycle and last, as the web's Recent card.
     var recent: [KiraCore.Transaction] = []
     var spending = spendingBreakdown([], prev: nil, categories: [])
@@ -101,7 +104,7 @@ final class HomeModel {
         async let prevTxs = source.loadTransactionsBetween(uid: uid, start: cycleKey(prev.start), end: cycleKey(prev.end))
         async let hasPrev = source.hasTransactionBefore(uid: uid, date: cycleKey(cycle.start))
         let data = try await source.loadCycle(uid: uid, profile: profile, range: cycle)
-        return try await summarise(data, prev: prevTxs, cycle: cycle, salaryDay: day, salaryDayIsReal: profile.hasSalaryDay,
+        return try await summarise(data, prev: prevTxs, cycle: cycle, prevCycle: prev, salaryDay: day, salaryDayIsReal: profile.hasSalaryDay,
                                    today: now, offset: offset, hasPrevCycle: hasPrev)
     }
 
@@ -124,7 +127,7 @@ final class HomeModel {
             async let hasPrev = source.hasTransactionBefore(uid: uid, date: cycleKey(cycle.start))
             var next = data
             next.transactions = try await txs
-            state = try await summarise(next, prev: prevTxs, cycle: cycle, salaryDay: current.salaryDay,
+            state = try await summarise(next, prev: prevTxs, cycle: cycle, prevCycle: prev, salaryDay: current.salaryDay,
                                         salaryDayIsReal: current.salaryDayIsReal, today: now, offset: offset, hasPrevCycle: hasPrev)
             return nil
         } catch {
@@ -175,15 +178,20 @@ final class HomeModel {
             a.balance = projectedBalance(a.balance, effect, a.id)
             return a
         }
-        // Balances move whatever the date; rows only if inside the cycle on screen.
-        let inCycle = add.flatMap { LocalDate(iso: $0.date) }.map { $0 >= cycle.start && $0 <= cycle.end } ?? false
-        data.transactions = data.transactions.filter { $0.id != removeId } + (inCycle ? [add!] : [])
-        state = summarise(data, prev: state.prevTransactions, cycle: cycle, salaryDay: state.salaryDay,
+        // Balances move whatever the date; rows only if inside a cycle that
+        // is loaded. Last cycle's rows can be edited from Transactions too.
+        func within(_ range: CycleRange?) -> Bool {
+            guard let range, let day = add.flatMap({ LocalDate(iso: $0.date) }) else { return false }
+            return day >= range.start && day <= range.end
+        }
+        data.transactions = data.transactions.filter { $0.id != removeId } + (within(cycle) ? [add!] : [])
+        let prev = state.prevTransactions.filter { $0.id != removeId } + (within(state.prevCycle) ? [add!] : [])
+        state = summarise(data, prev: prev, cycle: cycle, prevCycle: state.prevCycle, salaryDay: state.salaryDay,
                           salaryDayIsReal: state.salaryDayIsReal, today: today(), offset: state.offset,
                           hasPrevCycle: state.hasPrevCycle)
     }
 
-    private func summarise(_ data: CycleData, prev: [KiraCore.Transaction], cycle: CycleRange, salaryDay: Int,
+    private func summarise(_ data: CycleData, prev: [KiraCore.Transaction], cycle: CycleRange, prevCycle: CycleRange?, salaryDay: Int,
                            salaryDayIsReal: Bool, today: LocalDate, offset: Int, hasPrevCycle: Bool) -> HomeState {
         let due = dueThisCycle(data.activeCategories, cycleTransactions: data.transactions,
                                start: cycle.start, end: cycle.end, today: today)
@@ -195,6 +203,7 @@ final class HomeModel {
             figures: cycleFigures(data.transactions),
             prevFigures: prev.isEmpty ? nil : cycleFigures(prev),
             prevTransactions: prev,
+            prevCycle: prevCycle,
             recent: Array(sortTransactions(data.transactions + prev).prefix(5)),
             // Every category, archived included, as the web passes them.
             spending: spendingBreakdown(data.transactions, prev: prev.isEmpty ? nil : prev, categories: data.categories),

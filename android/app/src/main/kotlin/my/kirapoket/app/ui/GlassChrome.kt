@@ -26,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.Text
@@ -74,16 +73,33 @@ import my.kirapoket.app.KiraTheme
  */
 
 /** The header's height below the status bar. Content pads by this to start clear of it. */
-val TopBarHeight: Dp = 56.dp
+val TopBarHeight: Dp = 48.dp
 
 /** Open, the bar is this tall; content pads its foot by this plus the gap below it. */
-val BottomBarHeight: Dp = 64.dp
+val BottomBarHeight: Dp = 56.dp
+
+/**
+ * The account button: iOS's toolbar glass circle (45pt in a 44pt bar),
+ * scaled to the narrower Android screen as the bottom bar is.
+ */
+private val AccountButtonSize: Dp = 40.dp
+
+/**
+ * Each tab's share of the capsule. iOS's two-tab bar is 208 by 62pt on a
+ * 402pt-wide phone; Android phones run narrower (360dp), so the bar is
+ * scaled to the same share of the screen: 56dp tall, 94dp a tab.
+ */
+private val TabWidth: Dp = 94.dp
+
+/** The add circle beside the capsule: iOS's 57pt, scaled as the capsule is. */
+private val AddSize: Dp = 52.dp
 
 /** Space under the bar and at its sides, as iOS floats its tab bar. */
 val BottomBarInset: Dp = 16.dp
 
 @Composable
 fun GlassTopBar(
+    title: String,
     scrolled: Boolean,
     hazeState: HazeState,
     signedInAs: String,
@@ -110,22 +126,37 @@ fun GlassTopBar(
                 .hazeBlur(HazeInput.Sources(hazeState), blur)
                 .background(background.copy(alpha = plain)),
         ) {
-            Row(
+            // As iOS's inline navigation bar: the screen's name centred, and
+            // the account button, a glass circle, on the right.
+            Box(
                 Modifier
                     .statusBarsPadding()
                     .fillMaxWidth()
                     .height(TopBarHeight)
-                    .padding(start = KiraTheme.spacing.xl, end = KiraTheme.spacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = KiraTheme.spacing.lg),
             ) {
                 Text(
-                    text = "KiraPoket",
+                    text = title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.Center),
                 )
-                IconButton(onClick = { menuOpen = !menuOpen }) {
-                    Icon(painterResource(R.drawable.ic_menu), contentDescription = "Menu")
+                Box(
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .size(AccountButtonSize)
+                        .webGlass(hazeState, CircleShape, capsuleGlass())
+                        .clip(CircleShape)
+                        .clickable(role = Role.Button, onClickLabel = "Account") { menuOpen = !menuOpen },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_account),
+                        contentDescription = "Account",
+                        tint = scheme.primary,
+                        modifier = Modifier.size(22.dp),
+                    )
                 }
             }
             // The hairline only once there is something to separate from.
@@ -210,17 +241,19 @@ fun GlassBottomBar(
     val height = BottomBarHeight
     val dark = scheme.background.luminance() < 0.5f
 
-    Row(
+    // As iOS lays it out: the capsule only as wide as its tabs and centred
+    // on the screen, the add circle on its own at the right edge.
+    Box(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = BottomBarInset, end = BottomBarInset, bottom = BottomBarInset),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Bottom,
+            .padding(start = BottomBarInset, end = BottomBarInset, bottom = BottomBarInset)
+            .height(height),
     ) {
         BoxWithConstraints(
             Modifier
-                .weight(1f)
+                .align(Alignment.Center)
+                .width(TabWidth * tabs.size)
                 .height(height)
                 // The web's GLASS, value for value.
                 .webGlass(hazeState, CircleShape, capsuleGlass()),
@@ -275,7 +308,8 @@ fun GlassBottomBar(
         if (onAdd != null) {
             Box(
                 Modifier
-                    .size(height)
+                    .align(Alignment.CenterEnd)
+                    .size(AddSize)
                     .webShadow(CircleShape, Elevation.E4, dark)
                     // The one action, so it is the one solid thing among the
                     // glass: the full brand colour, nothing showing through,
@@ -294,7 +328,7 @@ fun GlassBottomBar(
                     painterResource(R.drawable.ic_plus),
                     contentDescription = "Add transaction",
                     tint = scheme.onPrimary,
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(28.dp),
                 )
             }
         }

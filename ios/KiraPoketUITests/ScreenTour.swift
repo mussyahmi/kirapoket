@@ -14,26 +14,50 @@ import XCTest
 final class ScreenTour: XCTestCase {
     override func setUp() { continueAfterFailure = true }
 
+    // Every stop in both themes (DESIGN.md: light first, dark must pass the
+    // same check), forced through the app's own -KiraLight / -KiraDark.
+
     func testHome() {
-        let app = launch()
-        shot("home-1", app)
-        for i in 2...5 {
-            app.swipeUp(velocity: .slow)
-            shot("home-\(i)", app)
+        for theme in Theme.allCases {
+            let app = launch([theme.arg])
+            shot("\(theme)-home-1", app)
+            for i in 2...5 {
+                app.swipeUp(velocity: .slow)
+                shot("\(theme)-home-\(i)", app)
+            }
         }
     }
 
     func testTransactions() {
-        let app = launch(["-KiraTransactions"])
-        shot("transactions-1", app)
-        app.swipeUp(velocity: .slow)
-        shot("transactions-2", app)
+        for theme in Theme.allCases {
+            let app = launch(["-KiraTransactions", theme.arg])
+            shot("\(theme)-transactions-1", app)
+            app.swipeUp(velocity: .slow)
+            shot("\(theme)-transactions-2", app)
+        }
+    }
+
+    /// The list narrowed by "See all" on its newest categorised expense: the
+    /// headline card, through the app's own -KiraSeeAllFirst switch.
+    func testSeeAll() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraTransactions", "-KiraSeeAllFirst", theme.arg])
+            shot("\(theme)-transactions-see-all", app)
+        }
     }
 
     func testConfirmStep() {
-        let app = launch(["-KiraAdd", "-KiraReview"])
-        sleep(3)
-        shot("confirm", app)
+        for theme in Theme.allCases {
+            let app = launch(["-KiraAdd", "-KiraReview", theme.arg])
+            sleep(3)
+            shot("\(theme)-confirm", app)
+        }
+    }
+
+    private enum Theme: String, CaseIterable, CustomStringConvertible {
+        case light, dark
+        var arg: String { self == .light ? "-KiraLight" : "-KiraDark" }
+        var description: String { rawValue }
     }
 
     // MARK: -

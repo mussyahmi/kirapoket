@@ -123,6 +123,91 @@ fun txRowAmount(tx: Transaction): String {
 }
 
 /**
+ * "Today" or "Yesterday" for a day heading, or null so the list keeps its
+ * own date wording for older days. Dates are the list's own `yyyy-MM-dd`;
+ * [today] is passed in, so the answer never depends on a clock here.
+ */
+fun relativeDay(date: String, today: String): String? {
+    if (date == today) return "Today"
+    val yesterday = java.time.LocalDate.parse(today).minusDays(1).toString()
+    return if (date == yesterday) "Yesterday" else null
+}
+
+/** The headline when the list is narrowed to one thing: what it cost you, how often. */
+data class ItemSummary(
+    /** Expenses that cost you something. */
+    val count: Int,
+    /** Your share, as budgets count it: someone else's part left out. */
+    val total: Double,
+    val average: Double,
+    /** "6 times · RM 57.50 on average", or "Once". */
+    val label: String,
+)
+
+/** `Math.round(n * 100) / 100` as JavaScript does it: half rounds up, toward +∞. */
+private fun roundCents(n: Double): Double = Math.round(n * 100) / 100.0
+
+/**
+ * What a filtered list cost you. Your share, so it agrees with the budget for
+ * the same item; an expense paid entirely with someone else's money is left
+ * out of the count too. Income and transfers are not spending. Null when
+ * nothing counts. Summed in list order, as the web's loop does.
+ */
+fun itemSummary(txs: List<Transaction>): ItemSummary? {
+    var count = 0
+    var total = 0.0
+    for (t in txs) {
+        if (t.type != TxType.EXPENSE || t.forOthers) continue
+        val share = t.amount - (t.othersAmount ?: 0.0)
+        if (share <= 0) continue
+        count += 1
+        total += share
+    }
+    if (count == 0) return null
+    total = roundCents(total)
+    val average = roundCents(total / count)
+    val label = if (count == 1) "Once" else "$count times · ${formatRinggit(average)} on average"
+    return ItemSummary(count, total, average, label)
+}
+
+/**
+ * The transaction entered most recently, whatever date it was for, so you can
+ * see where you left off. [createdMs] is when it was saved; rows without one
+ * (older data) are skipped. The first wins a tie. Null when none has a time.
+ */
+fun <T> lastAdded(txs: List<T>, createdMs: (T) -> Long?): T? {
+    var best: T? = null
+    var bestMs = Long.MIN_VALUE
+    for (t in txs) {
+        val ms = createdMs(t) ?: continue
+        if (best != null && ms <= bestMs) continue
+        best = t
+        bestMs = ms
+    }
+    return best
+}
+
+/**
+ * The category and every descendant, at any depth: what "See all" narrows
+ * the list to. Ported from `categoryWithDescendants` in `src/lib/txFilters.ts`.
+ */
+fun categoryWithDescendants(categories: List<Category>, id: String): Set<String> {
+    val ids = mutableSetOf(id)
+    var added = true
+    while (added) {
+        added = false
+        for (c in categories) {
+            val parent = c.parentId ?: continue
+            if (parent in ids && c.id !in ids) {
+                ids += c.id
+                added = true
+            }
+        }
+    }
+    return ids
+}
+
+/**
  * Whether the phone's form can edit [tx] without losing anything. Its form
  * now knows every field the web's does except the debts a payment settled,
  * so: anything that did not settle debts. Those stay on the web, whose

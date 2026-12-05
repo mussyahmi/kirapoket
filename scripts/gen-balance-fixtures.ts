@@ -34,6 +34,9 @@ import {
   formatRinggit,
   groupByDate,
   listSummary,
+  relativeDay,
+  itemSummary,
+  lastAdded,
   sortTransactions,
   txRowAmount,
   txRowSubtitle,
@@ -280,6 +283,37 @@ const out = {
       [{ type: "income" as const, amount: 4500 }, { type: "transfer" as const, amount: 50 }],
       [{ type: "expense" as const, amount: 0.1 }, { type: "expense" as const, amount: 0.2 }, { type: "income" as const, amount: 1 }],
     ].map((txs) => ({ transactions: txs, expect: listSummary(txs) })),
+    // Day headings: "Today" and "Yesterday", else null (the client's own date
+    // wording), across a month and a year boundary.
+    relativeDays: [
+      ["2026-12-06", "2026-12-06"],
+      ["2026-12-05", "2026-12-06"],
+      ["2026-12-04", "2026-12-06"],
+      ["2026-11-30", "2026-12-01"],
+      ["2025-12-31", "2026-01-01"],
+      ["2026-12-07", "2026-12-06"],
+    ].map(([date, today]) => ({ date, today, expect: relativeDay(date, today) })),
+    // The headline for a filtered list: your share, count and average.
+    itemSummaries: [
+      [],
+      [{ type: "income" as const, amount: 4500 }],
+      [{ type: "expense" as const, amount: 15 }],
+      [{ type: "expense" as const, amount: 15 }, { type: "expense" as const, amount: 15 }, { type: "expense" as const, amount: 20 }],
+      [{ type: "expense" as const, amount: 100, othersAmount: 60 }, { type: "expense" as const, amount: 30, forOthers: true }, { type: "transfer" as const, amount: 50 }],
+      [{ type: "expense" as const, amount: 10 }, { type: "expense" as const, amount: 10 }, { type: "expense" as const, amount: 10.01 }],
+      [{ type: "expense" as const, amount: 50, othersAmount: 50 }],
+    ].map((txs) => ({ transactions: txs, expect: itemSummary(txs) })),
+    // Where you left off: newest createdMs, first wins a tie, none skipped.
+    lastAdded: [
+      [],
+      [{ id: "a" }, { id: "b" }],
+      [{ id: "a", createdMs: 100 }, { id: "b", createdMs: 300 }, { id: "c", createdMs: 200 }],
+      [{ id: "a", createdMs: 300 }, { id: "b", createdMs: 300 }],
+      [{ id: "a" }, { id: "b", createdMs: 5 }],
+    ].map((txs: { id: string; createdMs?: number }[]) => ({
+      transactions: txs,
+      expect: lastAdded(txs, (t) => t.createdMs)?.id ?? null,
+    })),
   },
 
   accountsTotal: {

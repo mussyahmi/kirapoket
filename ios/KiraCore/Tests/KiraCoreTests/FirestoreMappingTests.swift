@@ -9,13 +9,21 @@ final class FirestoreMappingTests: XCTestCase {
     let expenseDoc: [String: Any] = [
         "userId": "u1", "type": "expense", "amount": NSNumber(value: 12.5), "date": "2026-12-03", "time": "08:15",
         "accountId": "bank", "categoryId": "groceries", "othersAmount": NSNumber(value: 4), "note": "Mydin",
-        "createdAt": Date(timeIntervalSince1970: 0),
+        "createdAt": Date(timeIntervalSince1970: 1_765_000_000.25),
     ]
 
     func testATransactionsDocumentMapsToATransaction() {
         let t = transaction(from: expenseDoc, id: "t1")
         XCTAssertEqual(t, Transaction(id: "t1", type: .expense, amount: 12.5, date: "2026-12-03", accountId: "bank",
-                                      categoryId: "groceries", othersAmount: 4, time: "08:15", note: "Mydin"))
+                                      categoryId: "groceries", othersAmount: 4, time: "08:15", note: "Mydin",
+                                      createdAt: 1_765_000_000_250))
+    }
+
+    /// Rows from before createdAt was written, and the phone's own unsynced
+    /// ones, have none: "Last added" skips them rather than guessing.
+    func testATransactionWithoutCreatedAtHasNone() {
+        var d = expenseDoc; d["createdAt"] = nil
+        XCTAssertNil(transaction(from: d, id: "t1").createdAt)
     }
 
     func testAWholeNumberAmountReadsAsADouble() {
@@ -50,7 +58,8 @@ final class FirestoreMappingTests: XCTestCase {
         let f = addFields(for: t)
         XCTAssertEqual(Set(f.keys), ["type", "amount", "date", "time", "accountId", "categoryId", "othersAmount", "note"])
         XCTAssertNil(f["forOthers"], "absent rather than false, as the web writes it")
-        XCTAssertEqual(transaction(from: f, id: "t1"), t)
+        // createdAt is the repository's to stamp, so it comes back from the server only.
+        XCTAssertEqual(transaction(from: f.merging(["createdAt": expenseDoc["createdAt"]!]) { a, _ in a }, id: "t1"), t)
     }
 
     func testUpdateFieldsNameEveryFieldTheFormControlsWithNilToDelete() {

@@ -122,3 +122,68 @@ export function dayNetLabel(net: number): string {
   const formatted = formatRinggit(Math.abs(net));
   return net > 0 ? `+${formatted}` : net < 0 ? `-${formatted}` : formatted;
 }
+
+/**
+ * "Today" or "Yesterday" for a day heading, or null so each client keeps its
+ * own date wording for older days. Dates are the list's own "YYYY-MM-DD";
+ * `today` is passed in, so the answer never depends on a clock here.
+ */
+export function relativeDay(date: string, today: string): "Today" | "Yesterday" | null {
+  if (date === today) return "Today";
+  const d = new Date(`${today}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return date === d.toISOString().slice(0, 10) ? "Yesterday" : null;
+}
+
+/** The headline when the list is narrowed to one thing: what it cost you, how often. */
+export interface ItemSummary {
+  /** Expenses that cost you something. */
+  count: number;
+  /** Your share, as budgets count it: someone else's part left out. */
+  total: number;
+  average: number;
+  /** "6 times · RM 57.50 on average", or "Once". */
+  label: string;
+}
+
+/**
+ * What a filtered list cost you: "RM 345.00", then "6 times · RM 57.50 on
+ * average". Your share, so it agrees with the budget for the same item; an
+ * expense paid entirely with someone else's money is left out of the count
+ * too. Income and transfers are not spending. Null when nothing counts.
+ */
+export function itemSummary(
+  txs: Pick<Transaction, "type" | "amount" | "forOthers" | "othersAmount">[],
+): ItemSummary | null {
+  let count = 0;
+  let total = 0;
+  for (const t of txs) {
+    if (t.type !== "expense" || t.forOthers) continue;
+    const share = t.amount - (t.othersAmount ?? 0);
+    if (share <= 0) continue;
+    count += 1;
+    total += share;
+  }
+  if (count === 0) return null;
+  total = Math.round(total * 100) / 100;
+  const average = Math.round((total / count) * 100) / 100;
+  const label = count === 1 ? "Once" : `${count} times · ${formatRinggit(average)} on average`;
+  return { count, total, average, label };
+}
+
+/**
+ * The transaction entered most recently, whatever date it was for, so you can
+ * see where you left off. `createdMs` is when it was saved; rows without one
+ * (older data) are skipped. The first wins a tie. Null when none has a time.
+ */
+export function lastAdded<T>(txs: T[], createdMs: (t: T) => number | undefined): T | null {
+  let best: T | null = null;
+  let bestMs = -Infinity;
+  for (const t of txs) {
+    const ms = createdMs(t);
+    if (ms === undefined || !(ms > bestMs)) continue;
+    best = t;
+    bestMs = ms;
+  }
+  return best;
+}

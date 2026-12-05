@@ -32,9 +32,15 @@ final class BalanceFixtureTests: XCTestCase {
     struct Row: Decodable, Equatable { let id: String; let title: String; let subtitle: String; let amount: String }
     struct SummaryTx: Decodable { let type: TxType; let amount: Double }
     struct SummaryCase: Decodable { let transactions: [SummaryTx]; let expect: String }
+    struct RelativeDayCase: Decodable { let date: String; let today: String; let expect: String? }
+    struct ItemSummaryExpect: Decodable, Equatable { let count: Int; let total: Double; let average: Double; let label: String }
+    struct ItemSummaryCase: Decodable { let transactions: [Transaction]; let expect: ItemSummaryExpect? }
+    struct Added: Decodable { let id: String; let createdMs: Int64? }
+    struct LastAddedCase: Decodable { let transactions: [Added]; let expect: String? }
     struct ListCase: Decodable {
         let accounts: [String: String]; let transactions: [Transaction]; let sortedIds: [String]
         let groups: [Group]; let rows: [Row]; let summary: String; let summaries: [SummaryCase]
+        let relativeDays: [RelativeDayCase]; let itemSummaries: [ItemSummaryCase]; let lastAdded: [LastAddedCase]
     }
     struct TotalCase: Decodable { let balances: [Double]; let expect: Double }
     struct AccountsTotal: Decodable { let cases: [TotalCase] }
@@ -125,6 +131,27 @@ final class BalanceFixtureTests: XCTestCase {
         for c in l.summaries {
             let txs = c.transactions.map { Transaction(type: $0.type, amount: $0.amount, date: "2026-12-03", accountId: "a") }
             XCTAssertEqual(listSummary(txs), c.expect)
+        }
+    }
+
+    func testDayHeadingsSayTodayAndYesterdayAsTheWebDoes() {
+        for c in fixture.list.relativeDays {
+            XCTAssertEqual(relativeDay(c.date, today: c.today), c.expect, "\(c.date) on \(c.today)")
+        }
+    }
+
+    func testTheHeadlineOfAFilteredListMatchesTheWebs() {
+        for (i, c) in fixture.list.itemSummaries.enumerated() {
+            let got = itemSummary(c.transactions).map {
+                ItemSummaryExpect(count: $0.count, total: $0.total, average: $0.average, label: $0.label)
+            }
+            XCTAssertEqual(got, c.expect, "case \(i)")
+        }
+    }
+
+    func testLastAddedIsTheNewestSaveAndTheFirstWinsATie() {
+        for (i, c) in fixture.list.lastAdded.enumerated() {
+            XCTAssertEqual(lastAdded(c.transactions, createdMs: \.createdMs)?.id, c.expect, "case \(i)")
         }
     }
 
