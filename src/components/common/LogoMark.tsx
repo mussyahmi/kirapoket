@@ -2,7 +2,7 @@
  * The KiraPoket mark: a K sitting on a spend meter.
  *
  * The meter is the one visual every user sees on Home — the bar under
- * "Remaining this cycle" (SpendMeter) — so the mark reads as the name and as
+ * "Left this cycle" (SpendMeter) — so the mark reads as the name and as
  * "how much of this cycle's pocket is left" at once. It replaced the old "KP"
  * initials, which said nothing about the app and crowded at favicon size.
  *

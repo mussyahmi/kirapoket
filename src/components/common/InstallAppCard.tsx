@@ -78,7 +78,7 @@ export function InstallAppCard() {
     // the heading clear of the sticky header on arrival.
     <Card id="install" className="scroll-mt-24">
       <CardHeader>
-        <CardTitle>Install App</CardTitle>
+        <CardTitle>Install app</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {deferredPrompt ? (

@@ -26,7 +26,7 @@ struct AddExpenseView: View {
                         }
                         .pickerStyle(.segmented)
 
-                        FormSection("Amount (MYR)") {
+                        FormSection("Amount (RM)") {
                             TextField("0.00", text: Binding(get: { form.amount }, set: { model.setAmount($0) }))
                                 .keyboardType(.decimalPad)
                                 .focused($amountFocused)
@@ -97,14 +97,14 @@ struct AddExpenseView: View {
                 }
                 // Each level appears below the fold on a phone, so a pick here
                 // brings the next one into view, as the web's queueReveal does.
-                .onChange(of: form.l1Id) { _, new in if new != nil { withAnimation { proxy.scrollTo("l2", anchor: .bottom) } } }
-                .onChange(of: form.l2Id) { _, new in if new != nil { withAnimation { proxy.scrollTo("l3", anchor: .bottom) } } }
+                .onChange(of: form.l1Id) { _, new in if new != nil { withAnimation(KiraTheme.quick) { proxy.scrollTo("l2", anchor: .bottom) } } }
+                .onChange(of: form.l2Id) { _, new in if new != nil { withAnimation(KiraTheme.quick) { proxy.scrollTo("l3", anchor: .bottom) } } }
             }
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) { saveBar(form) }
             .foregroundStyle(KiraTheme.color("foreground"))
             .background(KiraTheme.color("background").ignoresSafeArea())
-            .navigationTitle(model.isEdit ? "Edit Transaction" : "New Transaction")
+            .navigationTitle(model.isEdit ? "Edit transaction" : "New transaction")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: onClose).disabled(form.saving) }
@@ -172,7 +172,7 @@ struct AddExpenseView: View {
             Pills([(Whose.mine.rawValue, "Mine"), (Whose.others.rawValue, "Someone else's"), (Whose.both.rawValue, "Both")],
                   selected: form.whose.rawValue) { model.setWhose(Whose(rawValue: $0) ?? .mine) }
             if form.whose == .both {
-                Text("Someone else's part (MYR)").font(KiraTheme.font("sm", .medium)).padding(.top, space.sm)
+                Text("Someone else's part (RM)").font(KiraTheme.font("sm", .medium)).padding(.top, space.sm)
                 TextField("0.00", text: Binding(get: { form.othersPart }, set: { model.setOthersPart($0) }))
                     .keyboardType(.decimalPad)
                     .fieldBox()
@@ -255,7 +255,9 @@ struct Pill: View {
                 .frame(minHeight: 36)
                 .background(selected ? KiraTheme.color("primary") : .clear, in: Capsule())
                 .overlay(Capsule().strokeBorder(selected ? .clear : KiraTheme.color("border")))
-                .contentShape(Capsule())
+                // Drawn 36pt tall, tapped at 44 (DESIGN.md, Touch).
+                .padding(.vertical, 4)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -322,7 +324,9 @@ struct FlowLayout: Layout {
 extension View {
     /// A plain box, as every web field is.
     func fieldBox() -> some View {
-        padding(.horizontal, KiraTheme.spacing.md)
+        // Nunito in the field too; a TextField otherwise falls back to the system font.
+        font(KiraTheme.font("base"))
+            .padding(.horizontal, KiraTheme.spacing.md)
             .frame(minHeight: KiraTheme.touchTarget)
             .background(KiraTheme.color("card"), in: RoundedRectangle(cornerRadius: KiraTheme.radius("md")))
             .overlay(RoundedRectangle(cornerRadius: KiraTheme.radius("md")).strokeBorder(KiraTheme.color("input")))

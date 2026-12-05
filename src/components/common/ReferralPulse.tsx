@@ -79,7 +79,7 @@ export default function ReferralPulse() {
     setBusy(true);
     try {
       await saveUserProfile({ referralSource: source, referralAsked: true });
-      toast.success("Thank you, that genuinely helps. 🙏");
+      toast.success("Thank you, that genuinely helps.");
       setOpen(false);
     } catch {
       toast.error("Couldn't save that. Please try again.");

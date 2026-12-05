@@ -29,7 +29,7 @@ export function SpendMeter({
       <div className="h-2 overflow-hidden rounded-full bg-muted">
         <div
           className={cn(
-            "h-full rounded-full transition-all duration-500",
+            "h-full rounded-full transition-all duration-300",
             barClassName ?? (view.over ? "bg-danger" : "bg-primary"),
           )}
           style={{ width: `${view.fill}%` }}
@@ -37,7 +37,17 @@ export function SpendMeter({
       </div>
       <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
         <span>{view.spentLabel}</span>
-        <span className={cn(view.over && "text-danger")}>{view.leftLabel}</span>
+        {/* Left is the headline and spent the supporting fact (DESIGN.md,
+            Numbers), so left carries the weight while both keep their place
+            under the part of the bar they describe. */}
+        <span
+          className={cn(
+            "font-medium",
+            view.over ? "text-danger" : "text-foreground",
+          )}
+        >
+          {view.leftLabel}
+        </span>
       </div>
     </div>
   );

@@ -73,14 +73,14 @@ fun SummaryCard(figures: CycleFigures, prev: CycleFigures?) {
                 verticalArrangement = Arrangement.spacedBy(space.sm),
             ) {
                 Text(
-                    text = "REMAINING THIS CYCLE",
+                    text = if (positive) "LEFT THIS CYCLE" else "OVER THIS CYCLE",
                     style = MaterialTheme.typography.labelMedium,
                     // tracking-wider: 0.05em of 12sp.
                     letterSpacing = 0.6.sp,
                     color = scheme.onSurfaceVariant,
                 )
                 Text(
-                    text = summaryMoney(figures.remaining),
+                    text = summaryMoney(kotlin.math.abs(figures.remaining)),
                     // text-4xl, leading-none.
                     style = MaterialTheme.typography.displayMedium.copy(lineHeight = MaterialTheme.typography.displayMedium.fontSize),
                     fontWeight = FontWeight.Bold,
@@ -115,7 +115,8 @@ fun SummaryCard(figures: CycleFigures, prev: CycleFigures?) {
                         }
                         Row(Modifier.fillMaxWidth()) {
                             Text(meter.spentLabel, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                            Text(meter.leftLabel, style = MaterialTheme.typography.bodySmall, color = if (meter.over) colors.danger else scheme.onSurfaceVariant)
+                            // Left is the headline, spent the supporting fact (DESIGN.md, Numbers).
+                            Text(meter.leftLabel, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = if (meter.over) colors.danger else scheme.onSurface)
                         }
                     }
                 }

@@ -123,7 +123,9 @@ function SettingsPage() {
         setOnboardingModalOpen(true);
       }
     } catch {
-      toast.error("Failed to save salary day.");
+      toast.error(
+        "Couldn't save your salary day. Check your connection and try again.",
+      );
     }
   };
 
@@ -133,7 +135,9 @@ function SettingsPage() {
     try {
       await saveUserProfile({ confirmBeforeSaving: next });
     } catch {
-      toast.error("Failed to save preference.");
+      toast.error(
+        "Couldn't save that setting. Check your connection and try again.",
+      );
     }
   };
 
@@ -143,7 +147,9 @@ function SettingsPage() {
       await saveUserProfile({ assistantNotes: assistantNotes.trim() });
       toast.success("Saved. The assistant will use this from now on.");
     } catch {
-      toast.error("Failed to save notes.");
+      toast.error(
+        "Couldn't save your notes. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setSavingNotes(false);
     }
@@ -204,7 +210,9 @@ function SettingsPage() {
       setEditProfileOpen(false);
       toast.success("Name updated.");
     } catch {
-      toast.error("Failed to update name.");
+      toast.error(
+        "Couldn't update your name. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setSavingName(false);
     }
@@ -227,10 +235,12 @@ function SettingsPage() {
       await invitePartner(email);
       setInviteEmail("");
       toast.success(
-        "Invite sent! They'll see it when they next open KiraPoket.",
+        "Invite sent. They'll see it when they next open KiraPoket.",
       );
     } catch {
-      toast.error("Failed to send invite.");
+      toast.error(
+        "Couldn't send the invite. Check your connection and try again.",
+      );
     } finally {
       setInviting(false);
     }
@@ -241,7 +251,7 @@ function SettingsPage() {
       await signOut();
       toast.success("Signed out.");
     } catch {
-      toast.error("Failed to sign out.");
+      toast.error("Couldn't sign you out. Try again.");
     }
   };
 
@@ -251,7 +261,7 @@ function SettingsPage() {
       await deleteUserAccount();
     } catch {
       toast.error(
-        "Failed to delete account. Please sign out and sign in again before retrying.",
+        "Couldn't delete your account. Sign out, sign in again, then try again.",
       );
       setDeleting(false);
       setDeleteDialogOpen(false);
@@ -345,7 +355,7 @@ function SettingsPage() {
       {/* Salary Cycle */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle>Salary Cycle</CardTitle>
+          <CardTitle>Salary cycle</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-xs text-muted-foreground">
@@ -548,7 +558,7 @@ function SettingsPage() {
       {/* Partner Access */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle>Partner Access</CardTitle>
+          <CardTitle>Partner access</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {!partnership && (
@@ -806,7 +816,7 @@ function SettingsPage() {
           className="rounded-t-2xl p-0 sm:mx-auto sm:max-w-md"
         >
           <SheetHeader className="border-b shrink-0">
-            <SheetTitle>Edit Profile</SheetTitle>
+            <SheetTitle>Edit profile</SheetTitle>
           </SheetHeader>
           <div className="px-4 pt-6 pb-6 space-y-6">
             {/* Photo */}
@@ -983,10 +993,10 @@ function SettingsPage() {
       <OnboardingNextModal
         open={onboardingModalOpen}
         onClose={() => setOnboardingModalOpen(false)}
-        completedStep="Salary day set!"
+        completedStep="Salary day set"
         nextStep="Add your first account"
         nextDescription="Track your cash, bank, and e-wallet balances."
-        ctaLabel="Add Account"
+        ctaLabel="Add account"
         ctaHref="/accounts?from=onboarding"
       />
     </div>

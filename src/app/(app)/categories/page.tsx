@@ -175,7 +175,7 @@ function L3Item({
         >
           <span className="truncate">{item.name}</span>
           {item.archived && (
-            <span className="shrink-0 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+            <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Archived
             </span>
           )}
@@ -390,7 +390,7 @@ function L2Row({
           )}
           <span className="text-sm font-medium truncate">{cat.name}</span>
           {cat.archived && (
-            <span className="shrink-0 text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
+            <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Archived
             </span>
           )}
@@ -549,7 +549,9 @@ export default function CategoriesPage() {
       await setCategoryArchived(archiveTarget.id, !archiveTarget.archived);
       setArchiveTarget(null);
     } catch {
-      toast.error("Failed to update.");
+      toast.error(
+        "Couldn't update the category. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setArchiving(false);
     }
@@ -601,7 +603,7 @@ export default function CategoriesPage() {
     try {
       await reorderCategoryItems(reordered.map((c) => c.id));
     } catch {
-      toast.error("Failed to reorder.");
+      toast.error("Couldn't save the new order. Try again.");
     }
   };
 
@@ -730,7 +732,9 @@ export default function CategoriesPage() {
       setDialogOpen(false);
     } catch (err) {
       console.error("Failed to save category", err);
-      toast.error("Failed to save category.");
+      toast.error(
+        "Couldn't save the category. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -767,7 +771,9 @@ export default function CategoriesPage() {
       await removeCategory(deleteTarget.id);
       toast.success("Category deleted.");
     } catch {
-      toast.error("Failed to delete category.");
+      toast.error(
+        "Couldn't delete the category. Nothing was deleted. Check your connection and try again.",
+      );
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -776,14 +782,14 @@ export default function CategoriesPage() {
 
   const dialogTitle = () => {
     if (editTarget) {
-      if (editTarget.level === 2) return "Edit Subcategory";
-      if (editTarget.level === 3) return "Edit Item";
-      return "Edit Category";
+      if (editTarget.level === 2) return "Edit subcategory";
+      if (editTarget.level === 3) return "Edit item";
+      return "Edit category";
     }
-    if (!dialogContext) return "Add Category";
+    if (!dialogContext) return "Add category";
     if (dialogContext.level === 1) return "Add L1 Category";
-    if (dialogContext.level === 2) return "Add Subcategory";
-    return "Add Item";
+    if (dialogContext.level === 2) return "Add subcategory";
+    return "Add item";
   };
 
   return (
@@ -866,7 +872,7 @@ export default function CategoriesPage() {
                       )}
                       <span
                         className={cn(
-                          "text-xs font-semibold uppercase px-2 py-0.5 rounded-full",
+                          "text-xs font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full",
                           L1_COLORS[l1Type] ?? "bg-muted text-muted-foreground",
                         )}
                       >
@@ -1154,7 +1160,9 @@ export default function CategoriesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              Delete {deleteTarget?.level === 3 ? "Item" : "Subcategory"}
+              {deleteBlockReason ? "Can't delete this " : "Delete this "}
+              {deleteTarget?.level === 3 ? "item" : "subcategory"}
+              {deleteBlockReason ? "" : "?"}
             </DialogTitle>
           </DialogHeader>
           {deleteBlockReason ? (
@@ -1171,10 +1179,15 @@ export default function CategoriesPage() {
               )}
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Are you sure you want to delete{" "}
-              <strong>{deleteTarget?.name}</strong>? This cannot be undone.
-            </p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                <strong>{deleteTarget?.name}</strong> and any budget set on it
+                will be deleted for good. You can&apos;t undo this.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Your transactions and account balances stay as they are.
+              </p>
+            </div>
           )}
           <DialogFooter>
             <Button

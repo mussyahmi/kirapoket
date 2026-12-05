@@ -66,15 +66,18 @@ export function CategoryDetailRows({
 
   return (
     <div className="space-y-3">
-      {/* Budget and spend are one fact, not two. Shown together with a meter
-          so the relationship is the thing you read first, rather than two
-          sums you have to compare yourself. */}
+      {/* Budget and spend are one fact, not two. What is left leads (DESIGN.md,
+          Numbers); spent is the supporting line under the meter. */}
       {(hasBudget || spent !== undefined) && (
         <div className="space-y-3 rounded-xl bg-muted/50 px-4 py-3">
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Spent
+                {state === "none"
+                  ? "Spent"
+                  : state === "over"
+                    ? "Over by"
+                    : "Left"}
               </p>
               <p
                 className={cn(
@@ -86,7 +89,11 @@ export function CategoryDetailRows({
                       : "",
                 )}
               >
-                {fmt(spent ?? 0)}
+                {state === "none"
+                  ? fmt(spent ?? 0)
+                  : state === "exact"
+                    ? fmt(0)
+                    : fmt(Math.abs(remaining))}
               </p>
             </div>
             {hasBudget && (
@@ -129,11 +136,9 @@ export function CategoryDetailRows({
                     : "text-muted-foreground",
               )}
             >
-              {state === "over"
-                ? `Over by ${fmt(Math.abs(remaining))}`
-                : state === "exact"
-                  ? "Exactly on budget, nothing left"
-                  : `${fmt(remaining)} left this cycle`}
+              {state === "exact"
+                ? `${fmt(spent ?? 0)} spent, exactly on budget`
+                : `${fmt(spent ?? 0)} spent this cycle`}
             </p>
           )}
         </div>

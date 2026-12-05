@@ -8,6 +8,7 @@ import {
   txRowAmount,
   txRowSubtitle,
   txRowTitle,
+  UNKNOWN_ACCOUNT,
 } from "@/lib/txList";
 import { useMemo, useState, useEffect, useRef, Suspense } from "react";
 import { flushSync } from "react-dom";
@@ -530,7 +531,7 @@ function TransactionsPage() {
       await removeTransaction(target.id);
       toast.success("Transaction deleted.");
     } catch {
-      toast.error("Could not delete it. Nothing was changed; try again.");
+      toast.error("Couldn't delete the transaction. Nothing was deleted. Check your connection and try again.");
     }
   };
 
@@ -833,7 +834,7 @@ function TransactionsPage() {
                         key={tx.id}
                         data-tx-id={tx.id}
                         className={cn(
-                          "flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors duration-500",
+                          "flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors duration-300",
                           highlightId === tx.id && "bg-primary/10",
                         )}
                         onClick={() => setSelectedTx(tx)}
@@ -990,10 +991,10 @@ function TransactionsPage() {
                     <WalletIcon className="size-4 shrink-0 text-muted-foreground" />
                     {tx.type === "transfer" ? (
                       <span>
-                        {account?.name ?? "—"} → {toAccount?.name ?? "—"}
+                        {account?.name ?? UNKNOWN_ACCOUNT} → {toAccount?.name ?? UNKNOWN_ACCOUNT}
                       </span>
                     ) : (
-                      <span>{account?.name ?? "—"}</span>
+                      <span>{account?.name ?? UNKNOWN_ACCOUNT}</span>
                     )}
                   </p>
                   {subcategory && (
@@ -1106,12 +1107,22 @@ function TransactionsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Transaction</DialogTitle>
+            <DialogTitle>
+              {/* Names the thing, as Android and iOS do: "Delete Groceries?" */}
+              {deleteTarget
+                ? `Delete ${txRowTitle(deleteTarget, categoryMap)}?`
+                : "Delete transaction?"}
+            </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Are you sure you want to delete this transaction? This cannot be
-            undone.
-          </p>
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              It leaves your history, and your account balance moves back as
+              if it never happened. You can&apos;t undo this.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Your other transactions and accounts stay as they are.
+            </p>
+          </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setDeleteTarget(null)}>
               Cancel

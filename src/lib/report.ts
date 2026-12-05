@@ -9,6 +9,7 @@ import {
   incomeSourceMeta,
   whoseMoneyLabel,
 } from "./income";
+import { UNKNOWN_ACCOUNT } from "./txList";
 
 export interface CategoryReportNode {
   id: string;
@@ -224,9 +225,9 @@ export function buildCycleReport(
       type: t.type,
       amount: t.amount,
       label,
-      accountName: accountMap.get(t.accountId)?.name ?? "—",
+      accountName: accountMap.get(t.accountId)?.name ?? UNKNOWN_ACCOUNT,
       toAccountName: t.toAccountId
-        ? (accountMap.get(t.toAccountId)?.name ?? "—")
+        ? (accountMap.get(t.toAccountId)?.name ?? UNKNOWN_ACCOUNT)
         : undefined,
       note: t.note?.trim() || undefined,
       // Only when it varies from the default. A dense table repeating

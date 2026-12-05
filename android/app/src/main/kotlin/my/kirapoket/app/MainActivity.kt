@@ -262,7 +262,7 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
                     }
                 }
                 GlassBottomBar(
-                    tabs = Tab.entries.map { GlassTab(it.label, it.icon) },
+                    tabs = Tab.entries.map { GlassTab(it.label, it.icon, it.selectedIcon) },
                     selected = tab.ordinal,
                     onSelect = { tab = Tab.entries[it] },
                     // The one primary action, on both tabs, once there is
@@ -292,8 +292,10 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     }
 }
 
-private enum class Tab(val label: String, val icon: Int) {
-    HOME("Home", R.drawable.ic_tab_home),
+// The selected tab's icon is filled where the icon has a filled form
+// (DESIGN.md); the transfer arrows have none, on iOS either.
+private enum class Tab(val label: String, val icon: Int, val selectedIcon: Int = icon) {
+    HOME("Home", R.drawable.ic_tab_home, R.drawable.ic_tab_home_filled),
     TRANSACTIONS("Transactions", R.drawable.ic_tab_transactions),
 }
 

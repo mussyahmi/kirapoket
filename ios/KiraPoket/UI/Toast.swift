@@ -26,12 +26,12 @@ struct Toast: ViewModifier {
                     .onTapGesture { self.message = nil }
                     .task(id: message) {
                         try? await Task.sleep(for: .seconds(4))
-                        withAnimation { self.message = nil }
+                        withAnimation(KiraTheme.quick) { self.message = nil }
                     }
                     .accessibilityAddTraits(.isStaticText)
             }
         }
-        .animation(.snappy, value: message)
+        .animation(KiraTheme.quick, value: message)
     }
 }
 

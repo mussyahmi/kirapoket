@@ -141,12 +141,12 @@ export function generateMonthlyReportPdf(report: CycleReport): void {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(T.label);
   doc.setTextColor(...MUTED);
-  doc.text("REMAINING THIS CYCLE", margin + 16, y + 22, CAPS);
   const netRounded = Math.round(report.net * 100) / 100 || 0;
+  doc.text(netRounded >= 0 ? "LEFT THIS CYCLE" : "OVER THIS CYCLE", margin + 16, y + 22, CAPS);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(T.hero);
   doc.setTextColor(...(netRounded >= 0 ? INK : RED));
-  doc.text(rm(report.net), margin + 16, y + 50);
+  doc.text(rm(Math.abs(report.net)), margin + 16, y + 50);
   if (report.hasPrev) {
     const delta = formatDelta(report.net, report.prevNet, "income");
     doc.setFont("helvetica", "normal");

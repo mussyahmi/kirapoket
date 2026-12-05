@@ -91,7 +91,10 @@ regenerated.
 
 ### Design
 
-Two layers, both written down:
+**Read `DESIGN.md` first, before any visible change on any client.** It sets
+the genre (quiet, data-led, warm) and the rules on numbers, colour, type,
+shape, categories, voice, motion and parity, with a done checklist. Below it
+sit two layers of detail:
 
 - **Tokens** — the `── Systems ──` comment block in `src/app/globals.css`:
   spacing ramp, type scale, elevation, radius roles, touch floor, opacity.

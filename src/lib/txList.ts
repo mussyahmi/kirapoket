@@ -90,6 +90,9 @@ export function txRowTitle(
   return "Transfer";
 }
 
+/** Shown where an account id no longer matches an account, usually one that was deleted. */
+export const UNKNOWN_ACCOUNT = "Unknown account";
+
 /** The row's second line. [accountName] answers undefined for an unknown id. */
 export function txRowSubtitle(
   tx: Transaction,
@@ -98,7 +101,7 @@ export function txRowSubtitle(
   const from = accountName(tx.accountId);
   if (tx.type === "transfer") {
     const to = tx.toAccountId ? accountName(tx.toAccountId) : undefined;
-    return `${from ?? "—"} → ${to ?? "—"}${tx.note ? ` · ${tx.note}` : ""}`;
+    return `${from ?? UNKNOWN_ACCOUNT} → ${to ?? UNKNOWN_ACCOUNT}${tx.note ? ` · ${tx.note}` : ""}`;
   }
   if (tx.type === "income") return from ?? "";
   return [from, whoseMoneyLabel(tx, formatRinggit), tx.note]

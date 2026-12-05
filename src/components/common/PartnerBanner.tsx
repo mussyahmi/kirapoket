@@ -29,7 +29,9 @@ export function PartnerBanner() {
       await acceptInvite();
       toast.success(`You can now view ${inviterName}'s finances.`);
     } catch {
-      toast.error("Failed to accept invite.");
+      toast.error(
+        "Couldn't accept the invite. Check your connection and try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -42,7 +44,9 @@ export function PartnerBanner() {
       setDeclineOpen(false);
       toast.success("Invite declined.");
     } catch {
-      toast.error("Failed to decline invite.");
+      toast.error(
+        "Couldn't decline the invite. Check your connection and try again.",
+      );
     } finally {
       setDeclining(false);
     }

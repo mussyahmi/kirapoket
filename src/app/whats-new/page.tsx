@@ -29,6 +29,28 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.23.1",
+    dateRange: "2026-12-06",
+    changes: [
+      {
+        type: "fix",
+        text: "Home now leads with what you have left. The big number says \"Left this cycle\" (or \"Over this cycle\" when you've gone past), and under the bar the part left stands out while the part spent stays in the background. Budget and category details lead with what's left too: \"RM 309 left of RM 400\"",
+      },
+      {
+        type: "fix",
+        text: "Clearer words across the app. Delete asks about the exact thing (\"Delete Groceries?\") and says what happens to your balance. Error messages tell you whether anything was changed and what to do next. Debts say \"RM 500 left to pay\" instead of \"Remaining\"",
+      },
+      {
+        type: "fix",
+        text: "Calmer and tidier screens. Animations are shorter and switch off when your phone is set to reduce motion, headings use normal sentence case, amounts are labelled RM, and a deleted account now shows as \"Unknown account\" instead of a dash",
+      },
+      {
+        type: "fix",
+        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, and the reminder about your salary day now reads 1st, 2nd and 3rd correctly",
+      },
+    ],
+  },
+  {
     version: "0.23.0",
     dateRange: "2026-12-04",
     changes: [

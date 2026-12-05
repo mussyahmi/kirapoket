@@ -4,3 +4,5 @@ build-device/
 .build/
 KiraCore/.build/
 .swiftpm/
+tour.xcresult/
+shots/

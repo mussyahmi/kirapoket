@@ -24,7 +24,7 @@ struct ConfirmSheet: View {
                 Text(isEdit ? "Confirm changes" : "Confirm new transaction").font(KiraTheme.font("base", .medium))
 
                 VStack(spacing: space.xs) {
-                    Text(preview.type.rawValue.uppercased()).font(KiraTheme.font("xs", .medium)).muted()
+                    Caption(preview.type.rawValue)
                     Text("\(sign)\(formatRinggit(preview.amount))").font(KiraTheme.font("2xl", .bold)).foregroundStyle(accent)
                 }
                 .frame(maxWidth: .infinity)
@@ -46,7 +46,7 @@ struct ConfirmSheet: View {
                 // Empty only when the row's account no longer exists: nothing moves.
                 if !preview.impacts.isEmpty {
                 VStack(alignment: .leading, spacing: space.sm) {
-                    Caption("ACCOUNT IMPACT")
+                    Caption("Account impact")
                     // One panel per account that moves: an edit that switches
                     // account moves two, one back and one out.
                     ForEach(preview.impacts) { impact in
@@ -70,7 +70,7 @@ struct ConfirmSheet: View {
 
                 if let b = preview.budget {
                     VStack(alignment: .leading, spacing: space.sm) {
-                        Caption("BUDGET IMPACT")
+                        Caption("Budget impact")
                         Panel(tint: b.isOver ? KiraTheme.color("danger-soft") : nil) {
                             HStack {
                                 Text(b.categoryName).font(KiraTheme.font("sm", .medium))
@@ -80,7 +80,9 @@ struct ConfirmSheet: View {
                             }
                             ProgressView(value: b.usedFraction)
                                 .tint(b.isOver ? KiraTheme.color("danger") : KiraTheme.color("primary"))
-                            Text("\(formatRinggit(b.projected)) of \(formatRinggit(b.budget))").font(KiraTheme.font("xs")).muted()
+                            // No grey on a coloured panel: a shade of the panel's own colour.
+                            Text("\(formatRinggit(b.projected)) of \(formatRinggit(b.budget))").font(KiraTheme.font("xs"))
+                                .foregroundStyle(KiraTheme.color(b.isOver ? "danger-strong" : "muted-foreground"))
                         }
                     }
                 }
@@ -111,7 +113,9 @@ struct ConfirmSheet: View {
 private struct Caption: View {
     let text: String
     init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(KiraTheme.font("xs", .medium)).muted() }
+    // The web's `text-xs uppercase tracking-wide`: capitals only on a tiny
+    // label, with tracking-wide's 0.025em of 12pt.
+    var body: some View { Text(text.uppercased()).font(KiraTheme.font("xs", .medium)).tracking(0.3).muted() }
 }
 
 private struct Panel<Content: View>: View {

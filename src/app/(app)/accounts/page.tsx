@@ -64,8 +64,8 @@ type AccountType = Account["type"];
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   bank: "Bank",
   cash: "Cash",
-  ewallet: "E-Wallet",
-  credit: "Credit Card",
+  ewallet: "E-wallet",
+  credit: "Credit card",
   savings: "Savings",
   other: "Other",
 };
@@ -335,7 +335,7 @@ function AccountsPage() {
     try {
       await reorderAccounts(reordered.map((a) => a.id));
     } catch {
-      toast.error("Failed to reorder.");
+      toast.error("Couldn't save the new order. Try again.");
     }
   };
 
@@ -416,7 +416,9 @@ function AccountsPage() {
       }
       setDialogOpen(false);
     } catch {
-      toast.error("Failed to save account.");
+      toast.error(
+        "Couldn't save the account. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -463,7 +465,9 @@ function AccountsPage() {
       await removeAccount(deleteTarget.id);
       toast.success("Account deleted.");
     } catch {
-      toast.error("Failed to delete account.");
+      toast.error(
+        "Couldn't delete the account. Nothing was deleted. Check your connection and try again.",
+      );
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -479,7 +483,9 @@ function AccountsPage() {
       toast.success(next ? "Account archived." : "Account unarchived.");
       setArchiveTarget(null);
     } catch {
-      toast.error(next ? "Failed to archive." : "Failed to unarchive.");
+      toast.error(
+        `Couldn't ${next ? "archive" : "unarchive"} the account. Nothing was changed. Try again.`,
+      );
     } finally {
       setArchiving(false);
     }
@@ -509,7 +515,7 @@ function AccountsPage() {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                Total Balance
+                Total balance
               </p>
               <p className="text-2xl font-bold tabular-nums">
                 {formatMoney(totalBalance)}
@@ -669,7 +675,7 @@ function AccountsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editTarget ? "Edit Account" : "Add Account"}
+              {editTarget ? "Edit account" : "Add account"}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
@@ -709,7 +715,7 @@ function AccountsPage() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="account-balance">Current Balance (MYR)</Label>
+              <Label htmlFor="account-balance">Current balance (RM)</Label>
               <Input
                 id="account-balance"
                 type="number"
@@ -761,7 +767,7 @@ function AccountsPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : editTarget ? "Save Changes" : "Add"}
+                {saving ? "Saving..." : editTarget ? "Save changes" : "Add"}
               </Button>
             </DialogFooter>
           </form>
@@ -775,7 +781,7 @@ function AccountsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Archive Account</DialogTitle>
+            <DialogTitle>Archive account</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
@@ -816,7 +822,9 @@ function AccountsPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {deleteBlocked ? "Can't delete this account" : "Delete Account"}
+              {deleteBlocked
+                ? "Can't delete this account"
+                : "Delete this account?"}
             </DialogTitle>
           </DialogHeader>
           {checkingLinked ? (
@@ -849,10 +857,18 @@ function AccountsPage() {
               </Link>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">
-              Are you sure you want to delete{" "}
-              <strong>{deleteTarget?.name}</strong>? This cannot be undone.
-            </p>
+            <div className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                <strong>{deleteTarget?.name}</strong> will be deleted for good,
+                and its balance of{" "}
+                <strong>{formatMoney(deleteTarget?.balance ?? 0)}</strong> will
+                leave your total. You can&apos;t undo this.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                No transactions use this account, so your records and other
+                accounts stay exactly as they are.
+              </p>
+            </div>
           )}
           <DialogFooter>
             <Button
@@ -893,10 +909,10 @@ function AccountsPage() {
       <OnboardingNextModal
         open={onboardingModalOpen}
         onClose={() => setOnboardingModalOpen(false)}
-        completedStep="Account added!"
+        completedStep="Account added"
         nextStep="Record your first transaction"
         nextDescription="Log an expense or income to start tracking."
-        ctaLabel="Add Transaction"
+        ctaLabel="Add transaction"
         ctaHref="/transactions/new?from=onboarding"
       />
     </div>

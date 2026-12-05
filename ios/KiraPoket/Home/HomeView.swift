@@ -19,7 +19,7 @@ struct HomeView: View {
                 VStack(spacing: KiraTheme.spacing.md) {
                     Text(error).font(KiraTheme.font("sm")).foregroundStyle(KiraTheme.color("danger-strong"))
                         .multilineTextAlignment(.center)
-                    Button("Try again") { Task { await model.retry(uid: uid) } }
+                    Button { Task { await model.retry(uid: uid) } } label: { Text("Try again").font(KiraTheme.font("sm", .medium)) }
                         .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
                         .frame(minHeight: KiraTheme.touchTarget)
                 }

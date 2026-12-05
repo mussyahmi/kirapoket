@@ -31,6 +31,7 @@ import {
   incomeSourceMeta,
 } from "@/lib/income";
 import type { Category, IncomeSource } from "@/lib/types";
+import { UNKNOWN_ACCOUNT } from "@/lib/txList";
 import {
   TransactionConfirmDialog,
   type AccountImpact,
@@ -654,7 +655,7 @@ export function TransactionForm({
 
   // Summary + per-account balance changes shown in the confirmation sheet
   const accountName = (id: string) =>
-    accounts.find((a) => a.id === id)?.name ?? "—";
+    accounts.find((a) => a.id === id)?.name ?? UNKNOWN_ACCOUNT;
 
   const confirmSummary = useMemo<TxConfirmSummary | null>(() => {
     const amt = parseFloat(amount);
@@ -869,8 +870,8 @@ export function TransactionForm({
         e instanceof Error
           ? e.message
           : isEdit
-            ? "Failed to update transaction."
-            : "Failed to add transaction. Please try again.",
+            ? "Couldn't save your changes. Nothing was changed. Check your connection and try again."
+            : "Couldn't add the transaction. Nothing was saved. Check your connection and try again.",
       );
     } finally {
       setSubmitting(false);
@@ -1083,7 +1084,7 @@ export function TransactionForm({
             >
               <ArrowLeftIcon />
             </Button>
-            <h1 className="text-xl font-semibold">New Transaction</h1>
+            <h1 className="text-xl font-semibold">New transaction</h1>
           </div>
         )}
         <Card>
@@ -1140,7 +1141,7 @@ export function TransactionForm({
           >
             <ArrowLeftIcon />
           </Button>
-          <h1 className="text-xl font-semibold">New Transaction</h1>
+          <h1 className="text-xl font-semibold">New transaction</h1>
         </div>
       )}
 
@@ -1179,7 +1180,7 @@ export function TransactionForm({
 
         {/* Amount */}
         <div className="space-y-2">
-          <Label htmlFor="amount">Amount (MYR)</Label>
+          <Label htmlFor="amount">Amount (RM)</Label>
           <Input
             id="amount"
             type="number"
@@ -1461,7 +1462,7 @@ export function TransactionForm({
         {/* Account */}
         <div>
           <Label className="mb-2 block">
-            {txType === "transfer" ? "From Account" : "Account"}
+            {txType === "transfer" ? "From account" : "Account"}
           </Label>
           {loadingAccounts ? (
             <PillSkeletons widths={["w-20", "w-24", "w-20"]} />
@@ -1495,7 +1496,7 @@ export function TransactionForm({
         {/* To Account (Transfer only) */}
         {txType === "transfer" && (
           <div ref={toAccountRef} className="scroll-mt-4">
-            <Label className="mb-2 block">To Account</Label>
+            <Label className="mb-2 block">To account</Label>
             <div className="flex flex-wrap gap-2">
               {pickableAccounts
                 .filter((a) => a.id !== accountId)
@@ -1558,7 +1559,7 @@ export function TransactionForm({
             {whose === "both" && (
               <div className="space-y-2 pt-2">
                 <Label htmlFor="othersPart">
-                  Someone else&apos;s part (MYR)
+                  Someone else&apos;s part (RM)
                 </Label>
                 <Input
                   id="othersPart"
@@ -1584,7 +1585,7 @@ export function TransactionForm({
                   ? "Bought with money you're holding for someone else. Excluded from your spending and budgets."
                   : whose === "both"
                     ? Number.isFinite(ownAmount) && ownAmount > 0
-                      ? `Yours: ${formatMoney(ownAmount)}, counted in your spending and budgets. The rest comes out of money you're holding for someone else.`
+                      ? `Your part is ${formatMoney(ownAmount)}, and only that counts in your spending and budgets. The rest comes out of money you're holding for someone else.`
                       : "Paid partly with money you're holding for someone else. Only your part counts in your spending and budgets."
                     : "Counts towards your spending and budgets."}
               </span>
@@ -1615,8 +1616,8 @@ export function TransactionForm({
             {submitting
               ? "Saving..."
               : isEdit
-                ? "Save Changes"
-                : "Add Transaction"}
+                ? "Save changes"
+                : "Add transaction"}
           </Button>
         </div>
       </form>

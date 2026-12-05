@@ -162,7 +162,7 @@ private fun CycleHeader(state: HomeState, onStep: (Int) -> Unit) {
         if (!state.salaryDayIsReal) {
             // Never present a guessed cycle as the user's own.
             Text(
-                text = "Assuming payday on the ${state.salaryDay}th. Set your salary day on the website to fix this.",
+                text = "Assuming payday on the ${ordinal(state.salaryDay)}. Set your salary day on the website to fix this.",
                 style = MaterialTheme.typography.bodySmall,
                 color = KiraTheme.colors.warningStrong,
                 textAlign = TextAlign.Center,
@@ -221,4 +221,15 @@ private fun HomeNoSalaryDayPreview() {
             )
         }
     }
+}
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st: a salary day as it is said aloud. */
+private fun ordinal(n: Int): String {
+    val suffix = if (n % 100 in 11..13) "th" else when (n % 10) {
+        1 -> "st"
+        2 -> "nd"
+        3 -> "rd"
+        else -> "th"
+    }
+    return "$n$suffix"
 }

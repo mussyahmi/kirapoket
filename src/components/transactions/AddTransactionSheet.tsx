@@ -146,7 +146,7 @@ export function AddTransactionProvider({
             )}
           >
             <SheetTitle>
-              {editId ? "Edit Transaction" : "New Transaction"}
+              {editId ? "Edit transaction" : "New transaction"}
             </SheetTitle>
           </SheetHeader>
           <div

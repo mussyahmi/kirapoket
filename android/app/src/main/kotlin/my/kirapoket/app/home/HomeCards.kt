@@ -233,7 +233,7 @@ fun SpendingCard(breakdown: SpendingBreakdown, hasPrev: Boolean) {
 
     KiraCard {
         Column {
-            KiraCardTitle("Spending by Category")
+            KiraCardTitle("Spending by category")
             if (hasPrev) {
                 Text("vs previous full cycle", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             }
@@ -396,13 +396,14 @@ fun RecentCard(recent: List<Transaction>, data: CycleData, onViewAll: () -> Unit
     val today = java.time.LocalDate.now()
 
     KiraCard {
-        KiraCardTitle("Recent Transactions") {
-            Text(
-                "View all",
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.clickable(onClick = onViewAll).padding(space.sm),
-            )
+        KiraCardTitle("Recent transactions") {
+            // 48dp to tap, however small the words (DESIGN.md, Touch).
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onViewAll).padding(horizontal = space.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("View all", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
         }
         if (recent.isEmpty()) {
             Text("No transactions yet. Tap + to log one.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)

@@ -116,7 +116,7 @@ export function TransactionConfirmDialog({
           <div className="space-y-4">
             {/* Amount headline */}
             <div className="text-center">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground capitalize">
+              <p className="text-xs uppercase tracking-wide text-muted-foreground">
                 {summary.type}
               </p>
               <p
@@ -184,10 +184,19 @@ export function TransactionConfirmDialog({
                       <div className="flex items-center justify-between gap-3">
                         <span className="text-sm font-medium">{acc.name}</span>
                         <span className="flex items-center gap-2 tabular-nums text-sm">
-                          <span className="text-muted-foreground">
+                          <span
+                            className={
+                              short ? "text-danger-strong" : "text-muted-foreground"
+                            }
+                          >
                             {money(acc.current)}
                           </span>
-                          <ArrowRightIcon className="size-3.5 text-muted-foreground" />
+                          <ArrowRightIcon
+                            className={cn(
+                              "size-3.5",
+                              short ? "text-danger-strong" : "text-muted-foreground",
+                            )}
+                          />
                           <span
                             className={cn(
                               "font-semibold",

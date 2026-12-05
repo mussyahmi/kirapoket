@@ -75,7 +75,7 @@ export default function SupportButton({
           </DialogHeader>
 
           <p className="text-sm text-muted-foreground">
-            Thank you for supporting KiraPoket! Scan any QR code below.
+            Thank you for supporting KiraPoket. Scan any QR code below.
           </p>
 
           {/* Mobile: single slide with nav dots */}

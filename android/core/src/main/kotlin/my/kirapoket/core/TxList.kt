@@ -91,6 +91,9 @@ fun txRowTitle(tx: Transaction, categories: Map<String, Category>): String = whe
     TxType.TRANSFER -> "Transfer"
 }
 
+/** Shown where an account id no longer matches an account, usually one that was deleted. */
+const val UNKNOWN_ACCOUNT = "Unknown account"
+
 /** The row's second line. [accountName] answers null for an unknown id. */
 fun txRowSubtitle(tx: Transaction, accountName: (String) -> String?): String {
     val from = accountName(tx.accountId)
@@ -98,7 +101,7 @@ fun txRowSubtitle(tx: Transaction, accountName: (String) -> String?): String {
     return when (tx.type) {
         TxType.TRANSFER -> {
             val to = tx.toAccountId?.let(accountName)
-            "${from ?: "—"} → ${to ?: "—"}${note?.let { " · $it" } ?: ""}"
+            "${from ?: UNKNOWN_ACCOUNT} → ${to ?: UNKNOWN_ACCOUNT}${note?.let { " · $it" } ?: ""}"
         }
         TxType.INCOME -> from.orEmpty()
         TxType.EXPENSE -> listOfNotNull(

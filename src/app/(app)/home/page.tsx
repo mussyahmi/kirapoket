@@ -253,7 +253,9 @@ function DashboardPage() {
       setPendingStart(null);
       toast.success("Cycle start updated.");
     } catch {
-      toast.error("Failed to update.");
+      toast.error(
+        "Couldn't update the cycle start. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setMarkingReceived(false);
     }
@@ -282,7 +284,7 @@ function DashboardPage() {
       );
       generateMonthlyReportPdf(report);
     } catch {
-      toast.error("Failed to generate report.");
+      toast.error("Couldn't make the report. Try again.");
     } finally {
       setGeneratingReport(false);
     }
@@ -449,14 +451,14 @@ function DashboardPage() {
     {
       label: "Add your first account",
       description: "Track your cash, bank, and e-wallet balances.",
-      cta: "Add Account",
+      cta: "Add account",
       done: activeAccounts.length > 0,
       href: "/accounts?from=onboarding",
     },
     {
       label: "Record your first transaction",
       description: "Log an expense or income to start tracking.",
-      cta: "Add Transaction",
+      cta: "Add transaction",
       done: transactions.length > 0,
       href: "/transactions/new?from=onboarding",
     },
@@ -485,7 +487,7 @@ function DashboardPage() {
               <CardContent className="space-y-3">
                 <div className="h-2 rounded-full bg-primary/15 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-primary transition-all duration-500"
+                    className="h-full rounded-full bg-primary transition-all duration-300"
                     style={{
                       width: `${(doneSteps.length / onboardingSteps.length) * 100}%`,
                     }}
@@ -1010,7 +1012,7 @@ function DashboardPage() {
       {breakdown.show && (
         <Card>
           <CardHeader>
-            <CardTitle>Spending by Category</CardTitle>
+            <CardTitle>Spending by category</CardTitle>
             {hasPrev && (
               <p className="text-xs text-muted-foreground">
                 vs previous full cycle
@@ -1178,7 +1180,7 @@ function DashboardPage() {
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Recent Transactions</CardTitle>
+            <CardTitle>Recent transactions</CardTitle>
             <CardAction>
               <Link
                 href="/transactions"
@@ -1293,9 +1295,9 @@ function DashboardPage() {
       <Dialog open={onboardingDoneOpen} onOpenChange={setOnboardingDoneOpen}>
         <DialogContent className="max-w-sm text-center">
           <div className="flex flex-col items-center gap-3 py-2">
-            <span className="text-4xl">🎉</span>
+            <span className="text-4xl">✓</span>
             <div className="space-y-1">
-              <h2 className="text-lg font-semibold">You&apos;re all set!</h2>
+              <h2 className="text-lg font-semibold">You&apos;re all set.</h2>
               <p className="text-sm text-muted-foreground">
                 KiraPoket is ready. Start tracking your spending and take
                 control of your finances.
@@ -1308,7 +1310,7 @@ function DashboardPage() {
                 router.replace("/home");
               }}
             >
-              Let&apos;s go!
+              Let&apos;s go
             </Button>
           </div>
         </DialogContent>

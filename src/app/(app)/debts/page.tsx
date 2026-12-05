@@ -174,7 +174,7 @@ function DebtCard({
                 isOverdue ? "text-danger font-medium" : "text-muted-foreground",
               )}
             >
-              {isOverdue ? "⚠ Overdue · " : "Due · "}
+              {isOverdue ? "Overdue · " : "Due · "}
               {format(parseISO(debt.dueDate), "d MMM yyyy")}
             </span>
           )}
@@ -641,7 +641,7 @@ function DebtsPage() {
       }
       setDialogOpen(false);
     } catch {
-      toast.error("Failed to save.");
+      toast.error("Couldn't save the debt. Check your connection and try again.");
     } finally {
       setSaving(false);
     }
@@ -657,10 +657,12 @@ function DebtsPage() {
           settled: true,
           settledDate: format(new Date(), "yyyy-MM-dd"),
         });
-        toast.success("Marked as settled!");
+        toast.success("Marked as settled.");
       }
     } catch {
-      toast.error("Failed to update.");
+      toast.error(
+        "Couldn't update the debt. Nothing was changed. Check your connection and try again.",
+      );
     }
   };
 
@@ -671,7 +673,9 @@ function DebtsPage() {
       await removeDebt(deleteTarget.id);
       toast.success("Debt deleted.");
     } catch {
-      toast.error("Failed to delete.");
+      toast.error(
+        "Couldn't delete the debt. Nothing was deleted. Check your connection and try again.",
+      );
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
@@ -749,10 +753,12 @@ function DebtsPage() {
       for (const d of payAllTarget) {
         await editDebt(d.id, { amount: 0, settled: true, settledDate });
       }
-      toast.success(`Paid ${fmt(total)} to ${personName}. All settled!`);
+      toast.success(`Paid ${fmt(total)} to ${personName}. All settled.`);
       setPayAllTarget(null);
     } catch {
-      toast.error("Failed to record payment.");
+      toast.error(
+        "Couldn't record the payment. Check your connection and try again.",
+      );
     } finally {
       setPaying(false);
     }
@@ -799,7 +805,9 @@ function DebtsPage() {
       return;
     }
     if (amt > payTarget.amount) {
-      toast.error(`Cannot exceed remaining ${fmt(payTarget.amount)}.`);
+      toast.error(
+        `Can't be more than the ${fmt(payTarget.amount)} left.`,
+      );
       return;
     }
     if (!payAccountId) {
@@ -862,8 +870,8 @@ function DebtsPage() {
         });
         toast.success(
           isIOwe
-            ? "Fully paid. Debt settled!"
-            : "Fully collected. Debt settled!",
+            ? "Fully paid. Debt settled."
+            : "Fully collected. Debt settled.",
         );
       } else {
         // An instalment debt's due date is the NEXT payment, so it moves on
@@ -882,13 +890,15 @@ function DebtsPage() {
           : null;
         toast.success(
           isIOwe
-            ? `Payment recorded. Remaining: ${fmt(remaining)}${left ? ` (${left} to go)` : ""}`
-            : `Receipt recorded. Remaining: ${fmt(remaining)}`,
+            ? `Payment recorded. ${fmt(remaining)} left to pay${left ? ` (${left} to go)` : ""}.`
+            : `Receipt recorded. ${fmt(remaining)} left to collect.`,
         );
       }
       setPayTarget(null);
     } catch {
-      toast.error("Failed to record payment.");
+      toast.error(
+        "Couldn't record the payment. Check your connection and try again.",
+      );
     } finally {
       setPaying(false);
     }
@@ -946,7 +956,9 @@ function DebtsPage() {
       toast.success("Transaction recorded.");
       setRecordTarget(null);
     } catch {
-      toast.error("Failed to record transaction.");
+      toast.error(
+        "Couldn't record the transaction. Check your connection and try again.",
+      );
     } finally {
       setRecording(false);
     }
@@ -1117,15 +1129,15 @@ function DebtsPage() {
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editTarget ? "Edit Debt" : "Add Debt"}</DialogTitle>
+            <DialogTitle>{editTarget ? "Edit debt" : "Add debt"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             {/* Direction toggle */}
             <div className="flex rounded-lg border border-border overflow-hidden">
               {(
                 [
-                  ["i_owe", "I Owe"],
-                  ["they_owe", "They Owe Me"],
+                  ["i_owe", "I owe"],
+                  ["they_owe", "They owe me"],
                 ] as [Direction, string][]
               ).map(([val, label]) => (
                 <button
@@ -1181,7 +1193,7 @@ function DebtsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="debt-amount">Amount (MYR)</Label>
+              <Label htmlFor="debt-amount">Amount (RM)</Label>
               <Input
                 id="debt-amount"
                 type="number"
@@ -1411,7 +1423,9 @@ function DebtsPage() {
           {payTarget && (
             <form onSubmit={handlePayOrCollect} className="space-y-4">
               <div className="rounded-lg bg-muted/50 px-3 py-2 text-sm flex justify-between">
-                <span className="text-muted-foreground">Remaining balance</span>
+                <span className="text-muted-foreground">
+                  {isIOweDialog ? "Left to pay" : "Left to collect"}
+                </span>
                 <span
                   className={cn(
                     "font-bold tabular-nums",
@@ -1425,8 +1439,8 @@ function DebtsPage() {
               <div className="space-y-2">
                 <Label htmlFor="pay-amount">
                   {isIOweDialog
-                    ? "Amount to pay (MYR)"
-                    : "Amount received (MYR)"}
+                    ? "Amount to pay (RM)"
+                    : "Amount received (RM)"}
                 </Label>
                 <Input
                   id="pay-amount"
@@ -1486,8 +1500,8 @@ function DebtsPage() {
                   {paying
                     ? "Saving..."
                     : isIOweDialog
-                      ? "Record Payment"
-                      : "Record Receipt"}
+                      ? "Record payment"
+                      : "Record receipt"}
                 </Button>
               </DialogFooter>
             </form>
@@ -1502,7 +1516,7 @@ function DebtsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Record Transaction</DialogTitle>
+            <DialogTitle>Record transaction</DialogTitle>
           </DialogHeader>
           {recordTarget && (
             <form onSubmit={handleRecord} className="space-y-4">
@@ -1580,7 +1594,7 @@ function DebtsPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Debt</DialogTitle>
+            <DialogTitle>Delete debt</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
             Delete debt with <strong>{deleteTarget?.personName}</strong> for{" "}
@@ -1594,7 +1608,7 @@ function DebtsPage() {
               deleteTarget.originalAmount != null &&
               deleteTarget.originalAmount !== deleteTarget.amount && (
                 <span className="block text-xs mt-1">
-                  {fmt(deleteTarget.amount)} remaining
+                  {fmt(deleteTarget.amount)} left
                 </span>
               )}
           </p>

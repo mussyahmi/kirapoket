@@ -69,7 +69,7 @@ export function CategoryDetailFields<T extends CategoryDetails>({
 
         {form.budgetType === "cycle" ? (
           <div className="space-y-2">
-            <Label htmlFor={`${idPrefix}-budget`}>Amount (MYR)</Label>
+            <Label htmlFor={`${idPrefix}-budget`}>Amount (RM)</Label>
             <Input
               id={`${idPrefix}-budget`}
               type="number"
@@ -85,7 +85,7 @@ export function CategoryDetailFields<T extends CategoryDetails>({
           <div className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor={`${idPrefix}-budget-daily`}>
-                Amount / day (MYR)
+                Amount / day (RM)
               </Label>
               <Input
                 id={`${idPrefix}-budget-daily`}

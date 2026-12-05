@@ -1,5 +1,8 @@
 # KiraPoket for Android
 
+> Before any visible change here, read `DESIGN.md` at the repo root. It
+> sets the look and voice all three clients share; iOS leads when they differ.
+
 The native Android client. Step 3 of the native plan, after the web client's
 money maths were extracted into pure modules (step 1) and pinned with golden
 fixtures (step 2).

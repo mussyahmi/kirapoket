@@ -1,10 +1,8 @@
 package my.kirapoket.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -84,8 +82,6 @@ val BottomBarHeight: Dp = 64.dp
 /** Space under the bar and at its sides, as iOS floats its tab bar. */
 val BottomBarInset: Dp = 16.dp
 
-private val springy = spring<Dp>(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
-
 @Composable
 fun GlassTopBar(
     scrolled: Boolean,
@@ -98,7 +94,7 @@ fun GlassTopBar(
     val background = scheme.background
     // The page colour fades out as content scrolls under, uncovering the
     // blur that was there all along; at the top it is simply the page.
-    val plain by animateFloatAsState(if (scrolled) 0f else 1f, label = "topBarPlain")
+    val plain by animateFloatAsState(if (scrolled) 0f else 1f, kiraMotion(), label = "topBarPlain")
     val blur = headerGlassStyle()
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -198,7 +194,7 @@ fun GlassMenu(
 }
 
 /** One destination in the capsule. */
-data class GlassTab(val label: String, val icon: Int)
+data class GlassTab(val label: String, val icon: Int, val selectedIcon: Int = icon)
 
 @Composable
 fun GlassBottomBar(
@@ -230,7 +226,7 @@ fun GlassBottomBar(
                 .webGlass(hazeState, CircleShape, capsuleGlass()),
         ) {
             val tabWidth = maxWidth / tabs.size
-            val lensX by animateDpAsState(tabWidth * selected, springy, label = "lens")
+            val lensX by animateDpAsState(tabWidth * selected, kiraMotion(), label = "lens")
             // The lens: clear glass behind the active tab. Neutral, as
             // iOS draws it; the tab's own icon and label carry the colour.
             Box(
@@ -261,7 +257,7 @@ fun GlassBottomBar(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(painterResource(tab.icon), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
+                        Icon(painterResource(if (i == selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
                         // iOS's 10pt tab label: the one size under the
                         // type scale, as on the web (`text-2xs`).
                         Text(

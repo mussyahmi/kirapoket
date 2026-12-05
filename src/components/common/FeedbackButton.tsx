@@ -41,7 +41,7 @@ export default function FeedbackButton({
       {!dialogOnly && (
         <button
           onClick={() => setOpen(true)}
-          title="Give Feedback"
+          title="Give feedback"
           className={className}
         >
           <MessageSquareIcon className="size-4 shrink-0" />
@@ -52,10 +52,10 @@ export default function FeedbackButton({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Give Feedback</DialogTitle>
+            <DialogTitle>Give feedback</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Help us improve KiraPoket! Share your thoughts, report issues, or
+            Help us improve KiraPoket. Share your thoughts, report issues, or
             suggest new features on our feedback board.
           </p>
           <DialogFooter>

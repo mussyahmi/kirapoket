@@ -43,10 +43,10 @@ struct SummaryCard: View {
 
     private func hero(positive: Bool, tint: Color) -> some View {
         VStack(spacing: space.sm) {
-            Text("REMAINING THIS CYCLE")
+            Text(positive ? "LEFT THIS CYCLE" : "OVER THIS CYCLE")
                 .font(KiraTheme.font("xs", .medium)).tracking(0.6)
                 .foregroundStyle(KiraTheme.color("muted-foreground"))
-            Text(summaryMoney(figures.remaining))
+            Text(summaryMoney(abs(figures.remaining)))
                 .font(KiraTheme.font("4xl", .bold))
                 .foregroundStyle(positive ? KiraTheme.color("card-foreground") : KiraTheme.color("danger"))
                 .minimumScaleFactor(0.6).lineLimit(1)
@@ -74,7 +74,8 @@ struct SummaryCard: View {
                     HStack {
                         Text(meter.spentLabel).foregroundStyle(KiraTheme.color("muted-foreground"))
                         Spacer()
-                        Text(meter.leftLabel).foregroundStyle(KiraTheme.color(meter.over ? "danger" : "muted-foreground"))
+                        // Left is the headline, spent the supporting fact (DESIGN.md, Numbers).
+                        Text(meter.leftLabel).font(KiraTheme.font("xs", .medium)).foregroundStyle(KiraTheme.color(meter.over ? "danger" : "card-foreground"))
                     }
                     .font(KiraTheme.font("xs"))
                 }

@@ -92,6 +92,9 @@ public func txRowTitle(_ tx: Transaction, _ categories: [String: Category]) -> S
     }
 }
 
+/// Shown where an account id no longer matches an account, usually one that was deleted.
+public let unknownAccount = "Unknown account"
+
 /// The row's second line. accountName answers nil for an unknown id.
 public func txRowSubtitle(_ tx: Transaction, _ accountName: (String) -> String?) -> String {
     let from = accountName(tx.accountId)
@@ -99,7 +102,7 @@ public func txRowSubtitle(_ tx: Transaction, _ accountName: (String) -> String?)
     switch tx.type {
     case .transfer:
         let to = tx.toAccountId.flatMap(accountName)
-        return "\(from ?? "—") → \(to ?? "—")\(note.map { " · \($0)" } ?? "")"
+        return "\(from ?? unknownAccount) → \(to ?? unknownAccount)\(note.map { " · \($0)" } ?? "")"
     case .income:
         return from ?? ""
     case .expense:

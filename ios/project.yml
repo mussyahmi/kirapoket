@@ -75,6 +75,19 @@ targets:
       - target: KiraPoket
       - package: KiraCore
         product: KiraCore
+  # Drives the app on a phone and keeps a screenshot of each stop; see
+  # KiraPoketUITests/ScreenTour.swift. Not part of the default test run.
+  KiraPoketUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - KiraPoketUITests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: KiraPoket
+    dependencies:
+      - target: KiraPoket
 schemes:
   KiraPoket:
     build:
@@ -84,3 +97,13 @@ schemes:
     test:
       targets:
         - KiraPoketTests
+  # The screen tour on its own, so `xcodebuild test -scheme KiraPoket` stays
+  # the fast model tests and never needs a signed-in phone.
+  ScreenTour:
+    build:
+      targets:
+        KiraPoket: all
+        KiraPoketUITests: [test]
+    test:
+      targets:
+        - KiraPoketUITests

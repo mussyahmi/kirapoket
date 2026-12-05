@@ -353,7 +353,9 @@ export default function BudgetPage() {
       setL3EditOpen(false);
     } catch (err) {
       console.error("Failed to save category", err);
-      toast.error("Failed to save.");
+      toast.error(
+        "Couldn't save the category. Nothing was changed. Check your connection and try again.",
+      );
     } finally {
       setL3EditSaving(false);
     }
@@ -1027,11 +1029,17 @@ export default function BudgetPage() {
                           l1over ? "text-danger" : "text-muted-foreground",
                         )}
                       >
-                        {fmt(l1spent)}
+                        {l1budget === 0
+                          ? `${fmt(l1spent)} spent`
+                          : l1over
+                            ? `Over by ${fmt(l1spent - l1budget)}`
+                            : `${fmt(l1budget - l1spent)} left`}
                         {l1budget > 0 && (
                           <span className="amt text-muted-foreground">
                             {" "}
-                            / {fmt(l1budget)}
+                            {l1over
+                              ? `· ${fmt(l1budget)} budget`
+                              : `of ${fmt(l1budget)}`}
                           </span>
                         )}
                       </span>

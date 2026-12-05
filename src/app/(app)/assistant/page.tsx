@@ -790,9 +790,9 @@ function AssistantChat() {
               <SparklesIcon className="size-4 text-primary animate-pulse" />
             </div>
             <div className="bg-muted rounded-2xl rounded-bl-lg px-4 py-3 flex items-center gap-1">
-              <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:-0.3s]" />
-              <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-bounce [animation-delay:-0.15s]" />
-              <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-bounce" />
+              <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse [animation-delay:-0.3s]" />
+              <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse [animation-delay:-0.15s]" />
+              <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse" />
             </div>
           </div>
         )}

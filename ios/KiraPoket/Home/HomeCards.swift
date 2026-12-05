@@ -39,7 +39,7 @@ private struct MoreToggle: View {
     let hidden: Int
 
     var body: some View {
-        Button { withAnimation(.snappy) { expanded.toggle() } } label: {
+        Button { withAnimation(KiraTheme.quick) { expanded.toggle() } } label: {
             HStack(spacing: KiraTheme.spacing.xs) {
                 Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold))
                     .rotationEffect(.degrees(expanded ? 180 : 0))
@@ -172,7 +172,7 @@ struct SpendingCard: View {
         if breakdown.show {
             KiraCard {
                 VStack(alignment: .leading, spacing: 0) {
-                    KiraCardTitle("Spending by Category")
+                    KiraCardTitle("Spending by category")
                     if hasPrev { Text("vs previous full cycle").font(KiraTheme.font("xs")).muted() }
                 }
                 if !breakdown.bar.isEmpty { bar }
@@ -213,7 +213,7 @@ struct SpendingCard: View {
         let color = rootColor(root.type)
         let expanded = open.contains(root.id)
         VStack(spacing: 0) {
-            Button { if !root.children.isEmpty { withAnimation(.snappy) { toggle(root.id) } } } label: {
+            Button { if !root.children.isEmpty { withAnimation(KiraTheme.quick) { toggle(root.id) } } } label: {
                 HStack(spacing: space.sm) {
                     Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).muted()
                         .rotationEffect(.degrees(expanded ? 0 : -90))
@@ -307,10 +307,12 @@ struct RecentCard: View {
 
     var body: some View {
         KiraCard {
-            KiraCardTitle(text: "Recent Transactions") {
+            KiraCardTitle(text: "Recent transactions") {
                 Button("View all", action: onViewAll)
                     .font(KiraTheme.font("xs")).muted().buttonStyle(.plain)
-                    .padding(space.sm).contentShape(Rectangle())
+                    .padding(.horizontal, space.sm)
+                    // 44pt to tap, however small the words (DESIGN.md, Touch).
+                    .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
             }
             if recent.isEmpty {
                 Text("No transactions yet. Tap + to log one.").font(KiraTheme.font("sm")).muted()

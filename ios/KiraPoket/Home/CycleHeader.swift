@@ -19,7 +19,7 @@ struct CycleHeader: View {
                 }
                 if !state.salaryDayIsReal {
                     // Never present a guessed cycle as the user's own.
-                    Text("Assuming payday on the \(state.salaryDay)th. Set your salary day on the website to fix this.")
+                    Text("Assuming payday on the \(ordinal(state.salaryDay)). Set your salary day on the website to fix this.")
                         .font(KiraTheme.font("xs"))
                         .foregroundStyle(KiraTheme.color("warning-strong"))
                         .multilineTextAlignment(.center)
@@ -47,4 +47,20 @@ struct CycleHeader: View {
             Color.clear.frame(width: KiraTheme.touchTarget, height: KiraTheme.touchTarget)
         }
     }
+}
+
+/// 1st, 2nd, 3rd, 4th, 11th, 21st: a salary day as it is said aloud.
+private func ordinal(_ n: Int) -> String {
+    let suffix: String
+    if (11...13).contains(n % 100) {
+        suffix = "th"
+    } else {
+        switch n % 10 {
+        case 1: suffix = "st"
+        case 2: suffix = "nd"
+        case 3: suffix = "rd"
+        default: suffix = "th"
+        }
+    }
+    return "\(n)\(suffix)"
 }

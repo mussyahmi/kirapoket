@@ -1,5 +1,8 @@
 # KiraPoket for iOS
 
+> Before any visible change here, read `DESIGN.md` at the repo root. It
+> sets the look and voice all three clients share; iOS leads when they differ.
+
 The native iPhone client. It does what the Android client does, against the
 same Firebase project and the same data, so web, Android and iPhone can be
 used interchangeably. Design: `docs/superpowers/specs/2026-12-04-ios-client-design.md`.
@@ -102,3 +105,22 @@ Management, then Trust. The app icon is the web's LogoMark, full bleed, in
 `KiraPoket/Assets.xcassets`. Google sign-in needs the
 `GoogleService-Info.plist` in `KiraPoket/`, which is the public client config
 for the `kira-poket` project, not a secret.
+
+## Screenshots without touching the phone
+
+Xcode's command line can install, launch and screenshot an iPhone, but not
+tap or swipe it. `KiraPoketUITests/ScreenTour.swift` fills that gap: a UI
+test that walks Home (scrolling), Transactions and the confirm step, and
+keeps a screenshot of each stop. It has its own scheme, `ScreenTour`, so the
+normal `KiraPoket` test run never needs a signed-in phone.
+
+```bash
+xcodebuild test -scheme ScreenTour -destination 'id=<iPhone udid>' \
+  -derivedDataPath build-device -allowProvisioningUpdates -resultBundlePath tour.xcresult
+xcrun xcresulttool export attachments --path tour.xcresult --output-path shots
+```
+
+The phone must be unlocked and signed in, to the demo account only: the
+shots show whatever account is signed in. The confirm step comes from the
+app's own `-KiraAdd -KiraReview` switches, which stop short of Save, so the
+tour never writes anything.

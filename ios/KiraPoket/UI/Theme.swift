@@ -44,6 +44,13 @@ enum KiraTheme {
     /// Apple's 44pt floor, which is also the web's 44px. Android alone uses 48.
     static let touchTarget: CGFloat = 44
 
+    /// DESIGN.md, Motion: short and quiet (0.25 s, ease-out, no bounce), and
+    /// none at all when Reduce Motion is on. Android's `kiraMotion()` and the
+    /// web's `duration-300` are the same rule.
+    static var quick: Animation? {
+        UIAccessibility.isReduceMotionEnabled ? nil : .easeOut(duration: 0.25)
+    }
+
     /// Nunito at a step of the web's type scale (xs to 4xl). Scales with
     /// Dynamic Type, as Android's sp scale with the font size setting.
     static func font(_ step: String, _ weight: Font.Weight = .regular) -> Font {

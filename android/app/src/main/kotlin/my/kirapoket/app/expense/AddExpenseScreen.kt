@@ -71,6 +71,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
@@ -149,7 +150,7 @@ fun AddExpenseScreen(
                 Icon(painterResource(R.drawable.ic_arrow_left), contentDescription = "Back", modifier = Modifier.size(20.dp))
             }
             Text(
-                text = if (viewModel.isEdit) "Edit Transaction" else "New Transaction",
+                text = if (viewModel.isEdit) "Edit transaction" else "New transaction",
                 style = MaterialTheme.typography.titleLarge,
             )
         }
@@ -182,7 +183,7 @@ fun AddExpenseScreen(
             }
 
             // Amount: labelled above, a plain box, as every web field is.
-            Section("Amount (MYR)") {
+            Section("Amount (RM)") {
             OutlinedTextField(
                 value = TextFieldValue(form.amount, amountCaret),
                 onValueChange = { typed ->
@@ -325,7 +326,7 @@ fun AddExpenseScreen(
                         }
                     }
                     if (form.whose == Whose.BOTH) {
-                        FieldLabel("Someone else's part (MYR)", Modifier.padding(top = space.sm))
+                        FieldLabel("Someone else's part (RM)", Modifier.padding(top = space.sm))
                         OutlinedTextField(
                             value = form.othersPart,
                             onValueChange = viewModel::setOthersPart,
@@ -606,11 +607,7 @@ private fun ConfirmSheet(
                 TxType.TRANSFER -> "" to colors.infoStrong
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = preview.type.name,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Caption(preview.type.name)
                 Text(
                     text = "$sign${formatRinggit(preview.amount)}",
                     style = MaterialTheme.typography.headlineMedium,
@@ -635,7 +632,7 @@ private fun ConfirmSheet(
 
             // Empty only when the row's account no longer exists: nothing moves.
             if (preview.impacts.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
-                Caption("ACCOUNT IMPACT")
+                Caption("Account impact")
                 // One panel per account that moves: an edit that switches
                 // account moves two, one back and one out.
                 for (impact in preview.impacts) {
@@ -662,7 +659,7 @@ private fun ConfirmSheet(
 
             preview.budget?.let { b ->
                 Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
-                    Caption("BUDGET IMPACT")
+                    Caption("Budget impact")
                     Panel(tint = if (b.isOver) colors.dangerSoft else null) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(b.categoryName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -677,7 +674,8 @@ private fun ConfirmSheet(
                         Text(
                             text = "${formatRinggit(b.projected)} of ${formatRinggit(b.budget)}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            // No grey on a coloured panel: a shade of the panel's own colour.
+                            color = if (b.isOver) colors.dangerStrong else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -713,10 +711,13 @@ private fun ConfirmSheet(
 
 @Composable
 private fun Caption(text: String) {
+    // The web's `text-xs uppercase tracking-wide`: capitals only on a tiny
+    // label, with tracking-wide's 0.025em of 12sp.
     Text(
-        text = text,
+        text = text.uppercase(),
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Medium,
+        letterSpacing = 0.3.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }

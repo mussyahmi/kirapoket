@@ -152,7 +152,7 @@ export function CycleSummaryCard({
           )}
         >
           <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">
-            Remaining this cycle
+            {remaining >= 0 ? "Left this cycle" : "Over this cycle"}
           </p>
           <p
             className={cn(
@@ -160,7 +160,7 @@ export function CycleSummaryCard({
               remaining >= 0 ? "text-foreground" : "text-danger",
             )}
           >
-            {money(remaining)}
+            {money(Math.abs(remaining))}
           </p>
           {hero && (
             <span
