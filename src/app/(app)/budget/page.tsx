@@ -56,6 +56,7 @@ import { cn } from "@/lib/utils";
 import { l1Color, tint } from "@/lib/palette";
 import { SpendMeter } from "@/components/common/SpendMeter";
 import type { Category, ForecastIncomeItem } from "@/lib/types";
+import { budgetHeadline } from "@/lib/budgetHeadline";
 import { sumEarnedIncome, isOwnExpense, ownShare } from "@/lib/income";
 
 interface L3EditForm {
@@ -542,6 +543,22 @@ export default function BudgetPage() {
     [l2BudgetMap],
   );
 
+  // The answer first (DESIGN.md): which item is running out.
+  const headline = useMemo(
+    () =>
+      budgetHeadline(
+        activeCategories
+          .filter((c) => c.level === 3)
+          .map((c) => ({
+            id: c.id,
+            cat: c,
+            budget: effectiveCatBudget(c, cycle),
+            spent: l3SpendingMap[c.id] ?? 0,
+          })),
+      ),
+    [activeCategories, l3SpendingMap, cycle],
+  );
+
   // Per-root spending totals, used to auto-expand the largest root by default
   const l1SpendingMap = useMemo(() => {
     const result: Record<string, number> = {};
@@ -584,12 +601,13 @@ export default function BudgetPage() {
   if (loading) {
     return (
       <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
-        {/* Date range and How it works, the Summary card, then Budgets by
-            category: the same three bands as the loaded page. */}
+        {/* Date range and How it works, the running-out card, the Summary
+            card, then Budgets by category, as the loaded page. */}
         <div className="flex items-center justify-between">
           <Skeleton className="h-3 w-36" />
           <Skeleton className="h-3 w-20" />
         </div>
+        <Skeleton className="h-52 w-full rounded-xl" />
         <Skeleton className="h-[30rem] w-full rounded-xl" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
@@ -621,6 +639,62 @@ export default function BudgetPage() {
       </div>
 
       <div className="space-y-6">
+        {headline && (
+          <Card className="py-0">
+            <button
+              type="button"
+              onClick={() => setSelectedL3(headline.lead.cat)}
+              className="w-full space-y-1 rounded-xl p-6 text-left transition-colors duration-300 hover:bg-muted/50"
+            >
+              <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">
+                {headline.state === "over"
+                  ? "Over budget"
+                  : headline.state === "low"
+                    ? "Running low"
+                    : "On track"}
+              </p>
+              <p
+                className={cn(
+                  "text-4xl leading-none font-bold tabular-nums",
+                  headline.state === "over" && "text-danger",
+                )}
+              >
+                {fmt(Math.abs(headline.lead.budget - headline.lead.spent))}
+              </p>
+              <p className="pt-1 text-sm text-foreground">
+                {headline.state === "over" ? "over the " : "left of "}
+                <span className="tabular-nums">
+                  {fmt(headline.lead.budget)}
+                </span>
+                {headline.state === "over" ? " budget for " : " for "}
+                {headline.lead.cat.name}
+              </p>
+              <SpendMeter
+                className="pt-3"
+                spent={headline.lead.spent}
+                total={headline.lead.budget}
+                remaining={headline.lead.budget - headline.lead.spent}
+                barClassName={
+                  headline.state === "over"
+                    ? "bg-danger"
+                    : headline.state === "low"
+                      ? "bg-warning"
+                      : undefined
+                }
+              />
+              <p className="pt-2 text-sm text-muted-foreground">
+                {headline.state === "ok"
+                  ? "Nothing is running low yet."
+                  : headline.others === 0
+                    ? headline.state === "over"
+                      ? "Everything else is within budget."
+                      : "Everything else has room."
+                    : `${headline.others} more ${headline.state === "over" ? "over budget" : "running low"}.`}
+              </p>
+            </button>
+          </Card>
+        )}
+
         {/* Forecast Summary */}
         <Card>
           <CardHeader>
