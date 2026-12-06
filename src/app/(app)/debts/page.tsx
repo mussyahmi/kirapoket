@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DebtsSkeleton, LoadError } from "@/components/common/Skeletons";
+import { Card, CardContent } from "@/components/ui/card";
+import { debtSummary } from "@/lib/debtSummary";
 import {
   Dialog,
   DialogContent,
@@ -504,20 +506,7 @@ function DebtsPage() {
       .sort((a, b) => b.latestDate.localeCompare(a.latestDate));
   }, [settled]);
 
-  const totalIOwe = useMemo(
-    () =>
-      unsettled
-        .filter((d) => d.direction === "i_owe")
-        .reduce((s, d) => s + d.amount, 0),
-    [unsettled],
-  );
-  const totalOwedToMe = useMemo(
-    () =>
-      unsettled
-        .filter((d) => d.direction === "they_owe")
-        .reduce((s, d) => s + d.amount, 0),
-    [unsettled],
-  );
+  const summary = useMemo(() => debtSummary(unsettled), [unsettled]);
 
   const openCreate = () => {
     setEditTarget(null);
@@ -975,22 +964,26 @@ function DebtsPage() {
         )}
       </div>
 
-      {/* Summary */}
-      {!loadingDebts && unsettled.length > 0 && (
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-xl border border-border bg-card p-3 space-y-0.5">
-            <p className="text-xs text-muted-foreground">You owe</p>
-            <p className="text-lg font-bold text-danger tabular-nums">
-              {fmt(totalIOwe)}
+      {/* The answer first (DESIGN.md): how much you still owe, and to
+          whom. What you're owed supports it; owing nothing, it leads. */}
+      {!loadingDebts && summary && (
+        <Card className="py-0">
+          <CardContent className="space-y-1 p-6">
+            <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">
+              {summary.lead.direction === "i_owe" ? "Still to pay" : "Owed to you"}
             </p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-3 space-y-0.5">
-            <p className="text-xs text-muted-foreground">Owed to you</p>
-            <p className="text-lg font-bold text-success tabular-nums">
-              {fmt(totalOwedToMe)}
+            <p className="text-4xl leading-none font-bold tabular-nums">
+              {fmt(summary.lead.total)}
             </p>
-          </div>
-        </div>
+            <p className="pt-1 text-sm text-foreground">{summary.lead.people}</p>
+            {summary.other && (
+              <p className="text-sm text-muted-foreground">
+                <span className="tabular-nums">{fmt(summary.other.total)}</span>{" "}
+                owed to you {summary.other.people}
+              </p>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {/* Unsettled list */}

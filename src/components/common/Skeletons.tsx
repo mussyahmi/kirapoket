@@ -63,21 +63,18 @@ export function RowCardsSkeleton({ rows = 3 }: { rows?: number }) {
   );
 }
 
-/** Mirrors the Debts page: the two total tiles, then one card per debt. */
+/** Mirrors the Debts page: the answer card, then one card per debt. */
 export function DebtsSkeleton({ rows = 3 }: { rows?: number }) {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3">
-        {[0, 1].map((i) => (
-          <div
-            key={i}
-            className="space-y-2 rounded-xl border border-border bg-card p-3"
-          >
-            <Skeleton className="h-3 w-16" />
-            <Skeleton className="h-5 w-24" />
-          </div>
-        ))}
-      </div>
+      <Card className="py-0">
+        <CardContent className="space-y-2 p-6">
+          <Skeleton className="h-3 w-20" />
+          <Skeleton className="h-9 w-44" />
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="h-3 w-48" />
+        </CardContent>
+      </Card>
       <div className="space-y-2">
         {Array.from({ length: rows }, (_, i) => (
           <div

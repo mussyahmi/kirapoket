@@ -34,7 +34,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "Transactions now starts with an answer. Filter to one category or search for an item, and a card shows what it cost you, how many times, and the average each time. With nothing filtered, your list starts right at the top. Recent days read Today and Yesterday",
+        text: "Transactions now starts with an answer. Filter to one category or search for an item, and a card shows what it cost you, how many times, and the average each time. With nothing filtered, your list starts right at the top. Recent days read Today and Yesterday. Debts now leads with how much you still have to pay and to whom, with what you're owed underneath",
       },
       {
         type: "feat",

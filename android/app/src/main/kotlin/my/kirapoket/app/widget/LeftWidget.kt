@@ -2,15 +2,21 @@ package my.kirapoket.app.widget
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
-import android.os.Build
-import android.widget.RemoteViews
+import android.util.TypedValue
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.TextUtils
+import androidx.core.content.res.ResourcesCompat
+import kotlin.math.ceil
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,7 +28,6 @@ import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.AndroidRemoteViews
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
@@ -43,9 +48,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.text.FontWeight
-import androidx.glance.text.Text
-import androidx.glance.text.TextStyle
 import java.time.LocalDate
 import my.kirapoket.R
 import my.kirapoket.app.MainActivity
@@ -57,16 +59,16 @@ import my.kirapoket.core.Tokens
  *
  * Everything it says comes from [widgetLines], over the snapshot Home wrote
  * ([WidgetStore]); this file only lays it out. Glance, so it is Compose-like,
- * but drawn as RemoteViews by the launcher: no custom fonts (Glance takes
- * system family names only, so Nunito is out and the system font stands in)
- * and no letter spacing, which is why the caption alone is a plain
- * RemoteViews layout.
+ * but drawn as RemoteViews by the launcher. Glance's text takes no custom
+ * font and no letter spacing, so every line is a plain RemoteViews TextView
+ * ([RemoteText]) carrying Nunito, as the app and the iPhone's widget do.
  */
 class LeftWidget : GlanceAppWidget() {
 
-    // Two layouts: the 2x2 it is placed at, and a wider one once stretched,
-    // where the hero can be the size Home gives it.
-    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+    // Its real size, not a bucket: the text is drawn to fit it (PaintedText),
+    // and a bucket's 110dp shrank the figures on a 150dp 2x2. Past WIDE the
+    // hero can be the size Home gives it.
+    override val sizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
@@ -110,7 +112,11 @@ private fun LeftWidgetContent(lines: WidgetLines) {
     val card = token("card")
     val ink = token("card-foreground")
     val muted = token("muted-foreground")
-    val wide = LocalSize.current.width >= LeftWidget.WIDE.width
+    val size = LocalSize.current
+    val wide = size.width >= LeftWidget.WIDE.width
+    // What the lines may fill: the widget less its padding on both sides.
+    val inner = size.width - spaceDp(4) * 2
+    val touch = Tokens.current.divergences.touchTarget.value.dp
 
     // Tap anywhere: the app, as its launcher icon opens it.
     val open = Intent(context, MainActivity::class.java)
@@ -132,22 +138,13 @@ private fun LeftWidgetContent(lines: WidgetLines) {
         // In a Row, weighted, as before: a remote view given fillMaxWidth in
         // the Column took the whole height and pushed the figures out.
         lines.caption?.let {
-            Row(GlanceModifier.fillMaxWidth()) { Caption(it, muted, GlanceModifier.defaultWeight()) }
+            PaintedText(it, R.font.nunito_500, typeSp("xs").value, muted, inner, letterSpacing = 0.05f)
         }
         Spacer(GlanceModifier.defaultWeight())
         lines.amount?.let {
-            Text(
-                text = it,
-                maxLines = 1,
-                style = TextStyle(
-                    // The one number, the largest thing (DESIGN.md, Numbers):
-                    // text-4xl on Home, stepped down to fit a 2x2.
-                    fontSize = typeSp(if (wide) "3xl" else "2xl"),
-                    // Bold at most.
-                    fontWeight = FontWeight.Bold,
-                    color = (if (lines.over) token("danger") else ink).provider,
-                ),
-            )
+            // The one number, the largest thing (DESIGN.md, Numbers): text-4xl
+            // on Home, stepped down to fit a 2x2. Bold at most.
+            PaintedText(it, R.font.nunito_700, typeSp(if (wide) "3xl" else "2xl").value, if (lines.over) token("danger") else ink, inner)
             Spacer(GlanceModifier.height(spaceDp(1))) // xs
         }
         // The day line, and the + at the foot on the right, under the thumb.
@@ -155,41 +152,85 @@ private fun LeftWidgetContent(lines: WidgetLines) {
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = lines.line,
-                maxLines = if (lines.amount == null) 3 else 1,
-                modifier = GlanceModifier.defaultWeight(),
-                style = if (lines.amount == null) {
-                    // No figures: the message is all there is, so it reads as text.
-                    TextStyle(fontSize = typeSp("sm"), fontWeight = FontWeight.Medium, color = ink.provider)
-                } else {
-                    TextStyle(fontSize = typeSp("xs"), color = muted.provider)
-                },
-            )
+            if (lines.amount == null) {
+                // No figures: the message is all there is, so it reads as text.
+                PaintedText(lines.line, R.font.nunito_500, typeSp("sm").value, ink, inner, maxLines = 3)
+            } else {
+                PaintedText(lines.line, R.font.nunito_400, typeSp("xs").value, muted, inner - touch)
+                Spacer(GlanceModifier.defaultWeight())
+            }
             if (lines.amount != null) AddButton(context)
         }
     }
 }
 
 /**
- * "LEFT THIS CYCLE": tiny capitals with tracking, as Home's card label. A
- * RemoteViews TextView, because Glance's text has no letter spacing.
+ * The widget's text, drawn into an image in Nunito. Glance's own text takes
+ * no custom font, and a launcher ignores an app font set on a RemoteViews
+ * TextView, so this is how the widget reads in Nunito as the app and the
+ * iPhone's widget do. The image is drawn white and tinted with the token,
+ * which keeps light and dark switching without a redraw, as the + does.
+ *
+ * Too long for [maxWidth], one line shrinks to fit (to 0.6, as the iPhone's
+ * minimumScaleFactor), then ends in an ellipsis; [maxLines] above one wraps.
  */
 @Composable
-private fun Caption(text: String, color: DayNight, modifier: GlanceModifier) {
+private fun PaintedText(
+    text: String,
+    font: Int,
+    sizeSp: Float,
+    color: DayNight,
+    maxWidth: Dp,
+    modifier: GlanceModifier = GlanceModifier,
+    letterSpacing: Float = 0f,
+    maxLines: Int = 1,
+) {
     val context = LocalContext.current
-    val views = RemoteViews(context.packageName, R.layout.widget_caption).apply {
-        setTextViewText(R.id.widget_caption, text)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            // Follows the system's light and dark without a redraw.
-            setColorInt(R.id.widget_caption, "setTextColor", color.day.toArgb(), color.night.toArgb())
-        } else {
-            val night = context.resources.configuration.uiMode and
-                Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-            setTextColor(R.id.widget_caption, (if (night) color.night else color.day).toArgb())
-        }
+    val bitmap = remember(text, font, sizeSp, maxWidth, letterSpacing, maxLines) {
+        paintText(context, text, font, sizeSp, maxWidth, letterSpacing, maxLines)
     }
-    AndroidRemoteViews(views, modifier)
+    // Its own size, exactly: left to wrap, a launcher scaled it down.
+    val density = context.resources.displayMetrics.density
+    Image(
+        provider = ImageProvider(bitmap),
+        contentDescription = text,
+        modifier = modifier.size((bitmap.width / density).dp, (bitmap.height / density).dp),
+        colorFilter = ColorFilter.tint(color.provider),
+    )
+}
+
+private fun paintText(
+    context: Context,
+    text: String,
+    font: Int,
+    sizeSp: Float,
+    maxWidth: Dp,
+    letterSpacing: Float,
+    maxLines: Int,
+): Bitmap {
+    val metrics = context.resources.displayMetrics
+    val width = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, maxWidth.value, metrics).toInt().coerceAtLeast(1)
+    val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = ResourcesCompat.getFont(context, font)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sizeSp, metrics)
+        this.letterSpacing = letterSpacing
+        color = android.graphics.Color.WHITE
+    }
+    if (maxLines == 1) {
+        val natural = paint.measureText(text)
+        if (natural > width) paint.textSize *= maxOf(0.6f, width / natural)
+    }
+    val layout = StaticLayout.Builder
+        .obtain(text, 0, text.length, paint, if (maxLines == 1) ceil(paint.measureText(text)).toInt().coerceIn(1, width) else width)
+        .setMaxLines(maxLines)
+        .setEllipsize(TextUtils.TruncateAt.END)
+        .setIncludePad(false)
+        .build()
+    val w = (0 until layout.lineCount).maxOf { ceil(layout.getLineWidth(it)).toInt() }.coerceAtLeast(1)
+    val bitmap = Bitmap.createBitmap(w, layout.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+    bitmap.density = metrics.densityDpi
+    layout.draw(Canvas(bitmap))
+    return bitmap
 }
 
 /**
