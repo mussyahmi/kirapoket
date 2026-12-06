@@ -97,6 +97,7 @@ struct TransactionDetailSheet: View {
         }
         .foregroundStyle(KiraTheme.color("foreground"))
         .presentationDetents([.medium, .large])
+        .frostedSheet()
         .presentationDragIndicator(.visible)
     }
 

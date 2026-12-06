@@ -62,7 +62,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, the Android app's top and bottom bars now match the iPhone's, and on a phone the website's header does too, with the light and dark switch in its menu and Export beside Filters",
+        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, the Android app's top and bottom bars now match the iPhone's, and on a phone the website's header does too, with the light and dark switch in its menu and Export beside Filters. On the iPhone, the pop-up sheets are now a frosted panel, so colours behind them no longer smudge through",
       },
     ],
   },

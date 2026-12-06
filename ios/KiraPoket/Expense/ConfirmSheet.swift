@@ -105,6 +105,7 @@ struct ConfirmSheet: View {
         }
         .foregroundStyle(KiraTheme.color("foreground"))
         .presentationDetents([.medium, .large])
+        .frostedSheet()
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
     }

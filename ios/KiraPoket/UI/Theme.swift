@@ -94,3 +94,24 @@ struct KiraSpacing {
         (xxs, xs, sm, md, lg, xl, xxl, xxxl) = (step(0), step(1), step(2), step(3), step(4), step(5), step(6), step(7))
     }
 }
+
+/// A sheet's fill, as Android's frostedContainer and the web's popover/90: the
+/// popover colour, mostly solid, over a blur of the screen behind. iOS's own
+/// sheet glass let bright things behind it (the orange Today button) bleed
+/// through as smudges; this keeps the frost and drops the smudges.
+private struct FrostedSheet: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content.presentationBackground {
+            // Dark glass needs less fill than light to read, as on Android.
+            KiraTheme.color("popover").opacity(scheme == .dark ? 0.8 : 0.84)
+                .background(.ultraThinMaterial)
+        }
+    }
+}
+
+extension View {
+    /// The fill for every sheet: see FrostedSheet.
+    func frostedSheet() -> some View { modifier(FrostedSheet()) }
+}
