@@ -63,6 +63,7 @@ import {
   SummarySkeleton,
   CardListSkeleton,
 } from "@/components/common/Skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -550,7 +551,13 @@ function DashboardPage() {
         ) : (
           <div className="size-9" />
         )}
-        <div className="text-sm font-medium text-foreground">{cycleLabel}</div>
+        {/* Until the profile lands the salary day is unknown, so the
+            computed dates are wrong; a placeholder beats a wrong range. */}
+        {loadingProfile ? (
+          <Skeleton className="h-4 w-36" />
+        ) : (
+          <div className="text-sm font-medium text-foreground">{cycleLabel}</div>
+        )}
         {(() => {
           const showDownload = !loading && cycleTransactions.length > 0;
           const showNext = cycleOffset < 0;
@@ -594,6 +601,10 @@ function DashboardPage() {
           );
         })()}
       </div>
+
+      {!isReadOnly && loadingProfile && (
+        <Skeleton className="h-12 w-full rounded-xl" />
+      )}
 
       {/* Cycle start banner, hidden in read-only mode */}
       {!isReadOnly && userProfile?.salaryDay && (

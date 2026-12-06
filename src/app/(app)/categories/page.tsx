@@ -798,8 +798,9 @@ export default function CategoriesPage() {
 
       {loadingCategories ? (
         <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-32 rounded-xl" />
+          {/* Needs, Wants, Savings: a header and a few rows each. */}
+          {["h-64", "h-52", "h-40"].map((h) => (
+            <Skeleton key={h} className={cn(h, "rounded-xl")} />
           ))}
         </div>
       ) : loadError.categories ? (

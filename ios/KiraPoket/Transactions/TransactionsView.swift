@@ -56,17 +56,18 @@ struct TransactionsView: View {
                 cycleSwitch(last: last)
                 if let filter { filterChip(filter) }
 
-                // The answer first: what it cost, or where you left off.
-                if let filter {
-                    if let summary = itemSummary(shown) { headline(summary, name: filter.name, period: period) }
-                } else if let tx = lastAdded(data.transactions + home.state.prevTransactions, createdMs: \.createdAt) {
-                    lastAddedCard(tx, title: txRowTitle(tx, categories), account: names[tx.accountId], today: today)
+                // Narrowed to one category, the answer is what it cost. With
+                // nothing narrowed the list is the answer: the newest row is
+                // right there, so no card repeats it.
+                if let filter, let summary = itemSummary(shown) {
+                    headline(summary, name: filter.name, period: period)
                 }
 
                 // Supporting: the cycle, then the count and totals.
                 VStack(alignment: .leading, spacing: space.xs) {
                     Text("\(cycle.start.formatted("d MMM")) to \(cycle.end.formatted("d MMM"))")
-                    if !shown.isEmpty { Text(listSummary(shown)) }
+                    // The headline already says the count and total.
+                    if !shown.isEmpty && filter == nil { Text(listSummary(shown)) }
                 }
                 .font(KiraTheme.font("sm")).muted()
                 .padding(.top, space.xs).padding(.bottom, space.sm)
@@ -184,32 +185,6 @@ struct TransactionsView: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// Where you left off: the row saved last, whatever date it is for.
-    /// Tapping it opens it, as a row does.
-    private func lastAddedCard(_ tx: KiraCore.Transaction, title: String, account: String?, today: LocalDate) -> some View {
-        let day = relativeDay(tx.date, today: today.description)
-            ?? LocalDate(iso: tx.date)?.formatted("EEE, d MMM") ?? tx.date
-        let when = [day, tx.time.flatMap(clockTime)].compactMap { $0 }.joined(separator: ", ")
-        let line = [when, account].compactMap { $0 }.joined(separator: " · ")
-        return Button { open = tx } label: {
-            KiraCard {
-                VStack(alignment: .leading, spacing: space.xs) {
-                    Text("LAST ADDED").font(KiraTheme.font("xs", .medium)).tracking(0.6)
-                        .foregroundStyle(KiraTheme.color("muted-foreground"))
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(title).font(KiraTheme.font("base", .semibold)).lineLimit(1)
-                        Spacer(minLength: space.md)
-                        Text(txRowAmount(tx)).font(KiraTheme.font("base", .semibold))
-                            .foregroundStyle(TypeStyle(tx.type).strong)
-                    }
-                    Text(line).font(KiraTheme.font("sm")).muted().lineLimit(1)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     private func dayHeading(_ group: DayGroup, today: LocalDate) -> some View {

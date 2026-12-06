@@ -62,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.R
@@ -72,11 +71,9 @@ import my.kirapoket.core.Category
 import my.kirapoket.core.CycleRange
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.TxType
-import my.kirapoket.core.UNKNOWN_ACCOUNT
 import my.kirapoket.core.canEditOnPhone
 import my.kirapoket.core.categoryWithDescendants
 import my.kirapoket.core.itemSummary
-import my.kirapoket.core.lastAdded
 import my.kirapoket.core.relativeDay
 import my.kirapoket.core.dayNet
 import my.kirapoket.core.dayNetLabel
@@ -103,8 +100,8 @@ import java.time.format.DateTimeFormatter
  * `docs/ui-patterns.md`.
  *
  * It leads with its answer (docs/superpowers/specs/2026-12-06-transactions-
- * headline-design.md): where you left off ("Last added"), or, narrowed to one
- * category from a row's "See all", what it cost you and how often.
+ * headline-design.md): narrowed to one category from a row's "See all", what
+ * it cost you and how often. Unnarrowed, the list is the answer.
  *
  * Reads nothing: these are the rows Home already loaded for its figures and
  * its comparisons with last cycle.
@@ -114,7 +111,6 @@ private val dayHeading = DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")
 private val longDate = DateTimeFormatter.ofPattern("d MMMM yyyy")
 private val clock = DateTimeFormatter.ofPattern("h:mm a")
 private val dayMonth = DateTimeFormatter.ofPattern("d MMM")
-private val shortDay = DateTimeFormatter.ofPattern("EEE, d MMM")
 
 @Composable
 fun TransactionsScreen(
@@ -155,10 +151,6 @@ fun TransactionsScreen(
         }
     }
     val groups = remember(shown) { groupByDate(sortTransactions(shown)) }
-    // Where you left off, whichever cycle it was for.
-    val newest = remember(data.transactions, prevTransactions) {
-        lastAdded(data.transactions + prevTransactions) { it.createdAt }
-    }
     val summary = remember(shown) { itemSummary(shown) }
     var open by remember { mutableStateOf<Transaction?>(null) }
     var confirmDelete by remember { mutableStateOf<Transaction?>(null) }
@@ -201,18 +193,11 @@ fun TransactionsScreen(
                 filter?.let { cat ->
                     FilterTag(cat.name) { filterId = null }
                 }
+                // Narrowed to one category, the answer is what it cost. With
+                // nothing narrowed the list itself is the answer: the newest
+                // row is right there, so no card repeats it.
                 if (filter != null) {
                     summary?.let { HeadlineCard(it.total, cat = filter.name, period = periodWord, label = it.label) }
-                } else {
-                    newest?.let { tx ->
-                        LastAddedCard(
-                            tx = tx,
-                            title = txRowTitle(tx, categories),
-                            account = accountNames[tx.accountId] ?: UNKNOWN_ACCOUNT,
-                            todayKey = todayKey,
-                            onClick = { open = tx },
-                        )
-                    }
                 }
                 // Which dates, then the count: supporting text under the
                 // answer, as iOS has it. The bar above carries the title.
@@ -222,7 +207,8 @@ fun TransactionsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (shown.isNotEmpty()) {
+                    // The headline already says the count and total.
+                    if (shown.isNotEmpty() && filter == null) {
                         Text(
                             text = listSummary(shown),
                             style = MaterialTheme.typography.bodyMedium,
@@ -399,56 +385,6 @@ private fun HeadlineCard(total: Double, cat: String, period: String, label: Stri
                 modifier = Modifier.padding(top = space.xs),
             )
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-/** Where you left off: the row saved most recently, opened as a row is. */
-@Composable
-private fun LastAddedCard(tx: Transaction, title: String, account: String, todayKey: String, onClick: () -> Unit) {
-    val space = KiraTheme.spacing
-    val day = relativeDay(tx.date, todayKey) ?: LocalDate.parse(tx.date).format(shortDay)
-    val time = tx.time?.let { runCatching { LocalTime.parse(it).format(clock) }.getOrNull() }
-    KiraCard(contentPadding = PaddingValues(0.dp)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = KiraTheme.touchTarget)
-                .clickable(onClick = onClick)
-                .padding(horizontal = space.xl, vertical = space.lg),
-            verticalArrangement = Arrangement.spacedBy(space.xs),
-        ) {
-            Text(
-                text = "LAST ADDED",
-                style = MaterialTheme.typography.labelMedium,
-                // tracking-wider: 0.05em of 12sp, as "LEFT THIS CYCLE".
-                letterSpacing = 0.6.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Spacer(Modifier.width(space.md))
-                Text(
-                    text = txRowAmount(tx),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (tx.type == TxType.INCOME) KiraTheme.colors.successStrong else Color.Unspecified,
-                )
-            }
-            Text(
-                text = listOf(if (time != null) "$day, $time" else day, account).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }

@@ -20,7 +20,7 @@ import { useApp } from "@/contexts/AppContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { RowSkeleton, LoadError } from "@/components/common/Skeletons";
+import { DebtsSkeleton, LoadError } from "@/components/common/Skeletons";
 import {
   Dialog,
   DialogContent,
@@ -995,11 +995,7 @@ function DebtsPage() {
 
       {/* Unsettled list */}
       {loadingDebts ? (
-        <div className="space-y-2">
-          {[0, 1, 2].map((i) => (
-            <RowSkeleton key={i} />
-          ))}
-        </div>
+        <DebtsSkeleton />
       ) : loadError.debts ? (
         <LoadError what="debts" onRetry={refreshDebts} />
       ) : unsettled.length === 0 ? (

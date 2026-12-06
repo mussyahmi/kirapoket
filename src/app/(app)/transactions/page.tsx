@@ -59,7 +59,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { RowSkeleton, LoadError } from "@/components/common/Skeletons";
+import { TransactionsSkeleton, LoadError } from "@/components/common/Skeletons";
 import { cn } from "@/lib/utils";
 import {
   incomeSourceOf,
@@ -337,6 +337,14 @@ function TransactionsPage() {
     resetVisible();
   };
 
+  // What the list is narrowed to, for the headline: one category, or a search.
+  const focus =
+    filterCategory !== "all" && categoryMap[filterCategory]
+      ? categoryMap[filterCategory].name
+      : filterQuery.trim()
+        ? `“${filterQuery.trim()}”`
+        : null;
+
   const filtered = useMemo(() => {
     const match = makeTxMatcher(filters, categories, categoryMap);
     return transactions.filter(match);
@@ -569,8 +577,11 @@ function TransactionsPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="hidden text-xl font-semibold md:block">Transactions</h1>
+      {/* Desktop only: the phone's bar carries the title, and a row holding
+          Export alone left the top-left empty, so on a phone Export sits at
+          the end of the Filters row instead. */}
+      <div className="hidden items-center justify-between gap-2 md:flex">
+        <h1 className="text-xl font-semibold">Transactions</h1>
         {/* No Add button here. Every breakpoint already carries one: the
             sidebar on desktop, the centre of the bottom nav on a phone, and
             the empty states below own the action when the list is bare.
@@ -630,6 +641,17 @@ function TransactionsPage() {
                 </span>
               )}
             </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="shrink-0 md:hidden"
+              onClick={handleExport}
+              disabled={filtered.length === 0}
+              aria-label="Export"
+              title="Export"
+            >
+              <DownloadIcon />
+            </Button>
           </div>
 
           {/* What is narrowing the list, each removable on its own. */}
@@ -658,24 +680,15 @@ function TransactionsPage() {
           )}
 
           {/* The answer first (DESIGN.md): narrowed to one thing, what it
-              cost and how often; otherwise, where you left off. */}
+              cost and how often; otherwise the list itself. */}
           <TransactionsHeadline
-            focus={
-              filterCategory !== "all" && categoryMap[filterCategory]
-                ? categoryMap[filterCategory].name
-                : filterQuery.trim()
-                  ? `“${filterQuery.trim()}”`
-                  : null
-            }
+            focus={focus}
             periodLabel={periodLabel}
             filtered={filtered}
-            all={transactions}
-            accounts={accounts}
-            categoryMap={categoryMap}
-            onOpen={setSelectedTx}
           />
 
-          {filtered.length > 0 && (
+          {/* The headline already says the count and total. */}
+          {filtered.length > 0 && !focus && (
             <p className="text-sm text-muted-foreground tabular-nums">
               {listSummary(filtered)}
             </p>
@@ -720,11 +733,7 @@ function TransactionsPage() {
 
       {/* List */}
       {loadingTransactions ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <RowSkeleton key={i} />
-          ))}
-        </div>
+        <TransactionsSkeleton />
       ) : loadError.transactions ? (
         <LoadError what="transactions" onRetry={refreshTransactions} />
       ) : grouped.length === 0 ? (

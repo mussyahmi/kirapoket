@@ -584,9 +584,13 @@ export default function BudgetPage() {
   if (loading) {
     return (
       <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
-        <Skeleton className="h-8 w-32" />
-        <Skeleton className="h-36 w-full rounded-xl" />
-        <Skeleton className="h-40 w-full rounded-xl" />
+        {/* Date range and How it works, the Summary card, then Budgets by
+            category: the same three bands as the loaded page. */}
+        <div className="flex items-center justify-between">
+          <Skeleton className="h-3 w-36" />
+          <Skeleton className="h-3 w-20" />
+        </div>
+        <Skeleton className="h-[30rem] w-full rounded-xl" />
         <Skeleton className="h-64 w-full rounded-xl" />
       </div>
     );

@@ -34,7 +34,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "Transactions now starts with an answer. With nothing filtered, a Last added card shows the last thing you logged, so you can carry on from there. Filter to one category or search for an item, and a card shows what it cost you, how many times, and the average each time. Recent days read Today and Yesterday",
+        text: "Transactions now starts with an answer. Filter to one category or search for an item, and a card shows what it cost you, how many times, and the average each time. With nothing filtered, your list starts right at the top. Recent days read Today and Yesterday",
       },
       {
         type: "feat",
@@ -58,11 +58,11 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "Calmer and tidier screens. Animations are shorter and switch off when your phone is set to reduce motion, headings use normal sentence case, amounts are labelled RM, and a deleted account now shows as \"Unknown account\" instead of a dash",
+        text: "Calmer and tidier screens. While a page loads, its placeholder now has the same shape as what appears, and no longer flashes RM 0.00 or the wrong cycle dates. Animations are shorter and switch off when your phone is set to reduce motion, headings use normal sentence case, amounts are labelled RM, and a deleted account now shows as \"Unknown account\" instead of a dash",
       },
       {
         type: "fix",
-        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, the Android app's top and bottom bars now match the iPhone's, and on a phone the website's header does too, with the light and dark switch in its menu and the Export and Filters buttons the same size",
+        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, the Android app's top and bottom bars now match the iPhone's, and on a phone the website's header does too, with the light and dark switch in its menu and Export beside Filters",
       },
     ],
   },

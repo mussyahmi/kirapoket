@@ -53,7 +53,8 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { RowSkeleton, LoadError } from "@/components/common/Skeletons";
+import { RowCardsSkeleton, LoadError } from "@/components/common/Skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Account } from "@/lib/types";
 import { accountsTotal } from "@/lib/balance";
 import { cn } from "@/lib/utils";
@@ -517,9 +518,14 @@ function AccountsPage() {
               <p className="text-xs text-muted-foreground uppercase tracking-wide">
                 Total balance
               </p>
-              <p className="text-2xl font-bold tabular-nums">
-                {formatMoney(totalBalance)}
-              </p>
+              {/* RM 0.00 while loading would read as a real balance. */}
+              {loadingAccounts ? (
+                <Skeleton className="mt-1 h-7 w-36" />
+              ) : (
+                <p className="text-2xl font-bold tabular-nums">
+                  {formatMoney(totalBalance)}
+                </p>
+              )}
             </div>
           </div>
           {activeAccounts.length > 0 && totalBalance > 0 && (
@@ -560,11 +566,7 @@ function AccountsPage() {
 
       {/* Account List */}
       {loadingAccounts ? (
-        <div className="space-y-3">
-          {[0, 1, 2].map((i) => (
-            <RowSkeleton key={i} />
-          ))}
-        </div>
+        <RowCardsSkeleton />
       ) : loadError.accounts ? (
         <LoadError what="accounts" onRetry={refreshAccounts} />
       ) : activeAccounts.length === 0 ? (
