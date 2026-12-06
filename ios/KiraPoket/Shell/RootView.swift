@@ -17,13 +17,21 @@ struct RootView: View {
     /// new row.
     @State private var form: FormRequest?
     @State private var message: String?
+    /// The widget's + asked for the add form (kirapoket://add); answered once
+    /// there is something to add it to, as this view's own + is.
+    @Binding var wantsAdd: Bool
     private let uid: String
     private let writer: TransactionWriter
 
-    init(uid: String, source: CycleSource & TransactionWriter = FirestoreRepository()) {
+    /// `widget` false keeps the figures off the home screen (demo data).
+    init(uid: String, source: CycleSource & TransactionWriter = FirestoreRepository(),
+         wantsAdd: Binding<Bool> = .constant(false), widget: Bool = true) {
         self.uid = uid
         writer = source
-        _home = State(initialValue: HomeModel(source: source))
+        _wantsAdd = wantsAdd
+        _home = State(initialValue: HomeModel(source: source, onCurrentCycle: widget ? { left, cycle in
+            WidgetStore.write(WidgetSnapshot(left: left, cycle: cycle, writtenAt: .now))
+        } : nil))
     }
 
     var body: some View {
@@ -40,11 +48,14 @@ struct RootView: View {
         .toast($message)
         .sheet(item: $form) { request in
             if let data = home.state.data, let cycle = home.state.cycle {
-                ExpenseSheet(uid: uid, data: data, cycle: cycle, editing: request.editing, writer: writer,
+                ExpenseSheet(uid: uid, data: data, cycle: cycle, editing: request.editing,
+                             noteHistory: home.state.prevTransactions, writer: writer,
                              onClose: { form = nil }, onSaved: { saved($0, $1, before: request.editing) })
             }
         }
         .task(id: uid) { await home.load(uid: uid) }
+        .onChange(of: home.state.data != nil, initial: true) { openAddIfAsked() }
+        .onChange(of: wantsAdd, initial: true) { openAddIfAsked() }
         #if DEBUG
         .onAppear { if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions } }
         .onChange(of: home.state.data != nil) { _, loaded in
@@ -61,6 +72,14 @@ struct RootView: View {
             }
         }
         #endif
+    }
+
+    /// The widget's +: the same form this view's own + opens, once loaded.
+    /// A form already open (an edit half done) is left alone.
+    private func openAddIfAsked() {
+        guard wantsAdd, home.state.data != nil else { return }
+        wantsAdd = false
+        if form == nil { form = .add }
     }
 
     /// Folds the row in without a read and says what happened, as Android does.
@@ -149,9 +168,11 @@ private struct ExpenseSheet: View {
     let onClose: () -> Void
     let onSaved: (SaveOutcome, KiraCore.Transaction) -> Void
 
-    init(uid: String, data: CycleData, cycle: CycleRange, editing: KiraCore.Transaction?, writer: TransactionWriter,
+    init(uid: String, data: CycleData, cycle: CycleRange, editing: KiraCore.Transaction?,
+         noteHistory: [KiraCore.Transaction], writer: TransactionWriter,
          onClose: @escaping () -> Void, onSaved: @escaping (SaveOutcome, KiraCore.Transaction) -> Void) {
-        _model = State(initialValue: AddExpenseModel(uid: uid, data: data, cycle: cycle, editing: editing, writer: writer))
+        _model = State(initialValue: AddExpenseModel(uid: uid, data: data, cycle: cycle, editing: editing,
+                                                     noteHistory: noteHistory, writer: writer))
         self.onClose = onClose
         self.onSaved = onSaved
     }

@@ -11,7 +11,9 @@ import {
   BarChart3Icon,
   SettingsIcon,
   HandCoinsIcon,
-  MenuIcon,
+  CircleUserRoundIcon,
+  SunIcon,
+  MoonIcon,
   MessageSquareIcon,
   GiftIcon,
   ShieldAlertIcon,
@@ -21,6 +23,7 @@ import {
   LockIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { useTheme } from "next-themes";
 import { useApp, ADMIN_UID } from "@/contexts/AppContext";
 import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
@@ -69,6 +72,27 @@ const assistantItem = {
   label: "AI Assistant",
   icon: SparklesIcon,
 };
+
+// The phone header names the screen, as iOS's navigation bar does; Home
+// carries the app's name. Desktop keeps each page's own heading.
+const screenTitles: Record<string, string> = {
+  "/home": "KiraPoket",
+  "/transactions": "Transactions",
+  "/budget": "Budget",
+  "/debts": "Debts",
+  "/accounts": "Accounts",
+  "/categories": "Categories",
+  "/settings": "Settings",
+  "/assistant": "AI Assistant",
+  "/admin": "Admin",
+};
+
+function screenTitle(pathname: string): string {
+  const hit = Object.keys(screenTitles).find(
+    (href) => pathname === href || pathname.startsWith(href + "/"),
+  );
+  return hit ? screenTitles[hit] : "KiraPoket";
+}
 
 // Desktop sidebar — all pages, with the assistant up with the main nav rather
 // than buried among the settings-ish links. While the assistant is switched
@@ -125,6 +149,7 @@ export function AppShell({
   } = useApp();
   const isReadOnly = isViewingPartner || isImpersonating;
   const { user } = useAuth();
+  const { resolvedTheme, setTheme } = useTheme();
   const { open: addOpen, openAdd } = useAddTransaction();
   const isAdmin = user?.uid === ADMIN_UID;
   const unsettledCount = debts.filter((d) => !d.settled).length;
@@ -403,13 +428,10 @@ export function AppShell({
             scrolled ? HEADER_GLASS : HEADER_PLAIN,
           )}
         >
-          <Link href="/" className="flex items-center gap-2">
-            <LogoMark className="size-7" />
-            <span className="text-base font-bold tracking-tight text-foreground">
-              KiraPoket
-            </span>
-          </Link>
-          <div className="flex items-center gap-1">
+          {/* As iOS's inline navigation bar: the screen's name centred,
+              the account button, a glass circle, on the right. The left
+              column only balances the right so the title stays centred. */}
+          <div className="flex flex-1 items-center">
             {/* Asking about your money shouldn't cost two taps and a menu. */}
             {ASSISTANT_ENABLED && (
               <Link
@@ -425,26 +447,29 @@ export function AppShell({
                 <SparklesIcon className="size-4" />
               </Link>
             )}
-            <ThemeToggle />
+          </div>
+          <span className="truncate text-base font-semibold text-foreground">
+            {screenTitle(pathname)}
+          </span>
+          <div className="flex flex-1 items-center justify-end">
             {/* Header menu button */}
             <div ref={menuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setMenuOpen((v) => !v)}
                 className={cn(
-                  "size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg transition-colors",
-                  menuOpen
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:bg-muted",
+                  "relative size-11 flex items-center justify-center rounded-full text-primary active:scale-95",
+                  GLASS,
                 )}
-                aria-label="More options"
+                aria-label="Account and more"
+                aria-expanded={menuOpen}
               >
-                <MenuIcon className="size-4" />
+                <CircleUserRoundIcon className="size-6" />
               </button>
               {menuOpen && (
                 <div
                   className={cn(
-                    "absolute right-0 top-full mt-2 w-44 rounded-xl overflow-hidden z-[60]",
+                    "absolute right-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-[60]",
                     // High opacity — menu sits over live content with no overlay, so readability wins
                     "bg-popover/90",
                     "border border-black/[0.06] dark:border-white/[0.08]",
@@ -452,6 +477,12 @@ export function AppShell({
                     "shadow-[var(--shadow-e3),var(--shadow-lit)]",
                   )}
                 >
+                  {/* Who is signed in, as the phone apps' account menu says. */}
+                  {user?.email && (
+                    <p className="truncate border-b border-border px-4 py-3 text-xs text-muted-foreground">
+                      Signed in as {user.email}
+                    </p>
+                  )}
                   {menuItems.map(({ href, label, icon: Icon }) => (
                     <Link
                       key={href}
@@ -482,6 +513,21 @@ export function AppShell({
                     </Link>
                   )}
                   <div className="border-t border-border py-1">
+                    {/* The theme switch, moved here from the header so the
+                        header holds only the title and the account button. */}
+                    <button
+                      onClick={() =>
+                        setTheme(resolvedTheme === "dark" ? "light" : "dark")
+                      }
+                      className="flex items-center gap-3 px-4 py-3 text-sm font-medium w-full text-foreground hover:bg-muted transition-colors"
+                    >
+                      {resolvedTheme === "dark" ? (
+                        <SunIcon className="size-4 shrink-0" />
+                      ) : (
+                        <MoonIcon className="size-4 shrink-0" />
+                      )}
+                      {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
+                    </button>
                     <button
                       onClick={() => {
                         setMenuOpen(false);
@@ -616,7 +662,7 @@ export function AppShell({
               openAdd();
             }}
             className={cn(
-              "relative shrink-0 flex size-16 items-center justify-center rounded-full pointer-events-auto active:scale-95",
+              "relative shrink-0 flex size-14 items-center justify-center rounded-full pointer-events-auto active:scale-95",
               // The one action, so it is the one solid thing on the glass: the
               // full brand colour with nothing showing through, its glyph in
               // the high-contrast foreground. A see-through + went faint over
@@ -630,7 +676,7 @@ export function AppShell({
               aria-hidden
               className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/20 via-transparent to-transparent"
             />
-            <PlusIcon className="relative size-8" strokeWidth={3} />
+            <PlusIcon className="relative size-7" strokeWidth={3} />
           </button>
         )}
       </div>

@@ -48,16 +48,29 @@ struct HomeState {
 /// Android's HomeViewModel. Fetches and arranges; does no arithmetic.
 @MainActor @Observable
 final class HomeModel {
-    private(set) var state = HomeState()
+    private(set) var state = HomeState() {
+        didSet { publishCurrentCycle() }
+    }
 
     @ObservationIgnored private let source: CycleSource
+    /// Told the summary card's own figure whenever Home holds the current
+    /// cycle's (offset 0, loaded): the home-screen widget's snapshot. Never
+    /// for a past cycle, which would put last month's figure on the widget.
+    @ObservationIgnored private let onCurrentCycle: ((_ left: Double, _ cycle: CycleRange) -> Void)?
     @ObservationIgnored private let today: () -> LocalDate
     @ObservationIgnored private var loadedFor: String?
     @ObservationIgnored private let log = Logger(subsystem: "my.kirapoket", category: "home")
 
-    init(source: CycleSource, today: @escaping () -> LocalDate = { .today() }) {
+    init(source: CycleSource, today: @escaping () -> LocalDate = { .today() },
+         onCurrentCycle: ((_ left: Double, _ cycle: CycleRange) -> Void)? = nil) {
         self.source = source
         self.today = today
+        self.onCurrentCycle = onCurrentCycle
+    }
+
+    private func publishCurrentCycle() {
+        guard let onCurrentCycle, !state.loading, state.offset == 0, let cycle = state.cycle, state.data != nil else { return }
+        onCurrentCycle(state.figures.remaining, cycle)
     }
 
     /// Once per uid unless forced: every extra call is document reads

@@ -1162,6 +1162,634 @@
         ],
         "expect": "b"
       }
+    ],
+    "repeatedNotes": [
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": null,
+        "typed": "",
+        "expect": [
+          "Monthly groceries",
+          "Lunch money",
+          "Pasar malam",
+          "A"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": "groceries",
+        "typed": "",
+        "expect": [
+          "Monthly groceries",
+          "Pasar malam"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": "x",
+        "typed": "",
+        "expect": [
+          "A",
+          "b",
+          "c"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": null,
+        "typed": "mo",
+        "expect": [
+          "Monthly groceries",
+          "Lunch money"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": null,
+        "typed": " lunch MONEY",
+        "expect": []
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": "nothing",
+        "typed": "",
+        "expect": []
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          }
+        ],
+        "categoryId": null,
+        "typed": "MAL",
+        "expect": [
+          "Pasar malam"
+        ]
+      }
     ]
   },
   "accountsTotal": {

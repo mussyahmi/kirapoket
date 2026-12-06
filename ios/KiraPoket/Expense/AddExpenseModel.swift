@@ -86,17 +86,21 @@ final class AddExpenseModel {
     @ObservationIgnored private let data: CycleData
     @ObservationIgnored private let cycle: CycleRange
     @ObservationIgnored private let editing: KiraCore.Transaction?
+    /// Last cycle's rows, already loaded for Home: more notes to offer again.
+    @ObservationIgnored private let noteHistory: [KiraCore.Transaction]
     @ObservationIgnored private let writer: TransactionWriter
     @ObservationIgnored private let active: [KiraCore.Category]
     @ObservationIgnored private let log = Logger(subsystem: "my.kirapoket", category: "expense")
 
     init(uid: String, data: CycleData, cycle: CycleRange, editing: KiraCore.Transaction? = nil,
+         noteHistory: [KiraCore.Transaction] = [],
          writer: TransactionWriter = FirestoreRepository(),
          today: LocalDate = .today(), now: (Int, Int) = AddExpenseModel.clockNow()) {
         self.uid = uid
         self.data = data
         self.cycle = cycle
         self.editing = editing
+        self.noteHistory = noteHistory
         self.writer = writer
         isEdit = editing != nil
         confirmBeforeSaving = data.profile.confirmBeforeSaving
@@ -201,6 +205,17 @@ final class AddExpenseModel {
 
     func setToAccount(_ id: String) { form.toAccountId = id; form.error = nil }
     func setNote(_ note: String) { form.note = note }
+
+    /// Notes written twice or more, offered under the note field so a repeat
+    /// is one tap: in the picked category (the most specific level), or any
+    /// for a transfer or before one is picked, narrowed by what is typed.
+    /// KiraCore's repeatedNotes, the web's rule, over the rows this form
+    /// already holds (this cycle); no extra read.
+    func noteOptions() -> [String] {
+        repeatedNotes(data.transactions + noteHistory,
+                      categoryId: form.type == .transfer ? nil : (form.l3Id ?? form.l2Id ?? form.l1Id),
+                      typed: form.note)
+    }
 
     /// Tapping the picked root again keeps it: an expense always has one.
     func pickL1(_ id: String) {

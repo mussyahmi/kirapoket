@@ -72,6 +72,27 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(m.state.data?.accounts.first?.balance, 92.5)
     }
 
+    /// The widget's snapshot: written for the current cycle, kept current by
+    /// a local add, and never for a past cycle Home has stepped back to.
+    func testOnlyTheCurrentCycleReachesTheWidget() async {
+        let src = FakeSource()
+        var written: [(Double, CycleRange)] = []
+        let m = HomeModel(source: src, today: { LocalDate(iso: "2026-12-04")! },
+                          onCurrentCycle: { written.append(($0, $1)) })
+        await m.load(uid: "u")
+        let current = try! XCTUnwrap(m.state.cycle)
+        XCTAssertEqual(written.last?.1, current)
+        XCTAssertEqual(written.last?.0, m.state.figures.remaining)
+
+        m.recordAdded(KiraCore.Transaction(id: "t2", type: .expense, amount: 7.5, date: "2026-12-04", accountId: "bank"))
+        XCTAssertEqual(written.last?.0, m.state.figures.remaining, "a local add updates the widget")
+
+        let before = written.count
+        _ = await m.step(uid: "u", by: -1)
+        XCTAssertEqual(m.state.offset, -1)
+        XCTAssertTrue(written[before...].allSatisfy { $0.1 == current }, "a past cycle never reaches the widget")
+    }
+
     func testStepForwardFromNowDoesNothing() async {
         let src = FakeSource()
         let m = model(src)

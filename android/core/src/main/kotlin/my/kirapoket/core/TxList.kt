@@ -187,6 +187,70 @@ fun <T> lastAdded(txs: List<T>, createdMs: (T) -> Long?): T? {
     return best
 }
 
+/** A note as compared: trimmed, whitespace runs collapsed, lower-cased. */
+/**
+ * Trimmed, lower case, each run of whitespace as one space. Unicode-aware, as
+ * JavaScript's `\s` is (a no-break space counts), and done by hand: Android's
+ * regex engine rejects `(?U)`, which crashed the app at launch, and plain
+ * `\s` there would miss the no-break space.
+ */
+private fun noteKey(note: String): String = buildString {
+    var gap = false
+    for (c in note.trim()) {
+        if (c.isWhitespace() || c == '\u00A0') {
+            gap = true
+        } else {
+            if (gap && isNotEmpty()) append(' ')
+            gap = false
+            append(c.lowercaseChar())
+        }
+    }
+}
+
+/**
+ * Notes worth offering again under the note field: written twice or more,
+ * in [categoryId] (any category when null), narrowed to those containing
+ * what is [typed] and not already equal to it. Most used first, then most
+ * recent, then alphabetical; each shown as last written. Ported from
+ * `repeatedNotes` in `src/lib/txList.ts`; held to `list.repeatedNotes`.
+ */
+fun repeatedNotes(
+    txs: List<Transaction>,
+    categoryId: String?,
+    typed: String,
+    limit: Int = 4,
+): List<String> {
+    class Group(var count: Int, var last: String, var text: String)
+    val groups = LinkedHashMap<String, Group>()
+    for (tx in txs) {
+        if (categoryId != null && tx.categoryId != categoryId) continue
+        val note = tx.note ?: ""
+        val key = noteKey(note)
+        if (key.isEmpty()) continue
+        val whenAt = "${tx.date}T${tx.time ?: "00:00"}"
+        val g = groups[key]
+        if (g == null) {
+            groups[key] = Group(1, whenAt, note.trim())
+        } else {
+            g.count += 1
+            if (whenAt > g.last) {
+                g.last = whenAt
+                g.text = note.trim()
+            }
+        }
+    }
+    val want = noteKey(typed)
+    return groups.entries
+        .filter { (key, g) -> g.count >= 2 && key != want && key.contains(want) }
+        .sortedWith(
+            compareByDescending<Map.Entry<String, Group>> { it.value.count }
+                .thenByDescending { it.value.last }
+                .thenBy { it.key },
+        )
+        .take(limit)
+        .map { it.value.text }
+}
+
 /**
  * The category and every descendant, at any depth: what "See all" narrows
  * the list to. Ported from `categoryWithDescendants` in `src/lib/txFilters.ts`.

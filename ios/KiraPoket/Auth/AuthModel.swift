@@ -84,6 +84,8 @@ final class AuthModel {
     func signOut() {
         GIDSignIn.sharedInstance.signOut()
         do { try Auth.auth().signOut() } catch { log.error("sign-out failed: \(error.localizedDescription, privacy: .public)") }
+        // The next person to hold this phone sees no figures on the home screen.
+        WidgetStore.clear()
     }
 
     private static func topViewController() -> UIViewController? {

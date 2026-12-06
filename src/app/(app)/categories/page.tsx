@@ -794,7 +794,7 @@ export default function CategoriesPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
-      <h1 className="text-xl font-semibold">Categories</h1>
+      <h1 className="hidden text-xl font-semibold md:block">Categories</h1>
 
       {loadingCategories ? (
         <div className="space-y-3">

@@ -31,7 +31,7 @@ import {
   incomeSourceMeta,
 } from "@/lib/income";
 import type { Category, IncomeSource } from "@/lib/types";
-import { UNKNOWN_ACCOUNT } from "@/lib/txList";
+import { repeatedNotes, UNKNOWN_ACCOUNT } from "@/lib/txList";
 import {
   TransactionConfirmDialog,
   type AccountImpact,
@@ -352,6 +352,17 @@ export function TransactionForm({
   }, [accounts, activeAccounts, accountId, toAccountId]);
 
   const selectedCategoryId = l3Id ?? l2Id ?? l1Id ?? null;
+  // Notes written twice or more, offered under the note field so a repeat
+  // is one tap (src/lib/txList.ts, the same on every client).
+  const noteOptions = useMemo(
+    () =>
+      repeatedNotes(
+        transactions,
+        txType === "transfer" ? null : selectedCategoryId,
+        note,
+      ),
+    [transactions, txType, selectedCategoryId, note],
+  );
 
   /**
    * What this expense does to the chosen category's budget, in the same shape
@@ -1603,6 +1614,20 @@ export function TransactionForm({
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
+          {noteOptions.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {noteOptions.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => setNote(n)}
+                  className="max-w-full truncate rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted"
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div

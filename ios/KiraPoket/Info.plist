@@ -28,6 +28,16 @@
 				<string>com.googleusercontent.apps.438330924079-s6577omg9993m6c0ek5o9vedrmfa8hbc</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>CFBundleURLName</key>
+			<string>my.kirapoket.widget-link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>kirapoket</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>

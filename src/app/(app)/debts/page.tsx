@@ -967,9 +967,9 @@ function DebtsPage() {
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Debts</h1>
+        <h1 className="hidden text-xl font-semibold md:block">Debts</h1>
         {!isReadOnly && (
-          <Button size="sm" onClick={openCreate} className="gap-2">
+          <Button size="sm" onClick={openCreate} className="ml-auto gap-2">
             <PlusIcon /> Add
           </Button>
         )}

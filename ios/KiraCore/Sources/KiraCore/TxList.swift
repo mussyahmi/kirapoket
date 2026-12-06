@@ -181,3 +181,77 @@ public func lastAdded<T>(_ txs: [T], createdMs: (T) -> Int64?) -> T? {
     }
     return best
 }
+
+/// Unicode-aware, as JavaScript's `\s` and Kotlin's `(?U)\s` are: a no-break space counts too.
+private func isSpace(_ s: Unicode.Scalar) -> Bool { s.properties.isWhitespace }
+
+/// The note trimmed, as `String.trim()` on the web and Android.
+private func trimmedNote(_ note: String) -> String {
+    let scalars = note.unicodeScalars
+    guard let start = scalars.firstIndex(where: { !isSpace($0) }),
+          let end = scalars.lastIndex(where: { !isSpace($0) }) else { return "" }
+    return String(scalars[start...end])
+}
+
+/// What makes two notes the same: trimmed, inner whitespace runs one space,
+/// lower-cased. Compared as UTF-16 units, as JavaScript and Kotlin compare.
+private func noteKey(_ note: String) -> [UInt16] {
+    var out = String.UnicodeScalarView()
+    var inSpace = false
+    for s in trimmedNote(note).unicodeScalars {
+        if isSpace(s) {
+            if !inSpace { out.append(" ") }
+            inSpace = true
+        } else {
+            out.append(s)
+            inSpace = false
+        }
+    }
+    return Array(String(out).lowercased().utf16)
+}
+
+private func containsUnits(_ hay: [UInt16], _ needle: [UInt16]) -> Bool {
+    if needle.isEmpty { return true }
+    if needle.count > hay.count { return false }
+    for i in 0...(hay.count - needle.count) where hay[i..<(i + needle.count)].elementsEqual(needle) {
+        return true
+    }
+    return false
+}
+
+/// Notes worth offering again under the note field: written twice or more,
+/// in categoryId (any category when nil), narrowed to those containing what
+/// is typed and not already equal to it. Most used first, then most recent,
+/// then alphabetical; each shown as last written. Ported from `repeatedNotes`
+/// in android/core TxList.kt; held to `list.repeatedNotes`.
+public func repeatedNotes(_ txs: [Transaction], categoryId: String?, typed: String, limit: Int = 4) -> [String] {
+    struct Group { var count: Int; var last: String; var text: String }
+    var groups: [[UInt16]: Group] = [:]
+    for tx in txs {
+        if let categoryId, tx.categoryId != categoryId { continue }
+        let note = tx.note ?? ""
+        let key = noteKey(note)
+        if key.isEmpty { continue }
+        let when = "\(tx.date)T\(tx.time ?? "00:00")"
+        if var g = groups[key] {
+            g.count += 1
+            if when > g.last {
+                g.last = when
+                g.text = trimmedNote(note)
+            }
+            groups[key] = g
+        } else {
+            groups[key] = Group(count: 1, last: when, text: trimmedNote(note))
+        }
+    }
+    let want = noteKey(typed)
+    return groups
+        .filter { key, g in g.count >= 2 && key != want && containsUnits(key, want) }
+        .sorted { a, b in
+            if a.value.count != b.value.count { return a.value.count > b.value.count }
+            if a.value.last != b.value.last { return a.value.last > b.value.last }
+            return a.key.lexicographicallyPrecedes(b.key)
+        }
+        .prefix(max(limit, 0))
+        .map(\.value.text)
+}

@@ -70,6 +70,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -360,6 +361,21 @@ fun AddExpenseScreen(
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth(),
                 )
+                // Notes used before, one tap to write again; as on the web.
+                val noteOptions = remember(form.type, form.l1Id, form.l2Id, form.l3Id, form.note) {
+                    viewModel.noteOptions(form)
+                }
+                if (noteOptions.isNotEmpty()) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
+                        noteOptions.forEach { n ->
+                            Pill(
+                                selected = false,
+                                onClick = { viewModel.setNote(n) },
+                                label = { Text(n, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            )
+                        }
+                    }
+                }
             }
         }
 

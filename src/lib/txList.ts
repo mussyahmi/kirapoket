@@ -187,3 +187,46 @@ export function lastAdded<T>(txs: T[], createdMs: (t: T) => number | undefined):
   }
   return best;
 }
+
+/** A note as compared: trimmed, lower case, runs of spaces as one. */
+function noteKey(note: string): string {
+  return note.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+/**
+ * Notes worth offering again under the note field: written twice or more,
+ * in the picked category (any, when none is picked), narrowed to what is
+ * typed so far and dropped once the typed note already matches. Most used
+ * first, then most recently used; each shown as it was last written.
+ */
+export function repeatedNotes(
+  txs: Pick<Transaction, "note" | "categoryId" | "date" | "time">[],
+  categoryId: string | null,
+  typed: string,
+  limit = 4,
+): string[] {
+  const groups = new Map<string, { count: number; last: string; text: string }>();
+  for (const tx of txs) {
+    if (categoryId && tx.categoryId !== categoryId) continue;
+    const key = noteKey(tx.note ?? "");
+    if (!key) continue;
+    const when = `${tx.date}T${tx.time ?? "00:00"}`;
+    const g = groups.get(key);
+    if (!g) groups.set(key, { count: 1, last: when, text: tx.note!.trim() });
+    else {
+      g.count += 1;
+      if (when > g.last) {
+        g.last = when;
+        g.text = tx.note!.trim();
+      }
+    }
+  }
+  const want = noteKey(typed);
+  return [...groups.entries()]
+    .filter(([key, g]) => g.count >= 2 && key !== want && key.includes(want))
+    .sort(([ka, a], [kb, b]) =>
+      b.count - a.count || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0) || (ka < kb ? -1 : ka > kb ? 1 : 0),
+    )
+    .slice(0, limit)
+    .map(([, g]) => g.text);
+}

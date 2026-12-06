@@ -73,6 +73,7 @@ class BalanceFixtureTest {
         val relativeDays: List<RelativeDayCase>,
         val itemSummaries: List<ItemSummaryCase>,
         val lastAdded: List<LastAddedCase>,
+        val repeatedNotes: List<RepeatedNotesCase>,
     )
     @Serializable data class RelativeDayCase(val date: String, val today: String, val expect: String?)
     @Serializable data class ItemTx(
@@ -84,6 +85,13 @@ class BalanceFixtureTest {
     @Serializable data class ItemExpect(val count: Int, val total: Double, val average: Double, val label: String)
     @Serializable data class ItemSummaryCase(val transactions: List<ItemTx>, val expect: ItemExpect?)
     @Serializable data class Created(val id: String, val createdMs: Long? = null)
+    /** Rows decode as [Transaction] itself: every field has a default, and `note` may be absent. */
+    @Serializable data class RepeatedNotesCase(
+        val transactions: List<Transaction>,
+        val categoryId: String?,
+        val typed: String,
+        val expect: List<String>,
+    )
     @Serializable data class LastAddedCase(val transactions: List<Created>, val expect: String?)
     @Serializable data class TotalCase(val balances: List<Double>, val expect: Double)
     @Serializable data class AccountsTotal(val cases: List<TotalCase>)
@@ -233,6 +241,17 @@ class BalanceFixtureTest {
     fun `the last added row is the one the web picks`() {
         for (c in fixture.list.lastAdded) {
             assertEquals(c.expect, lastAdded(c.transactions) { it.createdMs }?.id, "${c.transactions}")
+        }
+    }
+
+    @Test
+    fun `repeated notes are offered as the web offers them`() {
+        for (c in fixture.list.repeatedNotes) {
+            assertEquals(
+                c.expect,
+                repeatedNotes(c.transactions, c.categoryId, c.typed),
+                "categoryId=${c.categoryId} typed=\"${c.typed}\"",
+            )
         }
     }
 

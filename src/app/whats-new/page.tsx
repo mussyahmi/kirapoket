@@ -41,6 +41,14 @@ const releases: Release[] = [
         text: "In the phone app, Transactions can switch between This cycle and Last cycle, and See all on an expense lists every one of that item, so you can compare what you spent on it this cycle and last",
       },
       {
+        type: "feat",
+        text: "Notes you write often are one tap away. Pick an item, and any note you've written for it twice or more shows under the note field; tap it to fill the note",
+      },
+      {
+        type: "feat",
+        text: "A home screen widget for the phone app shows what's left this cycle and which day of the cycle it is, and its + opens a new transaction straight away",
+      },
+      {
         type: "fix",
         text: "Home now leads with what you have left. The big number says \"Left this cycle\" (or \"Over this cycle\" when you've gone past), and under the bar the part left stands out while the part spent stays in the background. Budget and category details lead with what's left too: \"RM 309 left of RM 400\"",
       },
@@ -54,7 +62,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, and the Android app's top and bottom bars now match the iPhone's",
+        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, the Android app's top and bottom bars now match the iPhone's, and on a phone the website's header does too, with the light and dark switch in its menu and the Export and Filters buttons the same size",
       },
     ],
   },

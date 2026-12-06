@@ -34,6 +34,7 @@ import my.kirapoket.core.editBalanceEffect
 import my.kirapoket.core.editedActivity
 import my.kirapoket.core.incomeSourceMeta
 import my.kirapoket.core.projectedBalance
+import my.kirapoket.core.repeatedNotes
 import my.kirapoket.core.cycleKey
 import my.kirapoket.core.isAmountInput
 import my.kirapoket.core.onlyKnownAccounts
@@ -117,6 +118,8 @@ class AddExpenseViewModel(
     private val cycle: CycleRange,
     /** The transaction being edited, or null to add a new one. */
     private val editing: Transaction? = null,
+    /** Last cycle's rows, already loaded for Home: more notes to offer again. */
+    private val noteHistory: List<Transaction> = emptyList(),
     private val repository: TransactionWriter = FirestoreRepository(),
     today: LocalDate = LocalDate.now(),
     now: LocalTime = LocalTime.now(),
@@ -251,6 +254,19 @@ class AddExpenseViewModel(
 
     fun setToAccount(id: String) = _form.update { it.copy(toAccountId = id, error = null) }
     fun setNote(note: String) = _form.update { it.copy(note = note) }
+
+    /**
+     * Notes written twice or more, offered under the note field so a repeat
+     * is one tap: in the picked category (the most specific level), or any
+     * for a transfer or before one is picked, narrowed by what is typed.
+     * `:core`'s `repeatedNotes`, the web's rule, over the rows this screen
+     * already holds (this cycle); no extra read.
+     */
+    fun noteOptions(form: ExpenseForm): List<String> = repeatedNotes(
+        txs = data.transactions + noteHistory,
+        categoryId = if (form.type == TxType.TRANSFER) null else form.l3Id ?: form.l2Id ?: form.l1Id,
+        typed = form.note,
+    )
 
     /** Tapping the picked root again keeps it: there is no "no category" for an expense. */
     fun pickL1(id: String) = _form.update {

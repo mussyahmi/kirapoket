@@ -21,7 +21,13 @@ import kotlin.math.min
  */
 
 /** Inclusive on both ends: `end` is the cycle's last day, not the next one's first. */
-data class CycleRange(val start: LocalDate, val end: LocalDate)
+data class CycleRange(val start: LocalDate, val end: LocalDate) {
+    /** "Day X": the start is day 1. iOS's `CycleRange.dayNumber(of:)`. */
+    fun dayNumber(date: LocalDate): Int = ChronoUnit.DAYS.between(start, date).toInt() + 1
+
+    /** Days in the cycle, both ends counted. iOS's `CycleRange.length`. */
+    val length: Int get() = ChronoUnit.DAYS.between(start, end).toInt() + 1
+}
 
 /**
  * The cycle used when the user has not picked a salary day. Optional on the

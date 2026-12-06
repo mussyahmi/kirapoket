@@ -5,6 +5,8 @@ import SwiftUI
 @main
 struct KiraPoketApp: App {
     @State private var auth: AuthModel
+    /// The widget's + was tapped; RootView opens the add form once loaded.
+    @State private var wantsAdd = false
 
     init() {
         FirebaseApp.configure()
@@ -25,15 +27,17 @@ struct KiraPoketApp: App {
         WindowGroup {
             Group {
                 #if DEBUG
-                if DemoSource.enabled { RootView(uid: "demo", source: DemoSource()) }
-                else if let user = auth.user { RootView(uid: user.uid) } else { SignInView() }
+                if DemoSource.enabled { RootView(uid: "demo", source: DemoSource(), wantsAdd: $wantsAdd, widget: false) }
+                else if let user = auth.user { RootView(uid: user.uid, wantsAdd: $wantsAdd) } else { SignInView() }
                 #else
-                if let user = auth.user { RootView(uid: user.uid) } else { SignInView() }
+                if let user = auth.user { RootView(uid: user.uid, wantsAdd: $wantsAdd) } else { SignInView() }
                 #endif
             }
             .environment(auth)
             .preferredColorScheme(Self.forcedScheme)
-            .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
+            .onOpenURL { url in
+                if url == WidgetStore.addURL { wantsAdd = true } else { GIDSignIn.sharedInstance.handle(url) }
+            }
         }
     }
 }

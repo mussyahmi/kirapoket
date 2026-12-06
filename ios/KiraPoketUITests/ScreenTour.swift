@@ -46,6 +46,18 @@ final class ScreenTour: XCTestCase {
         }
     }
 
+    /// The form with its first item picked, scrolled to the note: the notes
+    /// written twice or more show as chips under it (-KiraPick never saves).
+    func testNoteChips() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraAdd", "-KiraPick", theme.arg])
+            sleep(2)
+            app.swipeUp()
+            sleep(1)
+            shot("\(theme)-note-chips", app)
+        }
+    }
+
     func testConfirmStep() {
         for theme in Theme.allCases {
             let app = launch(["-KiraAdd", "-KiraReview", theme.arg])

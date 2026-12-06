@@ -43,7 +43,8 @@ Debug builds accept launch arguments for looking at screens without signing
 in. `-KiraDemo` runs on made-up data and writes nothing. `-KiraTransactions`
 opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
 `-KiraSeeAllFirst` narrows the list to the newest categorised expense's category,
-`-KiraAdd` opens the form, `-KiraReview` fills it and opens the confirm step,
+`-KiraAdd` opens the form, `-KiraPick` picks its first account and category
+path and stops (never saves), `-KiraReview` fills it and opens the confirm step,
 and `-KiraScrolled` scrolls Home to the end. With `-KiraDemo`,
 `-KiraEditFirst` opens the form on the newest row.
 
@@ -132,3 +133,22 @@ as one. With KiraPoket and MariSolat both installed, the two projects' tours
 take turns: before a run, uninstall the other project's runner only, never
 either app (`xcrun devicectl device uninstall app --device <udid> <runner id>`).
 xcodebuild reinstalls its own runner on the next run.
+
+## The home-screen widget
+
+`KiraWidget` is a WidgetKit extension embedded in the app: "Left this cycle",
+the amount and "Day N of M", with a + that opens the add form
+(`kirapoket://add`). It never reads Firestore. Home writes a snapshot (left,
+cycle start and end, time written) to the App Group `group.my.kirapoket`
+whenever it shows the current cycle, never a past one (`HomeModel`'s
+`onCurrentCycle`), and sign-out clears it (`KiraWidget/WidgetStore.swift`,
+compiled into both targets). The display rule is `widgetLines` in KiraCore,
+the same as Android's `WidgetLines.kt`.
+
+The App Group works on the free Personal Team, but only with an Apple ID
+signed in under Xcode > Settings > Accounts: without one,
+`-allowProvisioningUpdates` fails with "No Accounts" and a profile that
+"doesn't include the App Groups capability". `-KiraDemo` never writes the
+snapshot, so made-up figures stay off the home screen. Home-screen widgets
+follow the home screen's own Light/Dark setting (Edit > Customize), not the
+system's.

@@ -40,8 +40,7 @@ import {
   sortTransactions,
   txRowAmount,
   txRowSubtitle,
-  txRowTitle,
-} from "../src/lib/txList.ts";
+  txRowTitle, repeatedNotes } from "../src/lib/txList.ts";
 import type { Transaction } from "../src/lib/types.ts";
 
 const cat = (c: Partial<Category> & { id: string; name: string }): Category => ({
@@ -314,6 +313,42 @@ const out = {
       transactions: txs,
       expect: lastAdded(txs, (t) => t.createdMs)?.id ?? null,
     })),
+    // Notes offered again under the note field: written twice or more, in
+    // the picked category, narrowed to what is typed, most used first.
+    repeatedNotes: (() => {
+      const transactions = [
+      { note: "Monthly groceries", date: "2026-11-01", categoryId: "groceries" },
+      { note: "monthly  groceries ", date: "2026-11-20", categoryId: "groceries" },
+      { note: "Monthly groceries", date: "2026-12-01", categoryId: "groceries" },
+      { note: "Pasar malam", date: "2026-11-05", categoryId: "groceries" },
+      { note: "Pasar malam", date: "2026-11-25", categoryId: "groceries" },
+      { note: "Giant", date: "2026-11-10", categoryId: "groceries" },
+      { note: "Lunch money", date: "2026-12-02", categoryId: "lunch" },
+      { note: "Lunch money", date: "2026-12-03", time: "12:10", categoryId: "lunch" },
+      { note: "", date: "2026-12-03", categoryId: "groceries" },
+      { date: "2026-12-03", categoryId: "groceries" },
+      { note: "A", date: "2026-11-02", categoryId: "x" },
+      { note: "A", date: "2026-11-02", categoryId: "x" },
+      { note: "b", date: "2026-11-02", categoryId: "x" },
+      { note: "B", date: "2026-11-02", categoryId: "x" },
+      { note: "c", date: "2026-10-01", categoryId: "x" },
+      { note: "c", date: "2026-10-02", categoryId: "x" },
+    ];
+      return [
+        [null, ""],
+        ["groceries", ""],
+        ["x", ""],
+        [null, "mo"],
+        [null, " lunch MONEY"],
+        ["nothing", ""],
+        [null, "MAL"],
+      ].map(([categoryId, typed]) => ({
+        transactions,
+        categoryId,
+        typed,
+        expect: repeatedNotes(transactions, categoryId, typed as string),
+      }));
+    })(),
   },
 
   accountsTotal: {

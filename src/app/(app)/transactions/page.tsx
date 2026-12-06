@@ -570,7 +570,7 @@ function TransactionsPage() {
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Transactions</h1>
+        <h1 className="hidden text-xl font-semibold md:block">Transactions</h1>
         {/* No Add button here. Every breakpoint already carries one: the
             sidebar on desktop, the centre of the bottom nav on a phone, and
             the empty states below own the action when the list is bare.
@@ -578,10 +578,11 @@ function TransactionsPage() {
             on desktop, against docs/ui-patterns.md. Clear lives with the
             filters below, so this row never shifts. */}
         {hasAnyTransactions && (
+          // The same size as Filters below it, so the two right-hand
+          // buttons line up as one column (w-32 fits Filters and its count).
           <Button
-            size="sm"
             variant="outline"
-            className="gap-2"
+            className="ml-auto w-32"
             onClick={handleExport}
             disabled={filtered.length === 0}
           >
@@ -618,7 +619,7 @@ function TransactionsPage() {
             </Select>
             <Button
               variant="outline"
-              className="shrink-0"
+              className="w-32 shrink-0"
               onClick={openFilterSheet}
             >
               <SlidersHorizontalIcon />

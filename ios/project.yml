@@ -25,6 +25,8 @@ targets:
     platform: iOS
     sources:
       - KiraPoket
+      # The widget's snapshot keys, written down once for both targets.
+      - path: KiraWidget/WidgetStore.swift
       # The repo's one copy of each, never a duplicate: the tokens the web
       # generates, and the Nunito cut Android already ships.
       - path: ../fixtures/tokens.json
@@ -52,7 +54,20 @@ targets:
           - CFBundleTypeRole: Editor
             CFBundleURLSchemes:
               - com.googleusercontent.apps.438330924079-s6577omg9993m6c0ek5o9vedrmfa8hbc
+          # The widget's +: kirapoket://add opens the add form.
+          - CFBundleTypeRole: Viewer
+            CFBundleURLName: my.kirapoket.widget-link
+            CFBundleURLSchemes:
+              - kirapoket
+    # Shared with the widget: Home writes the snapshot, the widget reads it.
+    entitlements:
+      path: KiraPoket/KiraPoket.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.my.kirapoket
     dependencies:
+      - target: KiraWidget
+        embed: true
       - package: KiraCore
         product: KiraCore
       - package: Firebase
@@ -61,6 +76,43 @@ targets:
         product: FirebaseFirestore
       - package: GoogleSignIn
         product: GoogleSignIn
+  # The home-screen widget: what is left this cycle, from the snapshot Home
+  # writes into the shared App Group. It never reads Firestore.
+  KiraWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - KiraWidget
+      # Theme.swift is the app's, shared rather than copied; it reads tokens.json.
+      - path: KiraPoket/UI/Theme.swift
+      - path: ../fixtures/tokens.json
+        buildPhase: resources
+      - path: ../android/app/src/main/res/font
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: my.kirapoket.widget
+        INFOPLIST_FILE: KiraWidget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    info:
+      path: KiraWidget/Info.plist
+      properties:
+        CFBundleDisplayName: KiraPoket
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UIAppFonts: [nunito_400.ttf, nunito_500.ttf, nunito_600.ttf, nunito_700.ttf, nunito_800.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: KiraWidget/KiraWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.my.kirapoket
+    dependencies:
+      - package: KiraCore
+        product: KiraCore
   KiraPoketTests:
     type: bundle.unit-test
     platform: iOS

@@ -91,6 +91,15 @@ struct AddExpenseView: View {
                             TextField("Add a note...", text: Binding(get: { form.note }, set: { model.setNote($0) }), axis: .vertical)
                                 .lineLimit(1...4)
                                 .fieldBox()
+                            // Notes used before, one tap to write again; as on the web and Android.
+                            let noteOptions = model.noteOptions()
+                            if !noteOptions.isEmpty {
+                                FlowLayout(spacing: space.sm) {
+                                    ForEach(noteOptions, id: \.self) { n in
+                                        Pill(label: n, selected: false, truncates: true) { model.setNote(n) }
+                                    }
+                                }
+                            }
                         }
                     }
                     .padding(space.xl)
@@ -120,6 +129,15 @@ struct AddExpenseView: View {
         // which opens to be read before it is changed.
         .task {
             #if DEBUG
+            // The first category path picked and nothing else, for the tour's
+            // look at the note chips. Never submits.
+            if CommandLine.arguments.contains("-KiraPick"), !model.isEdit {
+                if let a = model.accounts.first { model.setAccount(a.id) }
+                if let c = model.level1.first { model.pickL1(c.id) }
+                if let c = model.level2().first { model.pickL2(c.id) }
+                if let c = model.level3().first { model.pickL3(c.id) }
+                return
+            }
             if CommandLine.arguments.contains("-KiraReview") {
                 model.setAmount(DebugArgs.value("-KiraAmount") ?? "54.90")
                 if !model.isEdit {
@@ -241,15 +259,17 @@ private struct Hint: View {
 }
 
 /// The web's pills: text-sm at normal weight, in the text colour whether
-/// picked or not; picked is the brand fill.
+/// picked or not; picked is the brand fill. One that truncates ends in an
+/// ellipsis rather than running past the screen, for text the user wrote.
 struct Pill: View {
     let label: String
     let selected: Bool
+    var truncates = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(label).font(KiraTheme.font("sm")).lineLimit(1).fixedSize()
+            Text(label).font(KiraTheme.font("sm")).lineLimit(1).truncationMode(.tail).fixedSize(horizontal: !truncates, vertical: true)
                 .foregroundStyle(selected ? KiraTheme.color("primary-foreground") : KiraTheme.color("foreground"))
                 .padding(.horizontal, KiraTheme.spacing.md)
                 .frame(minHeight: 36)
@@ -294,11 +314,20 @@ struct FlowLayout: Layout {
         for row in arrange(width: bounds.width, subviews) {
             var x = bounds.minX
             for i in row.items {
-                let size = subviews[i].sizeThatFits(.unspecified)
+                let size = measure(subviews[i], width: bounds.width)
                 subviews[i].place(at: CGPoint(x: x, y: bounds.minY + row.y), proposal: ProposedViewSize(size))
                 x += size.width + spacing
             }
         }
+    }
+
+    /// Its natural size, or, when that is wider than a whole row, the size
+    /// it takes at the row's width: a child that can shrink (a truncating
+    /// pill) does, one that cannot keeps its size as before.
+    private func measure(_ view: LayoutSubview, width: CGFloat) -> CGSize {
+        let natural = view.sizeThatFits(.unspecified)
+        guard natural.width > width else { return natural }
+        return view.sizeThatFits(ProposedViewSize(width: width, height: nil))
     }
 
     private struct Row { var items: [Int] = []; var width: CGFloat = 0; var height: CGFloat = 0; var y: CGFloat = 0 }
@@ -306,7 +335,7 @@ struct FlowLayout: Layout {
     private func arrange(width: CGFloat, _ subviews: Subviews) -> [Row] {
         var rows = [Row()]
         for (i, view) in subviews.enumerated() {
-            let size = view.sizeThatFits(.unspecified)
+            let size = measure(view, width: width)
             if !rows[rows.count - 1].items.isEmpty, rows[rows.count - 1].width + spacing + size.width > width {
                 let last = rows[rows.count - 1]
                 rows.append(Row(y: last.y + last.height + spacing))

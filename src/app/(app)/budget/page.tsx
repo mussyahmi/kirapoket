@@ -596,7 +596,7 @@ export default function BudgetPage() {
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl font-semibold">Budget</h1>
+          <h1 className="hidden text-xl font-semibold md:block">Budget</h1>
           <p className="text-xs text-muted-foreground mt-0.5">{cycleLabel}</p>
           {/* Only until the first budget exists, after that it's noise */}
           {!hasBudgets && (

@@ -45,7 +45,6 @@ import my.kirapoket.core.formatRinggit
 import my.kirapoket.core.CycleRange
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 
 /**
  * The dashboard. Reads nothing and computes nothing: it is handed a
@@ -169,10 +168,8 @@ private fun CycleHeader(state: HomeState, onStep: (Int) -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
         } else if (state.offset == 0) {
-            val day = ChronoUnit.DAYS.between(cycle.start, LocalDate.now()) + 1
-            val length = ChronoUnit.DAYS.between(cycle.start, cycle.end) + 1
             Text(
-                text = "Day $day of $length",
+                text = "Day ${cycle.dayNumber(LocalDate.now())} of ${cycle.length}",
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 textAlign = TextAlign.Center,

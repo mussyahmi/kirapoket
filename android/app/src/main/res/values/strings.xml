@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KiraPoket</string>
+
+    <!-- Home-screen widget. -->
+    <string name="widget_description">How much is left until payday</string>
+    <!-- The picker's preview: an example, not anyone's real figure. -->
+    <string name="widget_preview_caption" translatable="false">LEFT THIS CYCLE</string>
+    <string name="widget_preview_amount" translatable="false">RM 1,250.00</string>
+    <string name="widget_preview_day" translatable="false">Day 12 of 30</string>
 </resources>

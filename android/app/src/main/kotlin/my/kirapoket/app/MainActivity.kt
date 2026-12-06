@@ -1,5 +1,6 @@
 package my.kirapoket.app
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -44,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,6 +62,8 @@ import my.kirapoket.app.auth.AuthViewModel
 import my.kirapoket.app.auth.SignInScreen
 import my.kirapoket.app.home.HomeScreen
 import my.kirapoket.app.home.HomeViewModel
+import my.kirapoket.app.widget.WidgetSnapshot
+import my.kirapoket.app.widget.WidgetStore
 
 /**
  * Routes on the session, and nothing else.
@@ -73,8 +77,16 @@ import my.kirapoket.app.home.HomeViewModel
  * data and computes every figure through `:core`.
  */
 class MainActivity : ComponentActivity() {
+    /**
+     * The widget's + asked for the add form. Read from the launching intent
+     * only on a fresh start, so rotating does not open the form again, and
+     * from [onNewIntent] when the app was already running.
+     */
+    private var addRequested by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) addRequested = intent.wantsAdd()
         setContent {
             KiraPoketTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -86,23 +98,46 @@ class MainActivity : ComponentActivity() {
                     when (val session = state) {
                         AuthState.Loading -> SplashScreen()
 
-                        AuthState.SignedOut -> SignInScreen(
-                            // The Activity, not the application context:
-                            // Credential Manager puts UI on screen.
-                            onSignIn = { viewModel.signIn(this@MainActivity) },
-                            busy = busy,
-                            error = error,
-                        )
+                        AuthState.SignedOut -> {
+                            // Whoever holds the phone next sees no figures on
+                            // the home screen. Any way out counts, not only
+                            // the menu's Sign out.
+                            val context = LocalContext.current
+                            LaunchedEffect(Unit) { WidgetStore.clear(context) }
+                            SignInScreen(
+                                // The Activity, not the application context:
+                                // Credential Manager puts UI on screen.
+                                onSignIn = { viewModel.signIn(this@MainActivity) },
+                                busy = busy,
+                                error = error,
+                            )
+                        }
 
                         is AuthState.SignedIn -> SignedIn(
                             uid = session.uid,
                             signedInAs = session.email ?: session.displayName ?: session.uid,
                             onSignOut = viewModel::signOut,
+                            addRequested = addRequested,
+                            onAddHandled = { addRequested = false },
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.wantsAdd()) addRequested = true
+    }
+
+    private fun Intent.wantsAdd() = getBooleanExtra(EXTRA_ADD, false)
+
+    companion object {
+        /** The widget's +: open straight into the add form. */
+        const val ACTION_ADD = "my.kirapoket.action.ADD"
+        const val EXTRA_ADD = "my.kirapoket.extra.ADD"
     }
 }
 
@@ -115,7 +150,13 @@ class MainActivity : ComponentActivity() {
  * so a cancelled half-filled form never comes back.
  */
 @Composable
-private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
+private fun SignedIn(
+    uid: String,
+    signedInAs: String,
+    onSignOut: () -> Unit,
+    addRequested: Boolean = false,
+    onAddHandled: () -> Unit = {},
+) {
     val home: HomeViewModel = viewModel()
     val homeState by home.state.collectAsStateWithLifecycle()
 
@@ -142,6 +183,29 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
     val data = homeState.data
     val cycle = homeState.cycle
 
+    // The widget's +, once there is something to add it to: the same three
+    // steps as the bottom bar's +.
+    LaunchedEffect(addRequested, data != null) {
+        if (addRequested && data != null) {
+            editingId = null
+            opened += 1
+            formOpen = true
+            onAddHandled()
+        }
+    }
+
+    // The home-screen widget's snapshot: the summary card's own figure, for
+    // the current cycle only. A cycle stepped back to is not what is left.
+    val context = LocalContext.current
+    LaunchedEffect(homeState.figures.remaining, cycle, homeState.offset, homeState.loading) {
+        if (!homeState.loading && cycle != null && homeState.offset == 0) {
+            WidgetStore.write(
+                context,
+                WidgetSnapshot(left = homeState.figures.remaining, cycle = cycle, writtenAt = System.currentTimeMillis()),
+            )
+        }
+    }
+
     // What the glass (bars, menu, messages) blurs: the screen's content.
     val hazeState = rememberHazeState()
 
@@ -153,7 +217,13 @@ private fun SignedIn(uid: String, signedInAs: String, onSignOut: () -> Unit) {
         val form: AddExpenseViewModel = viewModel(
             key = "expense-form-$opened",
             factory = viewModelFactory {
-                initializer { AddExpenseViewModel(uid = uid, data = data, cycle = cycle, editing = before) }
+                initializer { AddExpenseViewModel(
+                    uid = uid,
+                    data = data,
+                    cycle = cycle,
+                    editing = before,
+                    noteHistory = homeState.prevTransactions,
+                ) }
             },
         )
         val formState by form.form.collectAsStateWithLifecycle()
