@@ -38,15 +38,11 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "Home now has a Budget card with the one item to watch, so you can see what's over or running low without leaving Home. On the website, tap it to open Budget. On phones, the bottom bar keeps to Home, Transactions and Debts, with Add in its own circle beside them",
+        text: "Home now has a Budget card with the one item to watch, so you can see what's over or running low without leaving Home. On the website, View all opens Budget. On phones, the bottom bar keeps to Home, Transactions and Debts, with Add in its own circle beside them",
       },
       {
         type: "feat",
-        text: "Home's Budget and Accounts cards now say View all to open their page, instead of a small icon you had to guess at. Note suggestions in the add form wait until you've picked the amount, account and item, so they match what you're adding. The iPhone app has its own dark and tinted home screen icons",
-      },
-      {
-        type: "fix",
-        text: "On iPhone, the Add button no longer covers the bottom bar, and the last row of each page scrolls clear above it",
+        text: "The Accounts card on Home now says View all to open your accounts, instead of a small icon you had to guess at. Note suggestions in the add form wait until you've picked the amount, account and item, so they match what you're adding. The iPhone app has its own dark and tinted home screen icons",
       },
       {
         type: "fix",
@@ -102,11 +98,15 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "A new bottom bar on your phone. Every tab now has its name under its icon, and the add button sits on its own on the right, solid and easy to spot, where your thumb already rests. The bar stays put while you scroll",
+        text: "KiraPoket has its own iPhone app, built to match the website screen for screen. Sign in with the same Google account and you see the same accounts, transactions and figures. It is still being tested and is not in the App Store yet",
       },
       {
         type: "feat",
-        text: "The bar at the top of the page now turns to frosted glass when you scroll, so you can still see what is underneath, and goes back to plain when you are at the top",
+        text: "A new bottom bar on your phone. Every tab now has its name under its icon, and the add button sits on its own on the right, solid and easy to spot, where your thumb already rests. The bar stays put while you scroll, and the highlight slides across to the tab you tap, with a little stretch",
+      },
+      {
+        type: "feat",
+        text: "The bar at the top of the page now turns to frosted glass when you scroll, on every page including What's new and Privacy, so you can still see what is underneath, and goes back to plain when you are at the top",
       },
       {
         type: "fix",
@@ -114,11 +114,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "On the What's new and Privacy pages, the top bar no longer slides away as you scroll. It stays put and turns to frosted glass, like everywhere else",
-      },
-      {
-        type: "fix",
-        text: "The highlight in the bottom bar now slides across to the tab you tap, with a little stretch, instead of jumping there",
+        text: "On the What's new and Privacy pages, the top bar no longer slides away as you scroll",
       },
       {
         type: "fix",
@@ -138,6 +134,10 @@ const releases: Release[] = [
     version: "0.22.3",
     dateRange: "2026-12-03",
     changes: [
+      {
+        type: "feat",
+        text: "KiraPoket has its own Android app, built to match the website screen for screen. Sign in with the same Google account and you see the same accounts, transactions and figures. It is still being tested and is not in the Play Store yet",
+      },
       {
         type: "fix",
         text: "Account balances now stay right when KiraPoket is open in two places at once, say on your phone and your laptop. Before, saving, editing or deleting a transaction on one could quietly undo a balance change made on the other, so a balance drifted away from your transactions with nothing to show why",
@@ -194,7 +194,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "One payment can now be part your money and part someone else's. Pick Both under Whose money?, say how much was theirs, and it saves as a single transaction: the account goes down by the whole amount, only your part counts towards your spending and budgets, and the rest comes out of the money you are holding for others. Before, a bill paid this way had to be logged twice",
+        text: "One payment can now be part your money and part someone else's. Pick Both under Whose money?, say how much was theirs, and it saves as a single transaction: the account goes down by the whole amount, only your part counts towards your spending and budgets, and the rest comes out of the money you are holding for others. Exported spreadsheets end with a Your Share column, so it adds up to what you actually spent. Before, a bill paid this way had to be logged twice",
       },
       {
         type: "feat",
@@ -219,10 +219,6 @@ const releases: Release[] = [
       {
         type: "fix",
         text: "Smaller touches: the page you are on in the sidebar is now a soft highlight rather than a second solid button under Add Transaction, Export shows its label on phones and says when it only exported a filtered list, the install steps in Settings line their icons up with the text, and the MariSolat icon is the current one",
-      },
-      {
-        type: "fix",
-        text: "Exported spreadsheets now end with a Your Share column, so a bill paid partly with someone else's money adds up to what you actually spent",
       },
     ],
   },
@@ -307,20 +303,16 @@ const releases: Release[] = [
         text: "Adding a transaction now shows what it does to that category's budget, both as you type and on the confirmation step, the same way it already showed your account balance. It leads with how much is left rather than how much is spent, and waits until you have picked an item so it can no longer warn you about a category you are not filing the spend under",
       },
       {
+        type: "feat",
+        text: "An AI assistant you can chat with about your money. Ask whether you can afford something, where your spending went or what is due before payday, and it answers from your own budgets, bills and transactions, including what you have already spent today, and it says so plainly when money already due comes to more than you have free. Conversations are saved so you can pick one up later or delete them, and deleting your account deletes them too. The privacy policy spells out exactly what the assistant sends to Google and what it does not",
+      },
+      {
         type: "fix",
         text: "Filtering transactions by a top-level category like Needs now returns everything underneath it, instead of coming back empty, and the date picker no longer stretches past the edge of the screen on a phone",
       },
       {
         type: "fix",
-        text: "Deleting your account now also deletes your saved assistant conversations, which were being left behind. The privacy policy has been rewritten to spell out exactly what the assistant sends to Google and what it does not",
-      },
-      {
-        type: "fix",
-        text: "Editing a category no longer fails when you leave the due day blank, and the row menu is gone from the smallest categories since tapping the row already offers the same things",
-      },
-      {
-        type: "fix",
-        text: "The assistant now sees what you have already spent today, so it stops weighing up a meal you have already bought, and it no longer tells you the figures look fine when money already due comes to more than you have free. It also runs on a newer model and quotes your own budgets more carefully",
+        text: "The row menu is gone from the smallest categories, since tapping the row already offers the same things",
       },
     ],
   },
@@ -378,7 +370,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "Income now asks where the money came from: Earned, Returned, Borrowed or Withdrawn. Only Earned counts towards your income, so a loan or a savings withdrawal no longer makes a cycle look better than it really was. It defaults to Earned, so logging your salary is exactly as quick as before",
+        text: "Income now asks where the money came from: Earned, Returned, Borrowed or Withdrawn. Only Earned counts towards your income, so a loan or a savings withdrawal no longer makes a cycle look better than it really was. It defaults to Earned, so logging your salary is exactly as quick as before. Income you logged earlier counts as Earned too; open any of it to pick a different source",
       },
       {
         type: "feat",
@@ -391,10 +383,6 @@ const releases: Release[] = [
       {
         type: "fix",
         text: "Income is now counted the same way everywhere. Home, Budget, your PDF report and the assistant all use earned income only, so the figures finally agree with each other",
-      },
-      {
-        type: "fix",
-        text: "Income you logged before this still counts as Earned and nothing has changed on its own. Open any income transaction and pick a different source whenever you want to correct it",
       },
     ],
   },
@@ -630,14 +618,6 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "The central + button no longer briefly disappears on refresh while your profile and accounts finish loading",
-      },
-      {
-        type: "fix",
-        text: "Bottom navigation polish: wider side margins give the bar more breathing room, the active-tab highlight drops its glassy ring outline for a cleaner fill, and tapping a tab now lets the highlight glide all the way over before the page changes",
-      },
-      {
-        type: "fix",
         text: "Dialogs now sit above the header instead of slipping behind it: the Edit Item and other modals are no longer clipped by the top bar",
       },
       {
@@ -652,7 +632,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "PDF monthly report: generate a polished, paginated PDF for any salary cycle from the home page; includes income/expenses/remaining summary, a spending split bar, a hierarchical category breakdown with cycle-over-cycle deltas, and a colour-coded transactions table with running header on continuation pages",
+        text: "PDF monthly report: generate a polished, paginated PDF for any salary cycle from the Report button beside the cycle dates on the home page; includes income/expenses/remaining summary, a spending split bar, a hierarchical category breakdown with cycle-over-cycle deltas, and a colour-coded transactions table with running header on continuation pages",
       },
       {
         type: "feat",
@@ -665,10 +645,6 @@ const releases: Release[] = [
       {
         type: "feat",
         text: "Home dashboard refresh: pie chart replaced with a compact horizontal stacked bar (matching the PDF); Spending by Category now shows a 'vs previous full cycle' subtitle; amount and delta lay out as two right-aligned columns on wider screens",
-      },
-      {
-        type: "feat",
-        text: "Download report shortcut: Report button now lives in the cycle navigation row so each cycle can be saved as a PDF in one tap; landing page demo updated to reflect the new design",
       },
       {
         type: "feat",
@@ -686,10 +662,6 @@ const releases: Release[] = [
         type: "fix",
         text: "Budget page: removed unnecessary horizontal padding on the Unallocated row",
       },
-      {
-        type: "fix",
-        text: "Cycle-over-cycle comparison reliability: fixed previous-cycle detection for users with salary day 26 or later (was matching the current cycle, showing 'same as last' on every metric); home page now shows 'new' for categories that didn't exist last cycle (matching the PDF); L3 row deltas in the PDF report keep their red/green colour instead of being rendered in muted grey",
-      },
     ],
   },
   {
@@ -698,11 +670,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "Partner view: invite your partner by email so they can see your finances in read-only mode; accept or decline the invite right from the app; pause and resume the view from Settings at any time",
-      },
-      {
-        type: "feat",
-        text: "Partner invites now show each other's name on both sides: the sender sees who they invited, and the recipient sees who sent the invite",
+        text: "Partner view: invite your partner by email so they can see your finances in read-only mode, with each of your names shown on both sides; accept or decline the invite right from the app; pause and resume the view from Settings at any time",
       },
       {
         type: "feat",
@@ -710,7 +678,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "Edit your display name from Settings: tap the pencil icon next to your name to update it; the change syncs to your partner's view instantly; profile card shows a skeleton while loading",
+        text: "Edit your display name from Settings: tap the pencil icon next to your name to update it; it is used in partner invites, the landing page and Settings, and the change syncs to your partner's view instantly; profile card shows a skeleton while loading",
       },
       {
         type: "feat",
@@ -738,18 +706,6 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "Your saved display name is now used consistently in partner invites, the landing page, and Settings instead of defaulting to the Google account name",
-      },
-      {
-        type: "fix",
-        text: "Partner view paused/resumed state now persists across app restarts",
-      },
-      {
-        type: "fix",
-        text: "Decline button is hidden while an invite acceptance is in progress to prevent a UI glitch",
-      },
-      {
-        type: "fix",
         text: "iOS Add to Home Screen: navigating to other pages after a version update no longer shows stale content: the app now performs a proper full reload instead of a soft refresh",
       },
       {
@@ -758,7 +714,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "Home dashboard summary: renamed 'Savings' to 'Balance': the figure is income minus expenses for the cycle, not intentional savings",
+        text: "Home dashboard summary: 'Savings' is now 'Remaining': the figure is income minus expenses for the cycle, not money you set aside",
       },
       {
         type: "fix",
@@ -780,10 +736,6 @@ const releases: Release[] = [
         type: "fix",
         text: "Home and budget pages: tapping anywhere on a category row now navigates to transactions: the entire row is a tap target, not just the label text",
       },
-      {
-        type: "fix",
-        text: "Home dashboard and landing page: renamed 'Balance' to 'Remaining': the figure is income minus expenses for the cycle",
-      },
     ],
   },
   {
@@ -800,7 +752,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "Budget page: tap an L3 category item to open a detail modal: budget, spent, note, and links shown; Edit opens the full edit form inline; Transactions navigates pre-filtered to that category and cycle",
+        text: "Budget page: tap an L3 category item to open a detail modal: budget, spent, note and links, with a Delete button; Edit opens the full edit form inline; Transactions navigates pre-filtered to that category and cycle",
       },
       {
         type: "feat",
@@ -852,15 +804,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "Category item modal redesigned: budget shown in a coloured highlight block, note and links in soft panels, delete button added directly in the modal",
-      },
-      {
-        type: "feat",
         text: "Transaction detail modal redesigned: type icon in coloured header, amount in highlight block, compact Edit + Delete footer matching the account and category modals",
-      },
-      {
-        type: "fix",
-        text: "AI insights: fixed stale cooldown check, quota errors now show a clear message, stored results are reused during cooldown, and responses are English only",
       },
       {
         type: "fix",
@@ -984,7 +928,7 @@ const releases: Release[] = [
     version: "0.4.x",
     dateRange: "2026-03-30 – 2026-04-06",
     changes: [
-      { type: "feat", text: "Changelog page: see what's new in KiraPoket" },
+      { type: "feat", text: "Changelog page: see what's new in KiraPoket, open without signing in and linked from the landing page footer" },
       {
         type: "feat",
         text: '"Add to Home Screen" prompt on the landing page: one tap to install on Android, guided steps for iOS Safari',
@@ -1035,10 +979,6 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "Changelog: accessible without login, back button works from direct links, no duplicate back buttons, link added to landing page footer",
-      },
-      {
-        type: "fix",
         text: '"New version available" now refreshes all open tabs, not just the one you tapped Refresh on',
       },
       {
@@ -1067,7 +1007,7 @@ const releases: Release[] = [
     version: "0.3.x",
     dateRange: "2026-03-30",
     changes: [
-      { type: "feat", text: "Grouped unsettled debts by person" },
+      { type: "feat", text: "Grouped unsettled debts by person, each group sorted by date" },
       { type: "feat", text: "Welcome screen entrance animations" },
       {
         type: "fix",
@@ -1075,7 +1015,6 @@ const releases: Release[] = [
       },
       { type: "fix", text: "Landing page now shows instantly" },
       { type: "fix", text: "Debt cards no longer flicker on load" },
-      { type: "fix", text: "Debts within a group sort correctly by date" },
       { type: "fix", text: "Home screen loading flash is gone" },
       {
         type: "fix",
@@ -1137,10 +1076,6 @@ const releases: Release[] = [
       {
         type: "feat",
         text: "Spending by category shows full L1 → L2 → L3 hierarchy",
-      },
-      {
-        type: "fix",
-        text: "iOS PWA auth fixes: no more redirect loops or full-page spinner on launch",
       },
       {
         type: "fix",
