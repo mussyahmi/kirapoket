@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -86,6 +87,10 @@ class MainActivity : ComponentActivity() {
     private var addRequested by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Drawn behind the status and navigation bars, as Android 15 does on
+        // its own. Below 15 the theme's grey status bar (#757575) otherwise
+        // sat over the glass header, in light and dark alike.
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) addRequested = intent.wantsAdd()
         setContent {

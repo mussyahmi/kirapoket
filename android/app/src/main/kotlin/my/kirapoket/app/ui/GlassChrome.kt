@@ -159,8 +159,8 @@ fun GlassTopBar(
                     )
                 }
             }
-            // The hairline only once there is something to separate from.
-            HorizontalDivider(color = scheme.outline.copy(alpha = 0.6f * (1f - plain)))
+            // No hairline under it: iOS's bar has none, and in dark mode the
+            // border colour read as a white line across the screen.
         }
         if (menuOpen) {
             Box(

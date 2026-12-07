@@ -35,5 +35,7 @@ export function useScrolled(scrollerId?: string): boolean {
 
 /** The header's two states, shared by every sticky top bar. */
 export const HEADER_PLAIN = "bg-background border-transparent";
+// No hairline once scrolled: iOS's bar has none, and in dark mode the border
+// read as a white line. The border stays transparent so nothing shifts.
 export const HEADER_GLASS =
-  "bg-background/60 backdrop-blur-xl backdrop-saturate-[1.8] border-border/60";
+  "bg-background/60 backdrop-blur-xl backdrop-saturate-[1.8] border-transparent";

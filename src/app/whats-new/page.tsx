@@ -44,6 +44,10 @@ const releases: Release[] = [
         type: "fix",
         text: "On iPhone, the Add button no longer covers the bottom bar, and the last row of each page scrolls clear above it",
       },
+      {
+        type: "fix",
+        text: "The top bar no longer shows a line under it as you scroll. On Android, the strip with the clock is no longer a flat grey: the page shows through it, with dark or light icons to match",
+      },
     ],
   },
   {
