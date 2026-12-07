@@ -111,6 +111,19 @@ Footer: Cancel as `outline`, the action itself solid. Destructive actions use
 
 ---
 
+## A card that opens a page
+
+When a Home card leads to its own page (Budget, Accounts, Recent
+transactions), its header says so in words: **"View all"** on the right, small
+and muted, underlined on hover. Never a lone icon there: a corner icon reads as
+decoration, and nobody guesses it is the way in. A card with no single page to
+open (Due before payday) keeps its icon; its rows link one by one.
+
+On the phones, the link appears once the page exists there. A link to nothing
+is worse than none.
+
+---
+
 ## Prompt cards on the dashboard
 
 Home can show at most **one** card that asks the user for something. Two

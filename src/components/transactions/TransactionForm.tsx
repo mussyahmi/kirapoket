@@ -1614,7 +1614,10 @@ export function TransactionForm({
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          {noteOptions.length > 0 && (
+          {/* Only once everything else would save: then the picked item is
+              final, and what is offered is that item's, not whatever was
+              picked half way. */}
+          {noteOptions.length > 0 && validate() === null && (
             <div className="flex flex-wrap gap-2">
               {noteOptions.map((n) => (
                 <button

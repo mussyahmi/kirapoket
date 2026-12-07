@@ -257,12 +257,14 @@ class AddExpenseViewModel(
 
     /**
      * Notes written twice or more, offered under the note field so a repeat
-     * is one tap: in the picked category (the most specific level), or any
-     * for a transfer or before one is picked, narrowed by what is typed.
-     * `:core`'s `repeatedNotes`, the web's rule, over the rows this screen
-     * already holds (this cycle); no extra read.
+     * is one tap: in the picked item, narrowed by what is typed. Only once
+     * everything else would save (amount, account, category down to its
+     * item), so what is offered belongs to that item and not to whatever was
+     * picked half way. `:core`'s `repeatedNotes`, the web's rule, over the
+     * rows this screen already holds (this cycle); no extra read.
      */
-    fun noteOptions(form: ExpenseForm): List<String> = repeatedNotes(
+    fun noteOptions(form: ExpenseForm): List<String> =
+        if (validateTransactionDraft(form.toDraft()) != null) emptyList() else repeatedNotes(
         txs = data.transactions + noteHistory,
         categoryId = if (form.type == TxType.TRANSFER) null else form.l3Id ?: form.l2Id ?: form.l1Id,
         typed = form.note,

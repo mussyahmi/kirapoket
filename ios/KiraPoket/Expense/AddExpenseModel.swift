@@ -207,12 +207,14 @@ final class AddExpenseModel {
     func setNote(_ note: String) { form.note = note }
 
     /// Notes written twice or more, offered under the note field so a repeat
-    /// is one tap: in the picked category (the most specific level), or any
-    /// for a transfer or before one is picked, narrowed by what is typed.
-    /// KiraCore's repeatedNotes, the web's rule, over the rows this form
-    /// already holds (this cycle); no extra read.
+    /// is one tap: in the picked item, narrowed by what is typed. Only once
+    /// everything else would save (amount, account, category down to its
+    /// item), so what is offered belongs to that item and not to whatever
+    /// was picked half way. KiraCore's repeatedNotes, the web's rule, over
+    /// the rows this form already holds (this cycle); no extra read.
     func noteOptions() -> [String] {
-        repeatedNotes(data.transactions + noteHistory,
+        guard validateTransactionDraft(draft()) == nil else { return [] }
+        return repeatedNotes(data.transactions + noteHistory,
                       categoryId: form.type == .transfer ? nil : (form.l3Id ?? form.l2Id ?? form.l1Id),
                       typed: form.note)
     }

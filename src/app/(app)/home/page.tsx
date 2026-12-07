@@ -28,7 +28,6 @@ import {
   XIcon,
   WalletIcon,
   CalendarClockIcon,
-  BarChart3Icon,
   ChevronDownIcon,
   FileDownIcon,
   Loader2Icon,
@@ -925,9 +924,14 @@ function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>Budget</CardTitle>
+            {/* Words, not an icon: "View all" says it opens something, as
+                Recent transactions' does (docs/ui-patterns.md). */}
             <CardAction>
-              <Link href="/budget" aria-label="Open Budget">
-                <BarChart3Icon className="size-4 text-muted-foreground hover:text-foreground transition-colors" />
+              <Link
+                href="/budget"
+                className="text-xs text-muted-foreground hover:text-foreground link-underline"
+              >
+                View all
               </Link>
             </CardAction>
           </CardHeader>
@@ -994,9 +998,12 @@ function DashboardPage() {
         <Card>
           <CardHeader>
             <CardTitle>Accounts</CardTitle>
-            <CardAction className="flex items-center gap-2">
-              <Link href="/accounts" aria-label="Manage accounts">
-                <WalletIcon className="size-4 text-muted-foreground hover:text-foreground transition-colors" />
+            <CardAction>
+              <Link
+                href="/accounts"
+                className="text-xs text-muted-foreground hover:text-foreground link-underline"
+              >
+                View all
               </Link>
             </CardAction>
           </CardHeader>

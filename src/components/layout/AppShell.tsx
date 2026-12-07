@@ -30,6 +30,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
 import { toast } from "sonner";
 import { HEADER_GLASS, HEADER_PLAIN, useScrolled } from "@/hooks/useScrolled";
+import { useViewportGap } from "@/hooks/useViewportGap";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/common/LogoMark";
 import FeedbackButton from "@/components/common/FeedbackButton";
@@ -134,6 +135,7 @@ export function AppShell({
   banner?: React.ReactNode;
 }) {
   const pathname = usePathname();
+  useViewportGap();
   // The assistant is a conversation, not a page you scroll. On mobile it takes
   // the whole screen so the input can sit on the keyboard, with its own back
   // button instead of the shell's chrome.
@@ -597,7 +599,10 @@ export function AppShell({
           right thumb. It stays full size while scrolling. */}
       <div
         style={{
-          bottom: "max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem))",
+          // + --vv-gap: lifted back on screen when iOS lays the page out
+          // taller than what is visible (useViewportGap).
+          bottom:
+            "calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + var(--vv-gap, 0px))",
           transition:
             "transform 300ms cubic-bezier(0.34,1.4,0.5,1), opacity 250ms ease",
         }}

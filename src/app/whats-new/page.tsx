@@ -41,8 +41,16 @@ const releases: Release[] = [
         text: "Home now has a Budget card with the one item to watch, so you can see what's over or running low without leaving Home. On the website, tap it to open Budget. On phones, the bottom bar keeps to Home, Transactions and Debts, with Add in its own circle beside them",
       },
       {
+        type: "feat",
+        text: "Home's Budget and Accounts cards now say View all to open their page, instead of a small icon you had to guess at. Note suggestions in the add form wait until you've picked the amount, account and item, so they match what you're adding. The iPhone app has its own dark and tinted home screen icons",
+      },
+      {
         type: "fix",
         text: "On iPhone, the Add button no longer covers the bottom bar, and the last row of each page scrolls clear above it",
+      },
+      {
+        type: "fix",
+        text: "On iPhone, the bottom bar no longer slips half off the screen when you come back to the app from the home screen",
       },
       {
         type: "fix",
