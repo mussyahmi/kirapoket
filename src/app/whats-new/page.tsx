@@ -34,15 +34,11 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "The Android and iPhone apps now have a Debts tab: how much you still have to pay and to whom, every debt grouped by person, and settled ones a tap away. Adding and paying debts stays on the website for now",
+        text: "Home now has a Budget card with the one item to watch, so you can see what's over or running low without leaving Home. On the website, View all opens Budget. On your phone, the bottom bar keeps to Home, Transactions and Debts, with Add in its own circle beside them",
       },
       {
         type: "feat",
-        text: "Home now has a Budget card with the one item to watch, so you can see what's over or running low without leaving Home. On the website, View all opens Budget. On phones, the bottom bar keeps to Home, Transactions and Debts, with Add in its own circle beside them",
-      },
-      {
-        type: "feat",
-        text: "The Accounts card on Home now says View all to open your accounts, instead of a small icon you had to guess at. Note suggestions in the add form wait until you've picked the amount, account and item, so they match what you're adding. The iPhone app has its own dark and tinted home screen icons",
+        text: "The Accounts card on Home now says View all to open your accounts, instead of a small icon you had to guess at. Note suggestions in the add form wait until you've picked the amount, account and item, so they match what you're adding.",
       },
       {
         type: "fix",
@@ -50,7 +46,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "The top bar no longer shows a line under it as you scroll. On Android, the strip with the clock is no longer a flat grey: the page shows through it, with dark or light icons to match",
+        text: "The top bar no longer shows a line under it as you scroll.",
       },
     ],
   },
@@ -64,15 +60,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "In the phone app, Transactions can switch between This cycle and Last cycle, and See all on an expense lists every one of that item, so you can compare what you spent on it this cycle and last",
-      },
-      {
-        type: "feat",
         text: "Notes you write often are one tap away. Pick an item, and any note you've written for it twice or more shows under the note field; tap it to fill the note",
-      },
-      {
-        type: "feat",
-        text: "A home screen widget for the phone app shows what's left this cycle and which day of the cycle it is, and its + opens a new transaction straight away",
       },
       {
         type: "fix",
@@ -88,7 +76,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "On your phone, small buttons like View all are easier to tap, the selected Home tab shows a filled icon, the reminder about your salary day now reads 1st, 2nd and 3rd correctly, the Android app's top and bottom bars now match the iPhone's, and on a phone the website's header does too, with the light and dark switch in its menu and Export beside Filters. On the iPhone, the pop-up sheets are now a frosted panel, so colours behind them no longer smudge through",
+        text: "On a phone, the website's header now has the light and dark switch in its menu, with Export beside Filters",
       },
     ],
   },
@@ -96,10 +84,6 @@ const releases: Release[] = [
     version: "0.23.0",
     dateRange: "2026-12-04",
     changes: [
-      {
-        type: "feat",
-        text: "KiraPoket has its own iPhone app, built to match the website screen for screen. Sign in with the same Google account and you see the same accounts, transactions and figures. It is still being tested and is not in the App Store yet",
-      },
       {
         type: "feat",
         text: "A new bottom bar on your phone. Every tab now has its name under its icon, and the add button sits on its own on the right, solid and easy to spot, where your thumb already rests. The bar stays put while you scroll, and the highlight slides across to the tab you tap, with a little stretch",
@@ -134,10 +118,6 @@ const releases: Release[] = [
     version: "0.22.3",
     dateRange: "2026-12-03",
     changes: [
-      {
-        type: "feat",
-        text: "KiraPoket has its own Android app, built to match the website screen for screen. Sign in with the same Google account and you see the same accounts, transactions and figures. It is still being tested and is not in the Play Store yet",
-      },
       {
         type: "fix",
         text: "Account balances now stay right when KiraPoket is open in two places at once, say on your phone and your laptop. Before, saving, editing or deleting a transaction on one could quietly undo a balance change made on the other, so a balance drifted away from your transactions with nothing to show why",
