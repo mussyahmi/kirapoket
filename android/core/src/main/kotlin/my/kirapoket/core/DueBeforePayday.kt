@@ -13,7 +13,11 @@ import java.time.temporal.ChronoUnit
  * where tapping it goes is the screen's business.
  */
 
-/** A debt as this card reads it: the fields of the web's `Debt` it uses. */
+/**
+ * A debt: the fields of the web's `Debt` that Home's card and the Debts
+ * screen read. [amount] is what is still outstanding; [originalAmount] what
+ * it started at, when payments have brought it down.
+ */
 @Serializable
 data class DueDebt(
     val id: String,
@@ -24,6 +28,10 @@ data class DueDebt(
     val direction: DebtDirection,
     val dueDate: String? = null,
     val settled: Boolean = false,
+    /** yyyy-MM-dd, the day it was made; "" on a row without one. */
+    val date: String = "",
+    val originalAmount: Double? = null,
+    val settledDate: String? = null,
 )
 
 @Serializable

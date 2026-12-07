@@ -48,6 +48,8 @@ import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.transactions.typeStyle
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.app.ui.KiraCardTitle
+import my.kirapoket.core.BudgetHeadline
+import my.kirapoket.core.BudgetState
 import my.kirapoket.core.DeltaView
 import my.kirapoket.core.DueBeforePayday
 import my.kirapoket.core.SpendNode
@@ -132,6 +134,54 @@ fun DueCard(due: DueBeforePayday) {
             }
         }
     }
+}
+
+/**
+ * The web's Budget card: the item running out (or the closest to it), what
+ * is over or left, a bar of how much is used, and how many share its state.
+ * Which item, and the state, come from `:core`'s [BudgetHeadline].
+ */
+@Composable
+fun BudgetCard(h: BudgetHeadline) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = KiraTheme.colors
+    val over = h.state == BudgetState.OVER
+    KiraCard {
+        KiraCardTitle("Budget") {
+            Icon(painterResource(R.drawable.ic_chart_column), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(h.lead.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text(
+                    text = "${summaryMoney(kotlin.math.abs(h.lead.budget - h.lead.spent))} ${if (over) "over" else "left"}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (over) colors.danger else scheme.onSurface,
+                )
+            }
+            val fill = (h.lead.spent / h.lead.budget).coerceIn(0.0, 1.0).toFloat()
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(scheme.surfaceVariant)) {
+                Box(
+                    Modifier.fillMaxWidth(fill).height(8.dp).clip(CircleShape).background(
+                        when (h.state) {
+                            BudgetState.OVER -> colors.danger
+                            BudgetState.LOW -> colors.warning
+                            BudgetState.OK -> scheme.primary
+                        },
+                    ),
+                )
+            }
+            Text(budgetCaption(h), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** The line under the bar, as the web words it. */
+private fun budgetCaption(h: BudgetHeadline): String {
+    if (h.state == BudgetState.OK) return "Every item on track"
+    val word = if (h.state == BudgetState.OVER) "Over budget" else "Running low"
+    return if (h.others > 0) "$word, and ${h.others} more" else word
 }
 
 /**

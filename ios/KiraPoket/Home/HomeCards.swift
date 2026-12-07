@@ -97,6 +97,46 @@ struct DueCard: View {
     }
 }
 
+/// The web's Budget card: the item running out (or the closest to it), what
+/// is over or left, a bar of how much is used, and how many share its state.
+/// Which item, and the state, come from KiraCore's budgetHeadline.
+struct BudgetCard: View {
+    let headline: BudgetHeadline
+
+    var body: some View {
+        let h = headline
+        let over = h.state == .over
+        KiraCard {
+            KiraCardTitle(text: "Budget") { titleIcon("chart.bar.xaxis") }
+            VStack(alignment: .leading, spacing: KiraTheme.spacing.sm) {
+                HStack {
+                    Text(h.lead.name).font(KiraTheme.font("sm")).lineLimit(1)
+                    Spacer(minLength: KiraTheme.spacing.sm)
+                    Text("\(summaryMoney(abs(h.lead.budget - h.lead.spent))) \(over ? "over" : "left")")
+                        .font(KiraTheme.font("sm", .semibold))
+                        .foregroundStyle(KiraTheme.color(over ? "danger" : "card-foreground"))
+                }
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(KiraTheme.color("muted"))
+                        Capsule().fill(KiraTheme.color(h.state == .over ? "danger" : h.state == .low ? "warning" : "primary"))
+                            .frame(width: geo.size.width * min(max(h.lead.spent / h.lead.budget, 0), 1))
+                    }
+                }
+                .frame(height: 8)
+                Text(caption).font(KiraTheme.font("xs")).muted()
+            }
+        }
+    }
+
+    /// The line under the bar, as the web words it.
+    private var caption: String {
+        if headline.state == .ok { return "Every item on track" }
+        let word = headline.state == .over ? "Over budget" : "Running low"
+        return headline.others > 0 ? "\(word), and \(headline.others) more" : word
+    }
+}
+
 /// The web's Accounts card: name and balance, nothing else.
 struct AccountsCard: View {
     let accounts: [Account]

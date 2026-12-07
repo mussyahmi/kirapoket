@@ -28,6 +28,7 @@ import {
   XIcon,
   WalletIcon,
   CalendarClockIcon,
+  BarChart3Icon,
   ChevronDownIcon,
   FileDownIcon,
   Loader2Icon,
@@ -37,6 +38,7 @@ import { dueThisCycle } from "@/lib/dueDates";
 import { cycleFigures, summaryMoney } from "@/lib/cycleSummary";
 import { dueBeforePayday } from "@/lib/dueBeforePayday";
 import { spendingBreakdown } from "@/lib/spendingBreakdown";
+import { budgetHeadline, budgetItems } from "@/lib/budgetHeadline";
 import type { DeltaView } from "@/lib/cycleSummary";
 import { accountsTotal } from "@/lib/balance";
 import { txRowAmount, txRowSubtitle, txRowTitle } from "@/lib/txList";
@@ -304,6 +306,13 @@ function DashboardPage() {
     const endStr = format(end, "yyyy-MM-dd");
     return transactions.filter((t) => t.date >= startStr && t.date <= endStr);
   }, [transactions, start, end]);
+
+  // The Budget card: the one item to watch this cycle, as the Budget page
+  // leads with. Budget is not a tab on phones, so Home is where it shows.
+  const budgetLine = useMemo(
+    () => budgetHeadline(budgetItems(activeCategories, cycleTransactions, { start, end })),
+    [activeCategories, cycleTransactions, start, end],
+  );
 
   // Earned income and gifts — loans and savings withdrawals are reported separately
   // below so a borrowed cycle can't read as an earned one.
@@ -910,6 +919,58 @@ function DashboardPage() {
         </Card>
       )}
 
+      {/* Budget: the item running out, or the closest to it. Current
+          cycle only, like Accounts; opens the Budget page. */}
+      {cycleOffset === 0 && budgetLine && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Budget</CardTitle>
+            <CardAction>
+              <Link href="/budget" aria-label="Open Budget">
+                <BarChart3Icon className="size-4 text-muted-foreground hover:text-foreground transition-colors" />
+              </Link>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            <Link
+              href="/budget"
+              className="-mx-2 block space-y-2 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
+            >
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="min-w-0 truncate text-sm">{budgetLine.lead.cat.name}</p>
+                <p
+                  className={cn(
+                    "shrink-0 text-sm font-semibold tabular-nums",
+                    budgetLine.state === "over" && "text-danger",
+                  )}
+                >
+                  {formatMoney(Math.abs(budgetLine.lead.budget - budgetLine.lead.spent))}{" "}
+                  {budgetLine.state === "over" ? "over" : "left"}
+                </p>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-muted">
+                <div
+                  className={cn(
+                    "h-full rounded-full",
+                    budgetLine.state === "over"
+                      ? "bg-danger"
+                      : budgetLine.state === "low"
+                        ? "bg-warning"
+                        : "bg-primary",
+                  )}
+                  style={{
+                    width: `${Math.min(100, (budgetLine.lead.spent / budgetLine.lead.budget) * 100)}%`,
+                  }}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {budgetCaption(budgetLine.state, budgetLine.others)}
+              </p>
+            </Link>
+          </CardContent>
+        </Card>
+      )}
+
       {/* One card at a time. Two asks stacked on the dashboard is a survey,
           and the second one gets dismissed unread. The policy notice goes
           first and is not an ask at all: it appears only when the policy has
@@ -1398,4 +1459,11 @@ export default function DashboardPageWrapper() {
       <DashboardPage />
     </Suspense>
   );
+}
+
+/** The Budget card's line under the bar: the state, and how many share it. */
+function budgetCaption(state: "over" | "low" | "ok", others: number): string {
+  if (state === "ok") return "Every item on track";
+  const word = state === "over" ? "Over budget" : "Running low";
+  return others > 0 ? `${word}, and ${others} more` : word;
 }

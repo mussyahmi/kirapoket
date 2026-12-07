@@ -38,7 +38,9 @@ import PullToRefresh from "@/components/common/PullToRefresh";
 import { QuotaNotice } from "@/components/common/QuotaNotice";
 import pkg from "../../../package.json";
 
-// Bottom nav — 4 core daily-use pages
+// Bottom nav: the three places visited daily, as on the phone apps. Three
+// is what fits beside the add circle on a phone; Budget opens from its card
+// on Home instead, as Accounts does.
 const bottomNavItems = [
   { href: "/home", label: "Home", icon: HomeIcon, requiresSetup: false },
   {
@@ -47,14 +49,11 @@ const bottomNavItems = [
     icon: ArrowLeftRightIcon,
     requiresSetup: true,
   },
-  {
-    href: "/budget",
-    label: "Budget",
-    icon: BarChart3Icon,
-    requiresSetup: false,
-  },
   { href: "/debts", label: "Debts", icon: HandCoinsIcon, requiresSetup: false },
 ];
+
+// On the desktop sidebar, where there is room, Budget sits with them.
+const budgetItem = { href: "/budget", label: "Budget", icon: BarChart3Icon, requiresSetup: false };
 
 // Header menu — less-visited pages
 const menuItems = [
@@ -99,7 +98,10 @@ function screenTitle(pathname: string): string {
 // off it drops out of the sidebar entirely: a link whose only destination is
 // a coming-soon page is a link to nowhere.
 const allNavItems = [
-  ...bottomNavItems,
+  bottomNavItems[0],
+  bottomNavItems[1],
+  budgetItem,
+  bottomNavItems[2],
   ...(ASSISTANT_ENABLED ? [assistantItem] : []),
   ...menuItems,
 ];

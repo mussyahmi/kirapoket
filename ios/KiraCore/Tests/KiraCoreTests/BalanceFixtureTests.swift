@@ -46,10 +46,16 @@ final class BalanceFixtureTests: XCTestCase {
     }
     struct TotalCase: Decodable { let balances: [Double]; let expect: Double }
     struct AccountsTotal: Decodable { let cases: [TotalCase] }
+    struct SideCase: Decodable, Equatable { let direction: DebtDirection; let total: Double; let people: String }
+    struct DebtSummaryCase: Decodable, Equatable { let lead: SideCase; let other: SideCase? }
+    struct GroupCase: Decodable, Equatable { let key: String; let displayName: String; let ids: [String] }
+    struct DebtCase: Decodable { let debts: [DueDebt]; let summary: DebtSummaryCase?; let open: [GroupCase]; let settled: [GroupCase] }
+    struct PaymentsLeftCase: Decodable { let amount: Double; let installmentAmount: Double?; let expect: Int? }
+    struct DebtsFixture: Decodable { let cases: [DebtCase]; let paymentsLeft: [PaymentsLeftCase] }
     struct Fixture: Decodable {
         let save: [SaveCase]; let edit: [EditCase]; let onlyKnownAccounts: KnownCase
         let validation: [ValidationCase]; let amountInput: [AmountCase]; let short: Short
-        let money: [MoneyCase]; let list: ListCase; let accountsTotal: AccountsTotal
+        let money: [MoneyCase]; let list: ListCase; let accountsTotal: AccountsTotal; let debts: DebtsFixture
         let categories: [KiraCore.Category]; let categoryPath: [PathCase]; let activity: Activity
     }
 
@@ -154,6 +160,29 @@ final class BalanceFixtureTests: XCTestCase {
     func testLastAddedIsTheNewestSaveAndTheFirstWinsATie() {
         for (i, c) in fixture.list.lastAdded.enumerated() {
             XCTAssertEqual(lastAdded(c.transactions, createdMs: \.createdMs)?.id, c.expect, "case \(i)")
+        }
+    }
+
+    func testDebtsLeadWithWhatYouOweAndGroupByPersonAsTheWebDoes() {
+        XCTAssertEqual(fixture.debts.cases.count, 7)
+        for (i, c) in fixture.debts.cases.enumerated() {
+            let got = debtSummary(c.debts).map { s in
+                DebtSummaryCase(lead: SideCase(direction: s.lead.direction, total: s.lead.total, people: s.lead.people),
+                                other: s.other.map { SideCase(direction: $0.direction, total: $0.total, people: $0.people) })
+            }
+            XCTAssertEqual(got, c.summary, "case \(i)")
+            func groups(_ settled: Bool) -> [GroupCase] {
+                groupDebts(c.debts, settled: settled).map { GroupCase(key: $0.key, displayName: $0.displayName, ids: $0.debts.map(\.id)) }
+            }
+            XCTAssertEqual(groups(false), c.open, "open, case \(i)")
+            XCTAssertEqual(groups(true), c.settled, "settled, case \(i)")
+        }
+    }
+
+    func testPaymentsLeftComeFromWhatIsStillOwing() {
+        XCTAssertEqual(fixture.debts.paymentsLeft.count, 9)
+        for c in fixture.debts.paymentsLeft {
+            XCTAssertEqual(paymentsLeft(amount: c.amount, installmentAmount: c.installmentAmount), c.expect, "\(c)")
         }
     }
 

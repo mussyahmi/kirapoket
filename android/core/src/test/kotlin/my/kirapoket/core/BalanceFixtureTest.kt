@@ -97,6 +97,18 @@ class BalanceFixtureTest {
     @Serializable data class AccountsTotal(val cases: List<TotalCase>)
     @Serializable data class SummaryCase(val transactions: List<SummaryTx>, val expect: String)
     @Serializable data class SummaryTx(val type: TxType, val amount: Double)
+    @Serializable data class SideCase(val direction: DebtDirection, val total: Double, val people: String)
+    @Serializable data class DebtSummaryCase(val lead: SideCase, val other: SideCase?)
+    @Serializable data class GroupCase(val key: String, val displayName: String, val ids: List<String>)
+    @Serializable data class DebtCase(
+        val debts: List<DueDebt>,
+        val summary: DebtSummaryCase?,
+        val open: List<GroupCase>,
+        val settled: List<GroupCase>,
+    )
+    @Serializable data class PaymentsLeftCase(val amount: Double, val installmentAmount: Double?, val expect: Int?)
+    @Serializable data class DebtsFixture(val cases: List<DebtCase>, val paymentsLeft: List<PaymentsLeftCase>)
+
     @Serializable data class Fixture(
         val save: List<SaveCase>,
         val edit: List<EditCase>,
@@ -106,6 +118,7 @@ class BalanceFixtureTest {
         val short: Short,
         val money: List<MoneyCase>,
         val list: ListCase,
+        val debts: DebtsFixture,
         val accountsTotal: AccountsTotal,
         val categories: List<Category>,
         val categoryPath: List<PathCase>,
@@ -252,6 +265,32 @@ class BalanceFixtureTest {
                 repeatedNotes(c.transactions, c.categoryId, c.typed),
                 "categoryId=${c.categoryId} typed=\"${c.typed}\"",
             )
+        }
+    }
+
+    @Test
+    fun `debts lead with what you owe and group by person as the web does`() {
+        assertEquals(7, fixture.debts.cases.size)
+        for (c in fixture.debts.cases) {
+            val got = debtSummary(c.debts)?.let { s ->
+                DebtSummaryCase(
+                    SideCase(s.lead.direction, s.lead.total, s.lead.people),
+                    s.other?.let { SideCase(it.direction, it.total, it.people) },
+                )
+            }
+            assertEquals(c.summary, got, "${c.debts}")
+            fun groups(settled: Boolean) =
+                groupDebts(c.debts, settled).map { g -> GroupCase(g.key, g.displayName, g.debts.map { it.id }) }
+            assertEquals(c.open, groups(false), "open ${c.debts}")
+            assertEquals(c.settled, groups(true), "settled ${c.debts}")
+        }
+    }
+
+    @Test
+    fun `payments left come from what is still owing, as the web counts them`() {
+        assertEquals(9, fixture.debts.paymentsLeft.size)
+        for (c in fixture.debts.paymentsLeft) {
+            assertEquals(c.expect, paymentsLeft(c.amount, c.installmentAmount), "$c")
         }
     }
 

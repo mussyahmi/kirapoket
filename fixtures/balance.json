@@ -1792,6 +1792,397 @@
       }
     ]
   },
+  "debts": {
+    "why": "The top of Debts and its list: what you still owe and to whom (debtSummary), and one group per person (groupDebts), open and settled.",
+    "cases": [
+      {
+        "debts": [],
+        "summary": null,
+        "open": [],
+        "settled": []
+      },
+      {
+        "debts": [
+          {
+            "id": "1",
+            "personName": "Sofea",
+            "direction": "they_owe",
+            "amount": 60,
+            "date": "2026-11-18",
+            "settled": false
+          },
+          {
+            "id": "2",
+            "personName": "Aiman",
+            "direction": "i_owe",
+            "amount": 900,
+            "date": "2026-09-12",
+            "settled": false
+          },
+          {
+            "id": "3",
+            "personName": "Hafiz",
+            "direction": "they_owe",
+            "amount": 180,
+            "date": "2026-11-03",
+            "settled": false
+          }
+        ],
+        "summary": {
+          "lead": {
+            "direction": "i_owe",
+            "total": 900,
+            "people": "to Aiman"
+          },
+          "other": {
+            "direction": "they_owe",
+            "total": 240,
+            "people": "by Hafiz and Sofea"
+          }
+        },
+        "open": [
+          {
+            "key": "sofea",
+            "displayName": "Sofea",
+            "ids": [
+              "1"
+            ]
+          },
+          {
+            "key": "hafiz",
+            "displayName": "Hafiz",
+            "ids": [
+              "3"
+            ]
+          },
+          {
+            "key": "aiman",
+            "displayName": "Aiman",
+            "ids": [
+              "2"
+            ]
+          }
+        ],
+        "settled": []
+      },
+      {
+        "debts": [
+          {
+            "id": "1",
+            "personName": "Aiman",
+            "direction": "i_owe",
+            "amount": 100,
+            "date": "2026-11-01",
+            "settled": false
+          },
+          {
+            "id": "2",
+            "personName": "aiman ",
+            "direction": "i_owe",
+            "amount": 50,
+            "date": "2026-11-20",
+            "settled": false
+          },
+          {
+            "id": "3",
+            "personName": "Bob",
+            "direction": "i_owe",
+            "amount": 120,
+            "date": "2026-10-01",
+            "settled": false
+          }
+        ],
+        "summary": {
+          "lead": {
+            "direction": "i_owe",
+            "total": 270,
+            "people": "to Aiman and Bob"
+          },
+          "other": null
+        },
+        "open": [
+          {
+            "key": "aiman",
+            "displayName": "aiman ",
+            "ids": [
+              "2",
+              "1"
+            ]
+          },
+          {
+            "key": "bob",
+            "displayName": "Bob",
+            "ids": [
+              "3"
+            ]
+          }
+        ],
+        "settled": []
+      },
+      {
+        "debts": [
+          {
+            "id": "1",
+            "personName": "A",
+            "direction": "i_owe",
+            "amount": 10,
+            "date": "2026-01-01",
+            "settled": false
+          },
+          {
+            "id": "2",
+            "personName": "B",
+            "direction": "i_owe",
+            "amount": 30,
+            "date": "2026-01-02",
+            "settled": false
+          },
+          {
+            "id": "3",
+            "personName": "C",
+            "direction": "i_owe",
+            "amount": 20,
+            "date": "2026-01-03",
+            "settled": false
+          }
+        ],
+        "summary": {
+          "lead": {
+            "direction": "i_owe",
+            "total": 60,
+            "people": "to B and 2 others"
+          },
+          "other": null
+        },
+        "open": [
+          {
+            "key": "c",
+            "displayName": "C",
+            "ids": [
+              "3"
+            ]
+          },
+          {
+            "key": "b",
+            "displayName": "B",
+            "ids": [
+              "2"
+            ]
+          },
+          {
+            "key": "a",
+            "displayName": "A",
+            "ids": [
+              "1"
+            ]
+          }
+        ],
+        "settled": []
+      },
+      {
+        "debts": [
+          {
+            "id": "1",
+            "personName": "Sofea",
+            "direction": "they_owe",
+            "amount": 60,
+            "date": "2026-11-18",
+            "settled": false
+          }
+        ],
+        "summary": {
+          "lead": {
+            "direction": "they_owe",
+            "total": 60,
+            "people": "by Sofea"
+          },
+          "other": null
+        },
+        "open": [
+          {
+            "key": "sofea",
+            "displayName": "Sofea",
+            "ids": [
+              "1"
+            ]
+          }
+        ],
+        "settled": []
+      },
+      {
+        "debts": [
+          {
+            "id": "1",
+            "personName": "A",
+            "direction": "i_owe",
+            "amount": 50,
+            "date": "2026-11-01",
+            "settled": true,
+            "settledDate": "2026-12-02"
+          },
+          {
+            "id": "2",
+            "personName": "B",
+            "direction": "they_owe",
+            "amount": 0,
+            "date": "2026-11-02",
+            "settled": false
+          },
+          {
+            "id": "3",
+            "personName": "C",
+            "direction": "i_owe",
+            "amount": 20,
+            "date": "2026-10-01",
+            "settled": true,
+            "settledDate": "2026-12-05"
+          },
+          {
+            "id": "4",
+            "personName": "D",
+            "direction": "they_owe",
+            "amount": 5,
+            "date": "2026-09-01",
+            "settled": true
+          }
+        ],
+        "summary": null,
+        "open": [
+          {
+            "key": "b",
+            "displayName": "B",
+            "ids": [
+              "2"
+            ]
+          }
+        ],
+        "settled": [
+          {
+            "key": "c",
+            "displayName": "C",
+            "ids": [
+              "3"
+            ]
+          },
+          {
+            "key": "a",
+            "displayName": "A",
+            "ids": [
+              "1"
+            ]
+          },
+          {
+            "key": "d",
+            "displayName": "D",
+            "ids": [
+              "4"
+            ]
+          }
+        ]
+      },
+      {
+        "debts": [
+          {
+            "id": "1",
+            "personName": "Same",
+            "direction": "i_owe",
+            "amount": 10,
+            "date": "2026-11-01",
+            "settled": false
+          },
+          {
+            "id": "2",
+            "personName": "Same",
+            "direction": "i_owe",
+            "amount": 10,
+            "date": "2026-11-01",
+            "settled": false
+          },
+          {
+            "id": "3",
+            "personName": "Other",
+            "direction": "i_owe",
+            "amount": 20,
+            "date": "2026-11-01",
+            "settled": false
+          }
+        ],
+        "summary": {
+          "lead": {
+            "direction": "i_owe",
+            "total": 40,
+            "people": "to Other and Same"
+          },
+          "other": null
+        },
+        "open": [
+          {
+            "key": "same",
+            "displayName": "Same",
+            "ids": [
+              "1",
+              "2"
+            ]
+          },
+          {
+            "key": "other",
+            "displayName": "Other",
+            "ids": [
+              "3"
+            ]
+          }
+        ],
+        "settled": []
+      }
+    ],
+    "paymentsLeft": [
+      {
+        "amount": 2121,
+        "installmentAmount": 707,
+        "expect": 3
+      },
+      {
+        "amount": 2121.01,
+        "installmentAmount": 707,
+        "expect": 3
+      },
+      {
+        "amount": 2121.004,
+        "installmentAmount": 707,
+        "expect": 3
+      },
+      {
+        "amount": 1414,
+        "installmentAmount": 707,
+        "expect": 2
+      },
+      {
+        "amount": 900,
+        "installmentAmount": 300,
+        "expect": 3
+      },
+      {
+        "amount": 50,
+        "installmentAmount": 300,
+        "expect": 1
+      },
+      {
+        "amount": 100,
+        "installmentAmount": 0,
+        "expect": null
+      },
+      {
+        "amount": 100,
+        "installmentAmount": null,
+        "expect": null
+      },
+      {
+        "amount": 0,
+        "installmentAmount": 300,
+        "expect": 0
+      }
+    ]
+  },
   "accountsTotal": {
     "why": "The Total under Home's Accounts card and on the Accounts page: active balances summed in list order, negatives included.",
     "cases": [

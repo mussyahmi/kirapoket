@@ -2116,6 +2116,169 @@
       }
     ]
   },
+  "budgetHeadline": {
+    "why": "Budget's top card and Home's Budget card: each item's budget for the cycle (per-day ones over its weekdays) against your own share spent on it, then the one to watch. Over beats running low (80% used or more) beats on track; the most used leads, a tie to the bigger amount over, then the order given; others counts the rest in the lead's state. Items with no budget never lead.",
+    "items": [
+      {
+        "id": "celcom",
+        "budget": 80,
+        "spent": 80
+      },
+      {
+        "id": "groceries",
+        "budget": 0,
+        "spent": 0
+      }
+    ],
+    "expect": {
+      "state": "low",
+      "lead": "celcom",
+      "others": 0
+    },
+    "cases": [
+      {
+        "name": "over: furthest over leads",
+        "items": [
+          {
+            "id": "food",
+            "budget": 600,
+            "spent": 485
+          },
+          {
+            "id": "rest",
+            "budget": 150,
+            "spent": 235
+          },
+          {
+            "id": "fuel",
+            "budget": 100,
+            "spent": 130
+          }
+        ],
+        "expect": {
+          "state": "over",
+          "lead": "rest",
+          "others": 1
+        }
+      },
+      {
+        "name": "low: most used at 80% or more",
+        "items": [
+          {
+            "id": "food",
+            "budget": 600,
+            "spent": 485
+          },
+          {
+            "id": "health",
+            "budget": 200,
+            "spent": 190
+          },
+          {
+            "id": "fun",
+            "budget": 200,
+            "spent": 20
+          }
+        ],
+        "expect": {
+          "state": "low",
+          "lead": "health",
+          "others": 1
+        }
+      },
+      {
+        "name": "ok: the closest still leads",
+        "items": [
+          {
+            "id": "a",
+            "budget": 100,
+            "spent": 50
+          },
+          {
+            "id": "b",
+            "budget": 100,
+            "spent": 70
+          }
+        ],
+        "expect": {
+          "state": "ok",
+          "lead": "b",
+          "others": 0
+        }
+      },
+      {
+        "name": "exactly at budget is low",
+        "items": [
+          {
+            "id": "a",
+            "budget": 100,
+            "spent": 100
+          }
+        ],
+        "expect": {
+          "state": "low",
+          "lead": "a",
+          "others": 0
+        }
+      },
+      {
+        "name": "tie: bigger amount over, then order",
+        "items": [
+          {
+            "id": "a",
+            "budget": 100,
+            "spent": 150
+          },
+          {
+            "id": "b",
+            "budget": 200,
+            "spent": 300
+          },
+          {
+            "id": "c",
+            "budget": 200,
+            "spent": 300
+          }
+        ],
+        "expect": {
+          "state": "over",
+          "lead": "b",
+          "others": 2
+        }
+      },
+      {
+        "name": "no budget never leads",
+        "items": [
+          {
+            "id": "a",
+            "budget": 0,
+            "spent": 500
+          },
+          {
+            "id": "b",
+            "budget": 100,
+            "spent": 10
+          }
+        ],
+        "expect": {
+          "state": "ok",
+          "lead": "b",
+          "others": 0
+        }
+      },
+      {
+        "name": "nothing budgeted",
+        "items": [
+          {
+            "id": "a",
+            "budget": 0,
+            "spent": 50
+          }
+        ],
+        "expect": null
+      }
+    ]
+  },
   "debts": [
     {
       "name": "debt with no instalment",

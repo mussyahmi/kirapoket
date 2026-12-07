@@ -29,6 +29,24 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.25.0",
+    dateRange: "2026-12-07",
+    changes: [
+      {
+        type: "feat",
+        text: "The Android and iPhone apps now have a Debts tab: how much you still have to pay and to whom, every debt grouped by person, and settled ones a tap away. Adding and paying debts stays on the website for now",
+      },
+      {
+        type: "feat",
+        text: "Home now has a Budget card with the one item to watch, so you can see what's over or running low without leaving Home. On the website, tap it to open Budget. On phones, the bottom bar keeps to Home, Transactions and Debts, with Add in its own circle beside them",
+      },
+      {
+        type: "fix",
+        text: "On iPhone, the Add button no longer covers the bottom bar, and the last row of each page scrolls clear above it",
+      },
+    ],
+  },
+  {
     version: "0.24.0",
     dateRange: "2026-12-06",
     changes: [

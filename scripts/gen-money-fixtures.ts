@@ -25,6 +25,7 @@ import {
 } from "../src/lib/cycleSummary.ts";
 import { dueBeforePayday, type DueDebt } from "../src/lib/dueBeforePayday.ts";
 import { spendingBreakdown } from "../src/lib/spendingBreakdown.ts";
+import { budgetHeadline, budgetItems } from "../src/lib/budgetHeadline.ts";
 import {
   heldForOthersBalance,
   incomeSourceOf,
@@ -717,6 +718,30 @@ const out = {
         prev: null,
       },
     ].map((c) => ({ ...c, expect: spendingBreakdown(c.transactions, c.prev, categories) })),
+  },
+
+  budgetHeadline: {
+    why: "Budget's top card and Home's Budget card: each item's budget for the cycle (per-day ones over its weekdays) against your own share spent on it, then the one to watch. Over beats running low (80% used or more) beats on track; the most used leads, a tie to the bigger amount over, then the order given; others counts the rest in the lead's state. Items with no budget never lead.",
+    items: budgetItems(categories, transactions, range).map(({ cat: _c, ...i }) => i),
+    expect: (() => {
+      const h = budgetHeadline(budgetItems(categories, transactions, range));
+      return h && { state: h.state, lead: h.lead.id, others: h.others };
+    })(),
+    cases: (
+      [
+        { name: "over: furthest over leads", items: [["food", 600, 485], ["rest", 150, 235], ["fuel", 100, 130]] },
+        { name: "low: most used at 80% or more", items: [["food", 600, 485], ["health", 200, 190], ["fun", 200, 20]] },
+        { name: "ok: the closest still leads", items: [["a", 100, 50], ["b", 100, 70]] },
+        { name: "exactly at budget is low", items: [["a", 100, 100]] },
+        { name: "tie: bigger amount over, then order", items: [["a", 100, 150], ["b", 200, 300], ["c", 200, 300]] },
+        { name: "no budget never leads", items: [["a", 0, 500], ["b", 100, 10]] },
+        { name: "nothing budgeted", items: [["a", 0, 50]] },
+      ] as { name: string; items: [string, number, number][] }[]
+    ).map((c) => {
+      const items = c.items.map(([id, budget, spent]) => ({ id, budget, spent }));
+      const h = budgetHeadline(items);
+      return { name: c.name, items, expect: h && { state: h.state, lead: h.lead.id, others: h.others } };
+    }),
   },
 
   debts: DEBT_CASES.map((c) => ({

@@ -10,7 +10,37 @@
  * `others` counts the rest in the same state, for "and 2 more".
  */
 
+import type { Category, Transaction } from "./types.ts";
+import type { CycleRange } from "./cycle.ts";
+import { effectiveCatBudget } from "./budget.ts";
+import { isOwnExpense, ownShare } from "./income.ts";
+
 export type BudgetItem = { id: string; budget: number; spent: number };
+
+/**
+ * Every item (level 3) with its budget for the cycle and your own share spent
+ * on it, in the order given. `categories` are the active ones and `txs` the
+ * cycle's: the Budget page's card and Home's Budget card both read this.
+ */
+export function budgetItems<C extends Category>(
+  categories: C[],
+  txs: Transaction[],
+  range: CycleRange,
+): (BudgetItem & { cat: C })[] {
+  const spent: Record<string, number> = {};
+  for (const t of txs) {
+    if (!isOwnExpense(t) || !t.categoryId) continue;
+    spent[t.categoryId] = (spent[t.categoryId] ?? 0) + ownShare(t);
+  }
+  return categories
+    .filter((c) => c.level === 3)
+    .map((c) => ({
+      id: c.id,
+      cat: c,
+      budget: effectiveCatBudget(c, range),
+      spent: spent[c.id] ?? 0,
+    }));
+}
 
 export type BudgetHeadline = {
   state: "over" | "low" | "ok";

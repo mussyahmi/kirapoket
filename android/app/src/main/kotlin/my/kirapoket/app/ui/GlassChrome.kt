@@ -242,18 +242,25 @@ fun GlassBottomBar(
     val dark = scheme.background.luminance() < 0.5f
 
     // As iOS lays it out: the capsule only as wide as its tabs and centred
-    // on the screen, the add circle on its own at the right edge.
-    Box(
+    // on the screen, the add circle on its own at the right edge. Once the
+    // tabs are too many to centre clear of the circle (three on a 360dp
+    // phone), the capsule moves to the left and narrows to what is left
+    // beside the circle, as the web's phone bar does.
+    BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(start = BottomBarInset, end = BottomBarInset, bottom = BottomBarInset)
             .height(height),
     ) {
+        val gap = KiraTheme.spacing.sm
+        val circle = if (onAdd != null) AddSize + gap else 0.dp
+        val natural = TabWidth * tabs.size
+        val centred = natural <= maxWidth - circle * 2
         BoxWithConstraints(
             Modifier
-                .align(Alignment.Center)
-                .width(TabWidth * tabs.size)
+                .align(if (centred) Alignment.Center else Alignment.CenterStart)
+                .width(if (centred) natural else minOf(natural, maxWidth - circle))
                 .height(height)
                 // The web's GLASS, value for value.
                 .webGlass(hazeState, CircleShape, capsuleGlass()),

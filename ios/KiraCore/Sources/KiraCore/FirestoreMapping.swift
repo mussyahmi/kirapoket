@@ -148,7 +148,9 @@ public func debt(from d: [String: Any], id: String) -> DueDebt? {
     return DueDebt(id: id, personName: string(d["personName"]) ?? "", amount: amount,
                    installmentAmount: double(d["installmentAmount"]), note: string(d["note"]),
                    direction: string(d["direction"]) == "i_owe" ? .iOwe : .theyOwe,
-                   dueDate: string(d["dueDate"]), settled: bool(d["settled"]) ?? false)
+                   dueDate: string(d["dueDate"]), settled: bool(d["settled"]) ?? false,
+                   date: string(d["date"]) ?? "", originalAmount: double(d["originalAmount"]),
+                   settledDate: string(d["settledDate"]))
 }
 
 // ── Writing ────────────────────────────────────────────────────────────────

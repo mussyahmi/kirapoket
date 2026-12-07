@@ -34,6 +34,8 @@ struct HomeView: View {
                         }
                         SummaryCard(figures: state.figures, prev: state.prevFigures)
                         DueCard(due: state.dueSoon)
+                        // Budget is not a tab: Home is where the item running out shows.
+                        if state.offset == 0, let budget = state.budget { BudgetCard(headline: budget) }
                         // Balances and the newest rows are today's: neither
                         // belongs to a past cycle, so the web hides both there.
                         if state.offset == 0 { AccountsCard(accounts: state.data?.activeAccounts ?? []) }

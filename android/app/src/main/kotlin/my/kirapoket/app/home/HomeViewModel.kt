@@ -13,6 +13,9 @@ import kotlinx.coroutines.launch
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.app.data.SaveOutcome
+import my.kirapoket.core.BudgetHeadline
+import my.kirapoket.core.budgetHeadline
+import my.kirapoket.core.budgetItems
 import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.CycleFigures
 import my.kirapoket.core.CycleRange
@@ -64,6 +67,8 @@ data class HomeState(
     val recent: List<Transaction> = emptyList(),
     /** "Spending by Category": the tree, bar and comparisons, from `:core`. */
     val spending: SpendingBreakdown = spendingBreakdown(emptyList(), null, emptyList()),
+    /** The Budget card: the item to watch this cycle, null with no budgets. */
+    val budget: BudgetHeadline? = null,
     /** "Due before payday": unpaid bills and debts, as the web lists them. */
     val dueSoon: DueBeforePayday = DueBeforePayday(emptyList(), 0.0, 0),
     /** What the figures were computed from; the add-expense form starts from it. */
@@ -317,6 +322,7 @@ class HomeViewModel(
             // last month's spending in an archived one still has a parent.
             recent = sortTransactions(data.transactions + prevTransactions).take(5),
             spending = spendingBreakdown(data.transactions, prevTransactions.takeIf { it.isNotEmpty() }, data.categories),
+            budget = budgetHeadline(budgetItems(data.activeCategories, data.transactions, cycle)),
             // A past cycle has nothing still due: the web empties the card there.
             dueSoon = if (offset < 0) {
                 DueBeforePayday(emptyList(), 0.0, 0)

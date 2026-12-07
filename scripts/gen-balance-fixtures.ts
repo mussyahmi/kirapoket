@@ -42,6 +42,7 @@ import {
   txRowSubtitle,
   txRowTitle, repeatedNotes } from "../src/lib/txList.ts";
 import type { Transaction } from "../src/lib/types.ts";
+import { debtSummary, groupDebts, paymentsLeft } from "../src/lib/debtSummary.ts";
 
 const cat = (c: Partial<Category> & { id: string; name: string }): Category => ({
   userId: "u1",
@@ -350,6 +351,36 @@ const out = {
       }));
     })(),
   },
+
+  debts: (() => {
+    const d = (id: string, personName: string, direction: "i_owe" | "they_owe", amount: number, date: string, settled = false, settledDate?: string) =>
+      ({ id, personName, direction, amount, date, settled, ...(settledDate ? { settledDate } : {}) });
+    const sets = [
+      [],
+      [d("1", "Sofea", "they_owe", 60, "2026-11-18"), d("2", "Aiman", "i_owe", 900, "2026-09-12"), d("3", "Hafiz", "they_owe", 180, "2026-11-03")],
+      [d("1", "Aiman", "i_owe", 100, "2026-11-01"), d("2", "aiman ", "i_owe", 50, "2026-11-20"), d("3", "Bob", "i_owe", 120, "2026-10-01")],
+      [d("1", "A", "i_owe", 10, "2026-01-01"), d("2", "B", "i_owe", 30, "2026-01-02"), d("3", "C", "i_owe", 20, "2026-01-03")],
+      [d("1", "Sofea", "they_owe", 60, "2026-11-18")],
+      [d("1", "A", "i_owe", 50, "2026-11-01", true, "2026-12-02"), d("2", "B", "they_owe", 0, "2026-11-02"), d("3", "C", "i_owe", 20, "2026-10-01", true, "2026-12-05"), d("4", "D", "they_owe", 5, "2026-09-01", true)],
+      [d("1", "Same", "i_owe", 10, "2026-11-01"), d("2", "Same", "i_owe", 10, "2026-11-01"), d("3", "Other", "i_owe", 20, "2026-11-01")],
+    ];
+    return {
+      why: "The top of Debts and its list: what you still owe and to whom (debtSummary), and one group per person (groupDebts), open and settled.",
+      cases: sets.map((debts) => ({
+        debts,
+        summary: debtSummary(debts),
+        open: groupDebts(debts, false).map((g) => ({ key: g.key, displayName: g.displayName, ids: g.debts.map((x) => x.id) })),
+        settled: groupDebts(debts, true).map((g) => ({ key: g.key, displayName: g.displayName, ids: g.debts.map((x) => x.id) })),
+      })),
+      paymentsLeft: [
+        [2121, 707], [2121.01, 707], [2121.004, 707], [1414, 707], [900, 300], [50, 300], [100, 0], [100, null], [0, 300],
+      ].map(([amount, installmentAmount]) => ({
+        amount,
+        installmentAmount,
+        expect: paymentsLeft({ amount: amount as number, installmentAmount }),
+      })),
+    };
+  })(),
 
   accountsTotal: {
     why: "The Total under Home's Accounts card and on the Accounts page: active balances summed in list order, negatives included.",

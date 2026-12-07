@@ -115,6 +115,13 @@ final class FirestoreMappingTests: XCTestCase {
         let d = debt(from: ["personName": "Mak", "amount": NSNumber(value: 50), "direction": "lent"], id: "d")
         XCTAssertEqual(d?.direction, .theyOwe)
         XCTAssertEqual(debt(from: ["amount": NSNumber(value: 50), "direction": "i_owe", "dueDate": "2026-12-20"], id: "d")?.direction, .iOwe)
+        // What the Debts screen reads: when it was made, what it started at, when settled.
+        let full = debt(from: ["amount": NSNumber(value: 900), "direction": "i_owe", "date": "2026-09-12",
+                               "originalAmount": NSNumber(value: 1200), "settled": true, "settledDate": "2026-12-01"], id: "d")
+        XCTAssertEqual(full?.date, "2026-09-12")
+        XCTAssertEqual(full?.originalAmount, 1200)
+        XCTAssertEqual(full?.settledDate, "2026-12-01")
+        XCTAssertEqual(debt(from: ["amount": NSNumber(value: 5)], id: "d")?.date, "")
     }
 
     func testActiveAccountsAreUnarchivedInTheWebsOrder() {

@@ -109,6 +109,8 @@ fun HomeScreen(
             // figures that produced it.
             SummaryCard(state.figures, state.prevFigures)
             DueCard(state.dueSoon)
+            // Budget is not a tab: Home is where the item running out shows.
+            if (state.offset == 0) state.budget?.let { BudgetCard(it) }
             // Balances are today's, and the newest rows are today's: neither
             // belongs to a past cycle, so the web hides both there.
             if (state.offset == 0) AccountsCard(state.data?.activeAccounts.orEmpty())

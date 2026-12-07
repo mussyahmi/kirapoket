@@ -60,6 +60,7 @@ import my.kirapoket.R
 import my.kirapoket.app.auth.AuthState
 import my.kirapoket.app.auth.AuthViewModel
 import my.kirapoket.app.auth.SignInScreen
+import my.kirapoket.app.debts.DebtsScreen
 import my.kirapoket.app.home.HomeScreen
 import my.kirapoket.app.home.HomeViewModel
 import my.kirapoket.app.widget.WidgetSnapshot
@@ -258,13 +259,14 @@ private fun SignedIn(
         // edge to edge as their source, as on iOS.
         val homeScroll = rememberScrollState()
         val listState = rememberLazyListState()
+        val debtsState = rememberLazyListState()
         // Whether anything is under the header: it is glass only then.
         val scrolled by remember {
             derivedStateOf {
-                if (tab == Tab.HOME) {
-                    homeScroll.value > 0
-                } else {
-                    listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+                when (tab) {
+                    Tab.HOME -> homeScroll.value > 0
+                    Tab.TRANSACTIONS -> listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+                    Tab.DEBTS -> debtsState.firstVisibleItemIndex > 0 || debtsState.firstVisibleItemScrollOffset > 0
                 }
             }
         }
@@ -324,7 +326,12 @@ private fun SignedIn(
                                 }
                             },
                         )
-                        // Until Home has loaded, both tabs show Home's own loading
+                        tab == Tab.DEBTS && data != null -> DebtsScreen(
+                            debts = data.debts,
+                            listState = debtsState,
+                            contentPadding = bars,
+                        )
+                        // Until Home has loaded, every tab shows Home's own loading
                         // and error states: the list has nothing of its own to show.
                         else -> HomeScreen(
                             state = homeState,
@@ -357,7 +364,11 @@ private fun SignedIn(
                 GlassTopBar(
                     // The screen's name, as iOS titles each tab. Home shows
                     // until data loads, so it is the app's name until then too.
-                    title = if (tab == Tab.TRANSACTIONS && data != null && cycle != null) "Transactions" else "KiraPoket",
+                    title = when {
+                        tab == Tab.TRANSACTIONS && data != null && cycle != null -> "Transactions"
+                        tab == Tab.DEBTS && data != null -> "Debts"
+                        else -> "KiraPoket"
+                    },
                     scrolled = scrolled,
                     hazeState = hazeState,
                     signedInAs = signedInAs,
@@ -375,6 +386,7 @@ private fun SignedIn(
 private enum class Tab(val label: String, val icon: Int, val selectedIcon: Int = icon) {
     HOME("Home", R.drawable.ic_tab_home, R.drawable.ic_tab_home_filled),
     TRANSACTIONS("Transactions", R.drawable.ic_tab_transactions),
+    DEBTS("Debts", R.drawable.ic_tab_debts),
 }
 
 @Composable

@@ -1,7 +1,7 @@
 import KiraCore
 import SwiftUI
 
-enum RootTab: Hashable { case home, transactions }
+enum RootTab: Hashable { case home, transactions, debts }
 
 /// The signed-in app: the system TabView, so iOS draws its own Liquid Glass
 /// rather than an imitation. Home and Transactions are tabs; Add sits in its
@@ -36,14 +36,24 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $tab) {
-            homeTab.tabItem { Label("Home", systemImage: "house") }.tag(RootTab.home)
-            transactionsTab.tabItem { Label("Transactions", systemImage: "arrow.left.arrow.right") }.tag(RootTab.transactions)
+            homeTab.tag(RootTab.home)
+            transactionsTab.tag(RootTab.transactions)
+            debtsTab.tag(RootTab.debts)
         }
-        // Add opens a sheet, not a page, so it is not a tab: its own circle
-        // beside the bar, as on the web and Android. The search-role tab
-        // that iOS 26 separates did not separate on iOS 27.
-        // The one primary action, on both tabs, once there is something to add it to.
-        .overlay(alignment: .bottomTrailing) { if home.state.data != nil { addCircle.ignoresSafeArea(.keyboard) } }
+        // The bar is ours (KiraTabBar), so the add circle can sit beside it
+        // as on Android and the web; the system's stays hidden on every tab.
+        // Floated over the pages, which each keep its height clear (barRoom):
+        // a safe-area inset on the TabView itself never reached their scrolls.
+        .overlay(alignment: .bottom) {
+            KiraTabBar(items: [
+                .init(tab: .home, label: "Home", icon: Image(systemName: "house")),
+                .init(tab: .transactions, label: "Transactions", icon: Image(systemName: "arrow.left.arrow.right")),
+                // Lucide's hand-coins, as the web and Android draw Debts: SF
+                // Symbols has no hand with coins.
+                .init(tab: .debts, label: "Debts", icon: Image("TabDebts")),
+            ], selected: $tab, onAdd: home.state.data != nil ? { form = .add } : nil)
+            .ignoresSafeArea(.keyboard)
+        }
         .tint(KiraTheme.color("primary"))
         .toast($message)
         .sheet(item: $form) { request in
@@ -57,7 +67,10 @@ struct RootView: View {
         .onChange(of: home.state.data != nil, initial: true) { openAddIfAsked() }
         .onChange(of: wantsAdd, initial: true) { openAddIfAsked() }
         #if DEBUG
-        .onAppear { if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions } }
+        .onAppear {
+            if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions }
+            if CommandLine.arguments.contains("-KiraDebts") { tab = .debts }
+        }
         .onChange(of: home.state.data != nil) { _, loaded in
             if loaded && CommandLine.arguments.contains("-KiraAdd") { form = .add }
             // The newest row, as an Edit tap from its detail sheet would: demo data only.
@@ -94,24 +107,10 @@ struct RootView: View {
         form = nil
     }
 
-    /// Centred on the tab bar's own height, on its trailing side.
-    @ViewBuilder
-    private var addCircle: some View {
-        let label = Image(systemName: "plus").font(.system(size: 22, weight: .semibold))
-            .foregroundStyle(KiraTheme.color("primary-foreground"))
-            .frame(width: 56, height: 56)
-        Group {
-            if #available(iOS 26, *) {
-                Button { form = .add } label: { label }
-                    .glassEffect(.regular.tint(KiraTheme.color("primary")).interactive(), in: Circle())
-            } else {
-                Button { form = .add } label: { label.background(KiraTheme.color("primary"), in: Circle()) }
-                    .shadow(color: .black.opacity(0.18), radius: KiraTheme.shadowRadius("e4"), y: 8)
-            }
-        }
-        .accessibilityLabel("Add transaction")
-        .padding(.trailing, KiraTheme.spacing.lg)
-        .padding(.bottom, -9)
+    /// The bar's height and margin, kept clear at the foot of every page so
+    /// the last row scrolls up past the bar.
+    private var barRoom: some View {
+        Color.clear.frame(height: KiraTabBar.height + KiraTheme.spacing.sm)
     }
 
     private var homeTab: some View {
@@ -120,7 +119,9 @@ struct RootView: View {
                 .navigationTitle("KiraPoket")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
+                .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
         }
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private var transactionsTab: some View {
@@ -129,7 +130,20 @@ struct RootView: View {
                 .navigationTitle("Transactions")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
+                .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
         }
+        .toolbar(.hidden, for: .tabBar)
+    }
+
+    private var debtsTab: some View {
+        NavigationStack {
+            DebtsView(home: home, uid: uid, onMessage: { message = $0 })
+                .navigationTitle("Debts")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { accountMenu }
+                .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+        }
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private var accountMenu: some ToolbarContent {

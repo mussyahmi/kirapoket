@@ -22,7 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DebtsSkeleton, LoadError } from "@/components/common/Skeletons";
 import { Card, CardContent } from "@/components/ui/card";
-import { debtSummary } from "@/lib/debtSummary";
+import { debtSummary, groupDebts, paymentsLeft } from "@/lib/debtSummary";
 import {
   Dialog,
   DialogContent,
@@ -65,14 +65,6 @@ const DEFAULT_FORM: DebtForm = {
   accountId: "",
 };
 
-/**
- * Payments left on an instalment debt, derived from what is still owing so it
- * can never disagree with the balance. RM2,121 at RM707 a month reads 3.
- */
-const paymentsLeft = (debt: Debt) =>
-  debt.installmentAmount && debt.installmentAmount > 0
-    ? Math.ceil(debt.amount / debt.installmentAmount - 0.005)
-    : null;
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("ms-MY", {
@@ -464,47 +456,9 @@ function DebtsPage() {
     [debts],
   );
 
-  const unsettledGroups = useMemo(() => {
-    const map = new Map<string, Debt[]>();
-    for (const d of unsettled) {
-      const key = d.personName.trim().toLowerCase();
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(d);
-    }
-    return Array.from(map.entries())
-      .map(([key, groupDebts]) => ({
-        key,
-        displayName: groupDebts[0].personName,
-        debts: groupDebts.sort((a, b) => b.date.localeCompare(a.date)),
-        latestDate: groupDebts[0].date,
-      }))
-      .sort((a, b) => b.latestDate.localeCompare(a.latestDate));
-  }, [unsettled]);
-
-  const settledGroups = useMemo(() => {
-    const map = new Map<string, Debt[]>();
-    for (const d of settled) {
-      const key = `settled-${d.personName.trim().toLowerCase()}`;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(d);
-    }
-    return Array.from(map.entries())
-      .map(([key, groupDebts]) => {
-        const sortedByDate = groupDebts.sort((a, b) =>
-          b.date.localeCompare(a.date),
-        );
-        const latestSettledDate = groupDebts
-          .map((d) => d.settledDate ?? d.date)
-          .sort((a, b) => b.localeCompare(a))[0];
-        return {
-          key,
-          displayName: sortedByDate[0].personName,
-          debts: sortedByDate,
-          latestDate: latestSettledDate,
-        };
-      })
-      .sort((a, b) => b.latestDate.localeCompare(a.latestDate));
-  }, [settled]);
+  // One group per person, ordered as Android and iOS order them (fixtures).
+  const unsettledGroups = useMemo(() => groupDebts(debts, false), [debts]);
+  const settledGroups = useMemo(() => groupDebts(debts, true), [debts]);
 
   const summary = useMemo(() => debtSummary(unsettled), [unsettled]);
 

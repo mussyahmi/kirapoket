@@ -322,7 +322,7 @@ class FirestoreRepository(
             }
 
     /**
-     * The user's debts, for Home's "Due before payday". All of them, as the
+     * The user's debts, for Home's "Due before payday" and the Debts tab. All of them, as the
      * web reads them: a `settled == false` filter would miss a debt saved
      * before that field was always written. `:core` drops the settled ones.
      */
@@ -343,6 +343,9 @@ class FirestoreRepository(
                     direction = if (d.getString("direction") == "i_owe") DebtDirection.I_OWE else DebtDirection.THEY_OWE,
                     dueDate = d.getString("dueDate"),
                     settled = d.getBoolean("settled") ?: false,
+                    date = d.getString("date").orEmpty(),
+                    originalAmount = d.getDouble("originalAmount"),
+                    settledDate = d.getString("settledDate"),
                 )
             }
 

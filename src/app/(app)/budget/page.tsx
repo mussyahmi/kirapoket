@@ -56,7 +56,7 @@ import { cn } from "@/lib/utils";
 import { l1Color, tint } from "@/lib/palette";
 import { SpendMeter } from "@/components/common/SpendMeter";
 import type { Category, ForecastIncomeItem } from "@/lib/types";
-import { budgetHeadline } from "@/lib/budgetHeadline";
+import { budgetHeadline, budgetItems } from "@/lib/budgetHeadline";
 import { sumEarnedIncome, isOwnExpense, ownShare } from "@/lib/income";
 
 interface L3EditForm {
@@ -546,17 +546,8 @@ export default function BudgetPage() {
   // The answer first (DESIGN.md): which item is running out.
   const headline = useMemo(
     () =>
-      budgetHeadline(
-        activeCategories
-          .filter((c) => c.level === 3)
-          .map((c) => ({
-            id: c.id,
-            cat: c,
-            budget: effectiveCatBudget(c, cycle),
-            spent: l3SpendingMap[c.id] ?? 0,
-          })),
-      ),
-    [activeCategories, l3SpendingMap, cycle],
+      budgetHeadline(budgetItems(activeCategories, cycleTransactions, cycle)),
+    [activeCategories, cycleTransactions, cycle],
   );
 
   // Per-root spending totals, used to auto-expand the largest root by default

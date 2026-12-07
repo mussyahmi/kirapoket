@@ -58,6 +58,12 @@ enum KiraTheme {
         return .custom(nunito(weight), size: CGFloat(size), relativeTo: textStyle(step))
     }
 
+    /// Nunito at a size off the scale: only the 10pt tab label, iOS's own,
+    /// as Android and the web (`text-2xs`) use it.
+    static func font(size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(nunito(weight), size: size, relativeTo: .caption2)
+    }
+
     /// The tokens' shadow for a web e1..e5 level.
     static func shadowRadius(_ level: String) -> CGFloat {
         do { return CGFloat(try tokens.elevation(level)) } catch { fatalError("\(error)") }

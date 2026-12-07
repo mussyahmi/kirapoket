@@ -8,7 +8,9 @@ public enum DebtDirection: String, Codable, Sendable {
     case theyOwe = "they_owe"
 }
 
-/// A debt as this card reads it: the fields of the web's Debt it uses.
+/// A debt: the fields of the web's Debt that Home's card and the Debts screen
+/// read. `amount` is what is still outstanding; `originalAmount` what it
+/// started at, when payments have brought it down.
 public struct DueDebt: Decodable, Sendable {
     public var id: String
     public var personName: String
@@ -18,14 +20,22 @@ public struct DueDebt: Decodable, Sendable {
     public var direction: DebtDirection
     public var dueDate: String?
     public var settled: Bool
+    /// yyyy-MM-dd, the day it was made; "" on a row without one.
+    public var date: String
+    public var originalAmount: Double?
+    public var settledDate: String?
 
     public init(id: String, personName: String, amount: Double, installmentAmount: Double? = nil, note: String? = nil,
-                direction: DebtDirection, dueDate: String? = nil, settled: Bool = false) {
+                direction: DebtDirection, dueDate: String? = nil, settled: Bool = false,
+                date: String = "", originalAmount: Double? = nil, settledDate: String? = nil) {
         self.id = id; self.personName = personName; self.amount = amount; self.installmentAmount = installmentAmount
         self.note = note; self.direction = direction; self.dueDate = dueDate; self.settled = settled
+        self.date = date; self.originalAmount = originalAmount; self.settledDate = settledDate
     }
 
-    enum CodingKeys: String, CodingKey { case id, personName, amount, installmentAmount, note, direction, dueDate, settled }
+    enum CodingKeys: String, CodingKey {
+        case id, personName, amount, installmentAmount, note, direction, dueDate, settled, date, originalAmount, settledDate
+    }
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id)
@@ -36,6 +46,9 @@ public struct DueDebt: Decodable, Sendable {
         direction = try c.decode(DebtDirection.self, forKey: .direction)
         dueDate = try c.decodeIfPresent(String.self, forKey: .dueDate)
         settled = try c.decodeIfPresent(Bool.self, forKey: .settled) ?? false
+        date = try c.decodeIfPresent(String.self, forKey: .date) ?? ""
+        originalAmount = try c.decodeIfPresent(Double.self, forKey: .originalAmount)
+        settledDate = try c.decodeIfPresent(String.self, forKey: .settledDate)
     }
 }
 

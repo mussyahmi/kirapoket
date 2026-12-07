@@ -34,6 +34,8 @@ struct HomeState {
     /// The five newest across this cycle and last, as the web's Recent card.
     var recent: [KiraCore.Transaction] = []
     var spending = spendingBreakdown([], prev: nil, categories: [])
+    /// The Budget card: the item to watch this cycle; nil with no budgets.
+    var budget: BudgetHeadline?
     var dueSoon = DueBeforePayday(rows: [], total: 0, noAmountCount: 0)
     /// What the figures were computed from; the add form starts from it.
     var data: CycleData?
@@ -220,6 +222,7 @@ final class HomeModel {
             recent: Array(sortTransactions(data.transactions + prev).prefix(5)),
             // Every category, archived included, as the web passes them.
             spending: spendingBreakdown(data.transactions, prev: prev.isEmpty ? nil : prev, categories: data.categories),
+            budget: budgetHeadline(budgetItems(data.activeCategories, data.transactions, cycle)),
             // A past cycle has nothing still due: the web empties the card there.
             dueSoon: offset < 0 ? DueBeforePayday(rows: [], total: 0, noAmountCount: 0)
                 : dueBeforePayday(bills: due, debts: data.debts, today: today.description, cycleEnd: cycle.end.description),
