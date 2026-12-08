@@ -2223,6 +2223,132 @@
       }
     ]
   },
+  "typeBreakdown": {
+    "why": "The Accounts page's bar: each type's balances summed in list order, positive totals only, largest first, a tie in first-seen order.",
+    "cases": [
+      {
+        "accounts": [],
+        "expect": []
+      },
+      {
+        "accounts": [
+          {
+            "type": "bank",
+            "balance": 2310.4
+          }
+        ],
+        "expect": [
+          {
+            "type": "bank",
+            "total": 2310.4
+          }
+        ]
+      },
+      {
+        "accounts": [
+          {
+            "type": "cash",
+            "balance": 50
+          },
+          {
+            "type": "bank",
+            "balance": 30
+          },
+          {
+            "type": "ewallet",
+            "balance": 80
+          },
+          {
+            "type": "bank",
+            "balance": 20
+          },
+          {
+            "type": "credit",
+            "balance": -400
+          },
+          {
+            "type": "other",
+            "balance": 0
+          }
+        ],
+        "expect": [
+          {
+            "type": "ewallet",
+            "total": 80
+          },
+          {
+            "type": "cash",
+            "total": 50
+          },
+          {
+            "type": "bank",
+            "total": 50
+          }
+        ]
+      },
+      {
+        "accounts": [
+          {
+            "type": "credit",
+            "balance": -11
+          },
+          {
+            "type": "cash",
+            "balance": -0.5
+          }
+        ],
+        "expect": []
+      },
+      {
+        "accounts": [
+          {
+            "type": "savings",
+            "balance": 0.1
+          },
+          {
+            "type": "savings",
+            "balance": 0.2
+          },
+          {
+            "type": "bank",
+            "balance": 0.3
+          }
+        ],
+        "expect": [
+          {
+            "type": "savings",
+            "total": 0.30000000000000004
+          },
+          {
+            "type": "bank",
+            "total": 0.3
+          }
+        ]
+      },
+      {
+        "accounts": [
+          {
+            "type": "bank",
+            "balance": 100
+          },
+          {
+            "type": "bank",
+            "balance": -100
+          },
+          {
+            "type": "cash",
+            "balance": 0.01
+          }
+        ],
+        "expect": [
+          {
+            "type": "cash",
+            "total": 0.01
+          }
+        ]
+      }
+    ]
+  },
   "categories": [
     {
       "userId": "u1",

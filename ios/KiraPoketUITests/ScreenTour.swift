@@ -61,6 +61,20 @@ final class ScreenTour: XCTestCase {
         shot("home-tab-from-budget", app)
     }
 
+    /// Home's Accounts card opens Accounts, and the Home tab comes back.
+    func testAccountsFromHome() {
+        let app = launch(["-KiraDemo"])
+        let link = app.buttons["View all accounts"]
+        XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 20), "Home did not load")
+        for _ in 0..<6 where !link.isHittable { app.swipeUp() }
+        link.tap()
+        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5), "Accounts did not open")
+        XCTAssertTrue(app.staticTexts["TOTAL BALANCE"].exists, "No total on Accounts")
+        shot("accounts-from-home", app)
+        app.buttons["Home"].tap()
+        XCTAssertTrue(app.navigationBars["KiraPoket"].waitForExistence(timeout: 5), "Home tab did not go back to Home")
+    }
+
     /// The account menu names who is signed in, above Sign out, as Android's does.
     func testAccountMenuShowsWho() {
         let app = launch(["-KiraDemo"])

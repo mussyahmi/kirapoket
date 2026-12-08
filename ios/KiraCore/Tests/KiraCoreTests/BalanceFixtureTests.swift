@@ -46,6 +46,10 @@ final class BalanceFixtureTests: XCTestCase {
     }
     struct TotalCase: Decodable { let balances: [Double]; let expect: Double }
     struct AccountsTotal: Decodable { let cases: [TotalCase] }
+    struct TypedBalance: Decodable { let type: String; let balance: Double }
+    struct Share: Decodable { let type: String; let total: Double }
+    struct BreakdownCase: Decodable { let accounts: [TypedBalance]; let expect: [Share] }
+    struct TypeBreakdown: Decodable { let cases: [BreakdownCase] }
     struct SideCase: Decodable, Equatable { let direction: DebtDirection; let total: Double; let people: String }
     struct DebtSummaryCase: Decodable, Equatable { let lead: SideCase; let other: SideCase? }
     struct GroupCase: Decodable, Equatable { let key: String; let displayName: String; let ids: [String] }
@@ -55,7 +59,7 @@ final class BalanceFixtureTests: XCTestCase {
     struct Fixture: Decodable {
         let save: [SaveCase]; let edit: [EditCase]; let onlyKnownAccounts: KnownCase
         let validation: [ValidationCase]; let amountInput: [AmountCase]; let short: Short
-        let money: [MoneyCase]; let list: ListCase; let accountsTotal: AccountsTotal; let debts: DebtsFixture
+        let money: [MoneyCase]; let list: ListCase; let accountsTotal: AccountsTotal; let typeBreakdown: TypeBreakdown; let debts: DebtsFixture
         let categories: [KiraCore.Category]; let categoryPath: [PathCase]; let activity: Activity
     }
 
@@ -127,6 +131,14 @@ final class BalanceFixtureTests: XCTestCase {
         XCTAssertEqual(sorted.map { t in
             Row(id: t.id, title: txRowTitle(t, cats), subtitle: txRowSubtitle(t) { l.accounts[$0] }, amount: txRowAmount(t))
         }, l.rows)
+    }
+
+    func testTheSplitByAccountTypeIsTheWebs() {
+        for c in fixture.typeBreakdown.cases {
+            let got = accountTypeBreakdown(c.accounts.map { ($0.type, $0.balance) })
+            XCTAssertEqual(got.map(\.type), c.expect.map(\.type), "\(c.accounts)")
+            XCTAssertEqual(got.map(\.total), c.expect.map(\.total), "\(c.accounts)")
+        }
     }
 
     func testTheAccountsTotalIsTheWebsDouble() {

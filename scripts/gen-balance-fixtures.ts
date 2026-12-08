@@ -19,6 +19,7 @@ import {
   editBalanceEffect,
   editedActivity,
   accountsTotal,
+  accountTypeBreakdown,
   leavesShort,
   onlyKnownAccounts,
   type BalanceTx,
@@ -391,6 +392,25 @@ const out = {
       [100, -100],
       [1234.56, 0.01, -0.57, 99.99],
     ].map((balances) => ({ balances, expect: accountsTotal(balances.map((balance) => ({ balance }))) })),
+  },
+
+  typeBreakdown: {
+    why: "The Accounts page's bar: each type's balances summed in list order, positive totals only, largest first, a tie in first-seen order.",
+    cases: [
+      [],
+      [{ type: "bank", balance: 2310.4 }],
+      [
+        { type: "cash", balance: 50 },
+        { type: "bank", balance: 30 },
+        { type: "ewallet", balance: 80 },
+        { type: "bank", balance: 20 },
+        { type: "credit", balance: -400 },
+        { type: "other", balance: 0 },
+      ],
+      [{ type: "credit", balance: -11 }, { type: "cash", balance: -0.5 }],
+      [{ type: "savings", balance: 0.1 }, { type: "savings", balance: 0.2 }, { type: "bank", balance: 0.3 }],
+      [{ type: "bank", balance: 100 }, { type: "bank", balance: -100 }, { type: "cash", balance: 0.01 }],
+    ].map((accounts) => ({ accounts, expect: accountTypeBreakdown(accounts) })),
   },
 
   categories,

@@ -62,6 +62,7 @@ import my.kirapoket.R
 import my.kirapoket.app.auth.AuthState
 import my.kirapoket.app.auth.AuthViewModel
 import my.kirapoket.app.auth.SignInScreen
+import my.kirapoket.app.accounts.AccountsScreen
 import my.kirapoket.app.budget.BudgetScreen
 import my.kirapoket.app.debts.DebtsScreen
 import my.kirapoket.app.home.HomeScreen
@@ -173,9 +174,10 @@ private fun SignedIn(
     LaunchedEffect(uid) { home.load(uid) }
 
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
-    // Budget is a page opened from Home's card, not a tab: Back returns to Home.
-    var budgetOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = budgetOpen) { budgetOpen = false }
+    // Budget and Accounts are pages opened from Home's cards, not tabs: Back
+    // returns to Home, and tapping any tab closes them.
+    var page by rememberSaveable { mutableStateOf<Page?>(null) }
+    BackHandler(enabled = page != null) { page = null }
     var formOpen by rememberSaveable { mutableStateOf(false) }
     // The id, not the row: an id survives rotation, and the row is looked up
     // again from what Home holds.
@@ -271,11 +273,13 @@ private fun SignedIn(
         val listState = rememberLazyListState()
         val debtsState = rememberLazyListState()
         val budgetState = rememberLazyListState()
+        val accountsState = rememberLazyListState()
         // Whether anything is under the header: it is glass only then.
         val scrolled by remember {
             derivedStateOf {
                 when {
-                    budgetOpen -> budgetState.firstVisibleItemIndex > 0 || budgetState.firstVisibleItemScrollOffset > 0
+                    page == Page.BUDGET -> budgetState.firstVisibleItemIndex > 0 || budgetState.firstVisibleItemScrollOffset > 0
+                    page == Page.ACCOUNTS -> accountsState.firstVisibleItemIndex > 0 || accountsState.firstVisibleItemScrollOffset > 0
                     else -> when (tab) {
                     Tab.HOME -> homeScroll.value > 0
                     Tab.TRANSACTIONS -> listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
@@ -318,7 +322,13 @@ private fun SignedIn(
                     },
                 ) {
                     when {
-                        budgetOpen && data != null && cycle != null -> BudgetScreen(
+                        page == Page.ACCOUNTS && data != null -> AccountsScreen(
+                            accounts = data.accounts,
+                            activeAccounts = data.activeAccounts,
+                            listState = accountsState,
+                            contentPadding = bars,
+                        )
+                        page == Page.BUDGET && data != null && cycle != null -> BudgetScreen(
                             data = data,
                             cycle = cycle,
                             listState = budgetState,
@@ -359,7 +369,8 @@ private fun SignedIn(
                             scrollState = homeScroll,
                             contentPadding = bars,
                             onViewAll = { tab = Tab.TRANSACTIONS },
-                            onOpenBudget = { budgetOpen = true },
+                            onOpenBudget = { page = Page.BUDGET },
+                            onOpenAccounts = { page = Page.ACCOUNTS },
                             onStepCycle = { by -> home.step(uid, by) { notice = it } },
                         )
                     }
@@ -368,7 +379,7 @@ private fun SignedIn(
                     tabs = Tab.entries.map { GlassTab(it.label, it.icon, it.selectedIcon) },
                     selected = tab.ordinal,
                     onSelect = {
-                        budgetOpen = false
+                        page = null
                         tab = Tab.entries[it]
                     },
                     // The one primary action, on both tabs, once there is
@@ -389,7 +400,8 @@ private fun SignedIn(
                     // The screen's name, as iOS titles each tab. Home shows
                     // until data loads, so it is the app's name until then too.
                     title = when {
-                        budgetOpen && data != null -> "Budget"
+                        page == Page.BUDGET && data != null -> "Budget"
+                        page == Page.ACCOUNTS && data != null -> "Accounts"
                         tab == Tab.TRANSACTIONS && data != null && cycle != null -> "Transactions"
                         tab == Tab.DEBTS && data != null -> "Debts"
                         else -> "KiraPoket"
@@ -398,7 +410,7 @@ private fun SignedIn(
                     hazeState = hazeState,
                     signedInAs = signedInAs,
                     onSignOut = onSignOut,
-                    onBack = if (budgetOpen) ({ budgetOpen = false }) else null,
+                    onBack = if (page != null) ({ page = null }) else null,
                     // Last, so its open menu sits over everything, bottom bar included.
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
@@ -422,3 +434,5 @@ private fun SplashScreen(modifier: Modifier = Modifier) {
     }
 }
 
+/** A page opened over Home from one of its cards. */
+private enum class Page { BUDGET, ACCOUNTS }

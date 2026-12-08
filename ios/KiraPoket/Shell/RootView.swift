@@ -4,7 +4,7 @@ import SwiftUI
 enum RootTab: Hashable { case home, transactions, debts }
 
 /// Pages opened from Home rather than tabs of their own.
-enum HomeRoute: Hashable { case budget }
+enum HomeRoute: Hashable { case budget, accounts }
 
 /// The signed-in app: the system TabView, so iOS draws its own Liquid Glass
 /// rather than an imitation. Home and Transactions are tabs; Add sits in its
@@ -76,6 +76,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions }
             if CommandLine.arguments.contains("-KiraDebts") { tab = .debts }
             if CommandLine.arguments.contains("-KiraBudget") { homePath = [.budget] }
+            if CommandLine.arguments.contains("-KiraAccounts") { homePath = [.accounts] }
         }
         .onChange(of: home.state.data != nil) { _, loaded in
             if loaded && CommandLine.arguments.contains("-KiraAdd") { form = .add }
@@ -122,7 +123,7 @@ struct RootView: View {
     private var homeTab: some View {
         NavigationStack(path: $homePath) {
             HomeView(model: home, uid: uid, onViewAll: { tab = .transactions },
-                     onOpenBudget: { homePath = [.budget] }, onMessage: { message = $0 })
+                     onOpenBudget: { homePath = [.budget] }, onOpenAccounts: { homePath = [.accounts] }, onMessage: { message = $0 })
                 .navigationTitle("KiraPoket")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
@@ -132,6 +133,12 @@ struct RootView: View {
                     case .budget:
                         BudgetView(home: home, uid: uid, onMessage: { message = $0 })
                             .navigationTitle("Budget")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { accountMenu }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                    case .accounts:
+                        AccountsView(home: home, uid: uid, onMessage: { message = $0 })
+                            .navigationTitle("Accounts")
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { accountMenu }
                             .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }

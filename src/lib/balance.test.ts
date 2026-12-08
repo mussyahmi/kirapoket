@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import type { Category } from "./types.ts";
 import {
+  accountTypeBreakdown,
   accountsTotal,
   addedActivity,
   balanceEffect,
@@ -131,6 +132,28 @@ test("the accounts total sums as the fixture says", () => {
   for (const c of fixture.accountsTotal.cases) {
     assert.equal(accountsTotal(c.balances.map((balance: number) => ({ balance }))), c.expect);
   }
+});
+
+test("the split by account type follows the fixture", () => {
+  for (const c of fixture.typeBreakdown.cases) {
+    assert.deepEqual(accountTypeBreakdown(c.accounts), c.expect);
+  }
+});
+
+test("the split by type: positive totals only, largest first, ties in list order", () => {
+  const got = accountTypeBreakdown([
+    { type: "cash", balance: 50 },
+    { type: "bank", balance: 30 },
+    { type: "ewallet", balance: 80 },
+    { type: "bank", balance: 20 },
+    { type: "credit", balance: -400 },
+    { type: "other", balance: 0 },
+  ]);
+  assert.deepEqual(got, [
+    { type: "ewallet", total: 80 },
+    { type: "cash", total: 50 },
+    { type: "bank", total: 50 },
+  ]);
 });
 
 test("the line over the list reads as the fixture says", () => {

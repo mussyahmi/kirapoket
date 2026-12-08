@@ -35,6 +35,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -148,14 +150,7 @@ fun BudgetCard(h: BudgetHeadline, onViewAll: () -> Unit) {
     val over = h.state == BudgetState.OVER
     KiraCard {
         KiraCardTitle("Budget") {
-            // A link that says where it goes, as the web's (docs/ui-patterns.md,
-            // "A card that opens a page"); 48dp to tap.
-            Box(
-                modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onViewAll).padding(horizontal = KiraTheme.spacing.sm),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("View all", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            }
+            ViewAllLink("budgets", onViewAll)
         }
         Column(verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -196,14 +191,12 @@ private fun budgetCaption(h: BudgetHeadline): String {
  * says an account's type lives on the Accounts page, next to its label).
  */
 @Composable
-fun AccountsCard(accounts: List<Account>) {
+fun AccountsCard(accounts: List<Account>, onViewAll: () -> Unit) {
     var showAll by rememberSaveable { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
 
     KiraCard {
-        KiraCardTitle("Accounts") {
-            Icon(painterResource(R.drawable.ic_wallet), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-        }
+        KiraCardTitle("Accounts") { ViewAllLink("accounts", onViewAll) }
         if (accounts.isEmpty()) {
             Text("No accounts yet. Add one on the website.", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             return@KiraCard
@@ -239,6 +232,23 @@ fun AccountsCard(accounts: List<Account>) {
                 }
             }
         }
+    }
+}
+
+/**
+ * A link that says where it goes, as the web's (docs/ui-patterns.md, "A card
+ * that opens a page"); 48dp to tap.
+ */
+@Composable
+private fun ViewAllLink(what: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier.heightIn(min = 48.dp)
+            // Said in full, so TalkBack tells the links apart.
+            .semantics(mergeDescendants = true) { contentDescription = "View all $what" }
+            .clickable(onClick = onClick).padding(horizontal = KiraTheme.spacing.sm),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("View all", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -48,6 +48,8 @@ struct DemoSource: CycleSource, TransactionWriter {
                 Account(id: "bank", name: "Bank account", type: "bank", balance: 2713.6, archived: false, earmarked: false, sortOrder: 0),
                 Account(id: "cash", name: "Cash", type: "cash", balance: 48, archived: false, earmarked: false, sortOrder: 1),
                 Account(id: "ewallet", name: "E-wallet", type: "ewallet", balance: 45.1, archived: false, earmarked: false, sortOrder: 2),
+                // Archived, so Accounts has its folded section to show.
+                Account(id: "old-savings", name: "Old savings", type: "savings", balance: 0, archived: true, earmarked: false, sortOrder: 3),
             ],
             categories: cats, transactions: txs,
             debts: [DueDebt(id: "d1", personName: "Ali", amount: 200, installmentAmount: 50, note: "Phone",

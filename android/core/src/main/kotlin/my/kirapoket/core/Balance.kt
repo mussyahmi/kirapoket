@@ -139,3 +139,20 @@ fun leavesShort(current: Double, projected: Double): Boolean = projected < 0 && 
  * so the double is the same one.
  */
 fun accountsTotal(balances: List<Double>): Double = balances.fold(0.0) { s, b -> s + b }
+
+/** One account type's share of the money: a segment of the Accounts bar. */
+data class TypeShare(val type: String, val total: Double)
+
+/**
+ * The web's `accountTypeBreakdown`, pinned by the fixture's `typeBreakdown`:
+ * each type's balances summed in list order, kept only when positive (a
+ * credit card's debt has no width to draw), largest first, a tie keeping the
+ * order the type first appears in. Pass the active accounts as
+ * (type, balance), in list order.
+ */
+fun accountTypeBreakdown(accounts: List<Pair<String, Double>>): List<TypeShare> {
+    val totals = LinkedHashMap<String, Double>()
+    for ((type, balance) in accounts) totals[type] = (totals[type] ?: 0.0) + balance
+    // sortedByDescending is stable, as the web's sort is.
+    return totals.filter { it.value > 0 }.map { TypeShare(it.key, it.value) }.sortedByDescending { it.total }
+}

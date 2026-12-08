@@ -62,6 +62,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
     onViewAll: () -> Unit = {},
     onOpenBudget: () -> Unit = {},
+    onOpenAccounts: () -> Unit = {},
     onStepCycle: (Int) -> Unit = {},
     /** Hoisted so the glass bars can tell whether anything is under them. */
     scrollState: ScrollState = rememberScrollState(),
@@ -114,7 +115,7 @@ fun HomeScreen(
             if (state.offset == 0) state.budget?.let { BudgetCard(it, onOpenBudget) }
             // Balances are today's, and the newest rows are today's: neither
             // belongs to a past cycle, so the web hides both there.
-            if (state.offset == 0) AccountsCard(state.data?.activeAccounts.orEmpty())
+            if (state.offset == 0) AccountsCard(state.data?.activeAccounts.orEmpty(), onOpenAccounts)
             SpendingCard(state.spending, hasPrev = state.prevFigures != null)
             if (state.offset == 0) state.data?.let { RecentCard(state.recent, it, onViewAll) }
         }

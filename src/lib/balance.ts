@@ -166,3 +166,26 @@ export function leavesShort(current: number, projected: number): boolean {
 export function accountsTotal(accounts: { balance: number }[]): number {
   return accounts.reduce((s, a) => s + a.balance, 0);
 }
+
+/** One account type's share of the money: a segment of the Accounts page bar. */
+export interface TypeShare {
+  type: string;
+  total: number;
+}
+
+/**
+ * The Accounts page's split by type: each type's balances summed in list
+ * order, kept only when positive (a credit card's debt has no width to
+ * draw), largest first, with a tie keeping the order the type first appears
+ * in. Pass the active accounts, in list order.
+ */
+export function accountTypeBreakdown(
+  accounts: { type: string; balance: number }[],
+): TypeShare[] {
+  const totals = new Map<string, number>();
+  for (const a of accounts) totals.set(a.type, (totals.get(a.type) ?? 0) + a.balance);
+  return [...totals]
+    .filter(([, total]) => total > 0)
+    .map(([type, total]) => ({ type, total }))
+    .sort((a, b) => b.total - a.total);
+}

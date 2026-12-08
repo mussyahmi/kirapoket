@@ -56,7 +56,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { RowCardsSkeleton, LoadError } from "@/components/common/Skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Account } from "@/lib/types";
-import { accountsTotal } from "@/lib/balance";
+import { accountTypeBreakdown, accountsTotal } from "@/lib/balance";
 import { cn } from "@/lib/utils";
 import { ACCOUNT_TINT, ACCOUNT_ICON, accountColor } from "@/lib/palette";
 
@@ -342,15 +342,13 @@ function AccountsPage() {
 
   const totalBalance = accountsTotal(activeAccounts);
 
-  const typeBreakdown = useMemo(() => {
-    const totals: Partial<Record<AccountType, number>> = {};
-    for (const a of activeAccounts) {
-      totals[a.type] = (totals[a.type] ?? 0) + a.balance;
-    }
-    return (Object.entries(totals) as [AccountType, number][])
-      .filter(([, v]) => v > 0)
-      .sort(([, a], [, b]) => b - a);
-  }, [activeAccounts]);
+  const typeBreakdown = useMemo(
+    () =>
+      accountTypeBreakdown(activeAccounts).map(
+        ({ type, total }) => [type as AccountType, total] as const,
+      ),
+    [activeAccounts],
+  );
 
   const formatMoney = (n: number) => {
     const v = parseFloat(n.toFixed(2));

@@ -134,3 +134,25 @@ public func leavesShort(_ current: Double, _ projected: Double) -> Bool { projec
 
 /// Home's Accounts total. Summed in list order, as the web's reduce does.
 public func accountsTotal(_ balances: [Double]) -> Double { balances.reduce(0, +) }
+
+/// One account type's share of the money: a segment of the Accounts bar.
+public struct TypeShare: Equatable, Sendable {
+    public let type: String
+    public let total: Double
+}
+
+/// The web's `accountTypeBreakdown`, pinned by the fixture's `typeBreakdown`:
+/// each type's balances summed in list order, kept only when positive (a
+/// credit card's debt has no width to draw), largest first, a tie keeping the
+/// order the type first appears in. Pass the active accounts as
+/// (type, balance), in list order.
+public func accountTypeBreakdown(_ accounts: [(String, Double)]) -> [TypeShare] {
+    var order: [String] = []
+    var totals: [String: Double] = [:]
+    for (type, balance) in accounts {
+        if totals[type] == nil { order.append(type) }
+        totals[type, default: 0] += balance
+    }
+    let shares = order.compactMap { t in totals[t].flatMap { $0 > 0 ? TypeShare(type: t, total: $0) : nil } }
+    return stableSorted(shares, by: { $0.total > $1.total })
+}

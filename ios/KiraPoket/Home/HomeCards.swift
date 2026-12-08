@@ -108,14 +108,7 @@ struct BudgetCard: View {
         let h = headline
         let over = h.state == .over
         KiraCard {
-            // A link that says where it goes, as the web's (docs/ui-patterns.md,
-            // "A card that opens a page"); 44pt to tap.
-            KiraCardTitle(text: "Budget") {
-                Button("View all", action: onViewAll)
-                    .font(KiraTheme.font("xs")).muted().buttonStyle(.plain)
-                    .padding(.horizontal, KiraTheme.spacing.sm)
-                    .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
-            }
+            KiraCardTitle(text: "Budget") { ViewAllLink(what: "budgets", action: onViewAll) }
             VStack(alignment: .leading, spacing: KiraTheme.spacing.sm) {
                 HStack {
                     Text(h.lead.name).font(KiraTheme.font("sm")).lineLimit(1)
@@ -148,11 +141,12 @@ struct BudgetCard: View {
 /// The web's Accounts card: name and balance, nothing else.
 struct AccountsCard: View {
     let accounts: [Account]
+    let onViewAll: () -> Void
     @State private var showAll = false
 
     var body: some View {
         KiraCard {
-            KiraCardTitle(text: "Accounts") { titleIcon("wallet.bifold") }
+            KiraCardTitle(text: "Accounts") { ViewAllLink(what: "accounts", action: onViewAll) }
             if accounts.isEmpty {
                 Text("No accounts yet. Add one on the website.").font(KiraTheme.font("sm")).muted()
             } else {
@@ -181,6 +175,22 @@ struct AccountsCard: View {
                 }
             }
         }
+    }
+}
+
+/// A link that says where it goes, as the web's (docs/ui-patterns.md, "A card
+/// that opens a page"); 44pt to tap.
+private struct ViewAllLink: View {
+    /// Said after "View all", so VoiceOver tells the links apart.
+    let what: String
+    let action: () -> Void
+
+    var body: some View {
+        Button("View all", action: action)
+            .font(KiraTheme.font("xs")).muted().buttonStyle(.plain)
+            .padding(.horizontal, KiraTheme.spacing.sm)
+            .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
+            .accessibilityLabel("View all \(what)")
     }
 }
 

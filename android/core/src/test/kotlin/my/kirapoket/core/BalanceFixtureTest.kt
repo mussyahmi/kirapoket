@@ -95,6 +95,10 @@ class BalanceFixtureTest {
     @Serializable data class LastAddedCase(val transactions: List<Created>, val expect: String?)
     @Serializable data class TotalCase(val balances: List<Double>, val expect: Double)
     @Serializable data class AccountsTotal(val cases: List<TotalCase>)
+    @Serializable data class TypedBalance(val type: String, val balance: Double)
+    @Serializable data class Share(val type: String, val total: Double)
+    @Serializable data class BreakdownCase(val accounts: List<TypedBalance>, val expect: List<Share>)
+    @Serializable data class TypeBreakdown(val cases: List<BreakdownCase>)
     @Serializable data class SummaryCase(val transactions: List<SummaryTx>, val expect: String)
     @Serializable data class SummaryTx(val type: TxType, val amount: Double)
     @Serializable data class SideCase(val direction: DebtDirection, val total: Double, val people: String)
@@ -120,6 +124,7 @@ class BalanceFixtureTest {
         val list: ListCase,
         val debts: DebtsFixture,
         val accountsTotal: AccountsTotal,
+        val typeBreakdown: TypeBreakdown,
         val categories: List<Category>,
         val categoryPath: List<PathCase>,
         val activity: Activity,
@@ -208,6 +213,14 @@ class BalanceFixtureTest {
             l.rows,
             sorted.map { Row(it.id, txRowTitle(it, cats), txRowSubtitle(it) { id -> l.accounts[id] }, txRowAmount(it)) },
         )
+    }
+
+    @Test
+    fun `the split by account type is the web's`() {
+        for (c in fixture.typeBreakdown.cases) {
+            val got = accountTypeBreakdown(c.accounts.map { it.type to it.balance })
+            assertEquals(c.expect.map { it.type to it.total }, got.map { it.type to it.total }, "${c.accounts}")
+        }
     }
 
     @Test
