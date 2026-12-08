@@ -27,6 +27,13 @@ import { dueBeforePayday, type DueDebt } from "../src/lib/dueBeforePayday.ts";
 import { spendingBreakdown } from "../src/lib/spendingBreakdown.ts";
 import { budgetHeadline, budgetItems } from "../src/lib/budgetHeadline.ts";
 import {
+  budgetPlan,
+  budgetTree,
+  defaultIncomeMode,
+  largestRoot,
+  leftToBudget,
+} from "../src/lib/budgetPage.ts";
+import {
   heldForOthersBalance,
   incomeSourceOf,
   isEarnedIncome,
@@ -743,6 +750,64 @@ const out = {
       return { name: c.name, items, expect: h && { state: h.state, lead: h.lead.id, others: h.others } };
     }),
   },
+
+  budgetPage: (() => {
+    // The scenario plus what the Budget page has to handle on top of it: an
+    // archived item that still has spending, a used-up item, one over, one
+    // with no budget, a group with a budget and nothing spent, spending
+    // tagged at a root and on a category that no longer exists, and the
+    // user's own order (sortOrder) inside a group.
+    const extra: Category[] = [
+      cat({ id: "savings", name: "Savings", level: 1, type: "savings" }),
+      cat({ id: "eatout", name: "Eating out", parentId: "wants", sortOrder: 2 }),
+      cat({ id: "coffee", name: "Coffee", level: 3, parentId: "eatout", budget: 50, budgetType: "cycle", sortOrder: 1 }),
+      cat({ id: "mamak", name: "Mamak", level: 3, parentId: "eatout", sortOrder: 0 }),
+      cat({ id: "snacks", name: "Snacks", level: 3, parentId: "eatout", budget: 20, budgetType: "cycle", sortOrder: 2 }),
+      cat({ id: "gym", name: "Gym", level: 3, parentId: "util", budget: 60, budgetType: "cycle" }),
+      cat({ id: "fun", name: "Fun", parentId: "wants", sortOrder: 1 }),
+      cat({ id: "movies", name: "Movies", level: 3, parentId: "fun", budget: 40, budgetType: "cycle" }),
+    ];
+    const archived = ["gym"];
+    const all = [...categories, ...extra];
+    const active = all.filter((c) => !archived.includes(c.id) && !(c.parentId && archived.includes(c.parentId)));
+    const txs = [
+      ...transactions,
+      tx({ id: "b1", amount: 70, date: "2026-04-01", categoryId: "coffee" }),
+      tx({ id: "b2", amount: 12, date: "2026-04-01", categoryId: "mamak" }),
+      tx({ id: "b3", amount: 20, date: "2026-04-02", categoryId: "snacks" }),
+      tx({ id: "b4", amount: 15, date: "2026-04-02", categoryId: "gym" }),
+      tx({ id: "b5", amount: 10, date: "2026-04-03", categoryId: "wants" }),
+      tx({ id: "b6", amount: 5, date: "2026-04-03", categoryId: "ghost" }),
+    ];
+    const forecast = [
+      { id: "f1", label: "Salary", amount: 4800 },
+      { id: "f2", label: "Side income", amount: 350.5 },
+    ];
+    const plan = budgetPlan(all, active, txs, range, forecast);
+    const noIncome = txs.filter((t) => t.type !== "income");
+    const tree = budgetTree(all, active, txs, range);
+    return {
+      why: "The Budget page: the Summary (income received or expected, set aside in budgets, spent without a budget, spent over budget, left to budget, spent, left to spend) and the Budgets by category tree (roots in Needs, Wants, Savings order; groups and items in the user's sortOrder, kept only with a budget or spending; archived items left out but their spending still counted in their group; used-up items listed for folding). categories is every category, active the ones not archived.",
+      categories: extra,
+      activeIds: active.map((c) => c.id),
+      transactions: txs.slice(transactions.length),
+      forecast,
+      expect: {
+        plan,
+        leftToBudget: {
+          actual: leftToBudget(plan, plan.actualIncome),
+          forecast: leftToBudget(plan, plan.forecastIncome),
+        },
+        defaultMode: {
+          withIncome: defaultIncomeMode(plan, forecast.length),
+          noIncome: defaultIncomeMode(budgetPlan(all, active, noIncome, range, forecast), forecast.length),
+          noIncomeNoForecast: defaultIncomeMode(budgetPlan(all, active, noIncome, range, []), 0),
+        },
+        tree,
+        largestRoot: largestRoot(tree),
+      },
+    };
+  })(),
 
   debts: DEBT_CASES.map((c) => ({
     name: c.name,

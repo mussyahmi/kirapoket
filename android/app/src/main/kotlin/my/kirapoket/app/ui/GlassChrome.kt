@@ -105,6 +105,8 @@ fun GlassTopBar(
     signedInAs: String,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A page opened from a tab (Budget from Home): a back circle on the left. */
+    onBack: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = scheme.background
@@ -142,6 +144,24 @@ fun GlassTopBar(
                     maxLines = 1,
                     modifier = Modifier.align(Alignment.Center),
                 )
+                if (onBack != null) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterStart)
+                            .size(AccountButtonSize)
+                            .webGlass(hazeState, CircleShape, capsuleGlass())
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_arrow_left),
+                            contentDescription = "Back",
+                            tint = scheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
                 Box(
                     Modifier
                         .align(Alignment.CenterEnd)
@@ -186,9 +206,8 @@ fun GlassTopBar(
                     modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
                 )
                 HorizontalDivider(color = scheme.outline.copy(alpha = 0.4f))
-                Text(
-                    text = "Sign out",
-                    style = MaterialTheme.typography.bodyLarge,
+                // Red with its icon, as iOS's menu marks a destructive item.
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(role = Role.Button) {
@@ -196,7 +215,16 @@ fun GlassTopBar(
                             onSignOut()
                         }
                         .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
-                )
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "Sign out",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = KiraTheme.colors.danger,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(painterResource(R.drawable.ic_log_out), null, tint = KiraTheme.colors.danger, modifier = Modifier.size(20.dp))
+                }
             }
         }
     }

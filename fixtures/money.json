@@ -2279,6 +2279,315 @@
       }
     ]
   },
+  "budgetPage": {
+    "why": "The Budget page: the Summary (income received or expected, set aside in budgets, spent without a budget, spent over budget, left to budget, spent, left to spend) and the Budgets by category tree (roots in Needs, Wants, Savings order; groups and items in the user's sortOrder, kept only with a budget or spending; archived items left out but their spending still counted in their group; used-up items listed for folding). categories is every category, active the ones not archived.",
+    "categories": [
+      {
+        "userId": "u1",
+        "level": 1,
+        "parentId": null,
+        "id": "savings",
+        "name": "Savings",
+        "type": "savings"
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "wants",
+        "id": "eatout",
+        "name": "Eating out",
+        "sortOrder": 2
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "eatout",
+        "id": "coffee",
+        "name": "Coffee",
+        "budget": 50,
+        "budgetType": "cycle",
+        "sortOrder": 1
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "eatout",
+        "id": "mamak",
+        "name": "Mamak",
+        "sortOrder": 0
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "eatout",
+        "id": "snacks",
+        "name": "Snacks",
+        "budget": 20,
+        "budgetType": "cycle",
+        "sortOrder": 2
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "util",
+        "id": "gym",
+        "name": "Gym",
+        "budget": 60,
+        "budgetType": "cycle"
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "wants",
+        "id": "fun",
+        "name": "Fun",
+        "sortOrder": 1
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "fun",
+        "id": "movies",
+        "name": "Movies",
+        "budget": 40,
+        "budgetType": "cycle"
+      }
+    ],
+    "activeIds": [
+      "needs",
+      "util",
+      "celcom",
+      "loan",
+      "rent",
+      "food",
+      "groceries",
+      "pocket",
+      "internet",
+      "insurance",
+      "wants",
+      "savings",
+      "eatout",
+      "coffee",
+      "mamak",
+      "snacks",
+      "fun",
+      "movies"
+    ],
+    "transactions": [
+      {
+        "userId": "u1",
+        "type": "expense",
+        "amount": 70,
+        "date": "2026-04-01",
+        "accountId": "a1",
+        "createdAt": "2026-03-25T00:00:00.000Z",
+        "id": "b1",
+        "categoryId": "coffee"
+      },
+      {
+        "userId": "u1",
+        "type": "expense",
+        "amount": 12,
+        "date": "2026-04-01",
+        "accountId": "a1",
+        "createdAt": "2026-03-25T00:00:00.000Z",
+        "id": "b2",
+        "categoryId": "mamak"
+      },
+      {
+        "userId": "u1",
+        "type": "expense",
+        "amount": 20,
+        "date": "2026-04-02",
+        "accountId": "a1",
+        "createdAt": "2026-03-25T00:00:00.000Z",
+        "id": "b3",
+        "categoryId": "snacks"
+      },
+      {
+        "userId": "u1",
+        "type": "expense",
+        "amount": 15,
+        "date": "2026-04-02",
+        "accountId": "a1",
+        "createdAt": "2026-03-25T00:00:00.000Z",
+        "id": "b4",
+        "categoryId": "gym"
+      },
+      {
+        "userId": "u1",
+        "type": "expense",
+        "amount": 10,
+        "date": "2026-04-03",
+        "accountId": "a1",
+        "createdAt": "2026-03-25T00:00:00.000Z",
+        "id": "b5",
+        "categoryId": "wants"
+      },
+      {
+        "userId": "u1",
+        "type": "expense",
+        "amount": 5,
+        "date": "2026-04-03",
+        "accountId": "a1",
+        "createdAt": "2026-03-25T00:00:00.000Z",
+        "id": "b6",
+        "categoryId": "ghost"
+      }
+    ],
+    "forecast": [
+      {
+        "id": "f1",
+        "label": "Salary",
+        "amount": 4800
+      },
+      {
+        "id": "f2",
+        "label": "Side income",
+        "amount": 350.5
+      }
+    ],
+    "expect": {
+      "plan": {
+        "actualIncome": 5275,
+        "forecastIncome": 5150.5,
+        "totalSpent": 1357,
+        "totalBudgeted": 190,
+        "unbudgeted": 1137,
+        "overBudget": 20
+      },
+      "leftToBudget": {
+        "actual": 3928,
+        "forecast": 3803.5
+      },
+      "defaultMode": {
+        "withIncome": "actual",
+        "noIncome": "forecast",
+        "noIncomeNoForecast": "actual"
+      },
+      "tree": [
+        {
+          "id": "needs",
+          "name": "Needs",
+          "type": "needs",
+          "budget": 80,
+          "spent": 1240,
+          "groups": [
+            {
+              "id": "util",
+              "name": "Utilities",
+              "budget": 80,
+              "spent": 120,
+              "budgetedSpent": 80,
+              "items": [
+                {
+                  "id": "celcom",
+                  "name": "CelcomDigi",
+                  "budget": 80,
+                  "spent": 80
+                }
+              ],
+              "usedUp": [
+                "celcom"
+              ]
+            },
+            {
+              "id": "loan",
+              "name": "Home Loan",
+              "budget": 0,
+              "spent": 1000,
+              "budgetedSpent": 0,
+              "items": [],
+              "usedUp": []
+            },
+            {
+              "id": "food",
+              "name": "Food",
+              "budget": 0,
+              "spent": 30,
+              "budgetedSpent": 0,
+              "items": [],
+              "usedUp": []
+            },
+            {
+              "id": "internet",
+              "name": "Internet",
+              "budget": 0,
+              "spent": 50,
+              "budgetedSpent": 0,
+              "items": [],
+              "usedUp": []
+            },
+            {
+              "id": "insurance",
+              "name": "Insurance",
+              "budget": 0,
+              "spent": 40,
+              "budgetedSpent": 0,
+              "items": [],
+              "usedUp": []
+            }
+          ]
+        },
+        {
+          "id": "wants",
+          "name": "Wants",
+          "type": "wants",
+          "budget": 110,
+          "spent": 102,
+          "groups": [
+            {
+              "id": "fun",
+              "name": "Fun",
+              "budget": 40,
+              "spent": 0,
+              "budgetedSpent": 0,
+              "items": [
+                {
+                  "id": "movies",
+                  "name": "Movies",
+                  "budget": 40,
+                  "spent": 0
+                }
+              ],
+              "usedUp": []
+            },
+            {
+              "id": "eatout",
+              "name": "Eating out",
+              "budget": 70,
+              "spent": 102,
+              "budgetedSpent": 90,
+              "items": [
+                {
+                  "id": "mamak",
+                  "name": "Mamak",
+                  "budget": 0,
+                  "spent": 12
+                },
+                {
+                  "id": "coffee",
+                  "name": "Coffee",
+                  "budget": 50,
+                  "spent": 70
+                },
+                {
+                  "id": "snacks",
+                  "name": "Snacks",
+                  "budget": 20,
+                  "spent": 20
+                }
+              ],
+              "usedUp": [
+                "snacks"
+              ]
+            }
+          ]
+        }
+      ],
+      "largestRoot": "needs"
+    }
+  },
   "debts": [
     {
       "name": "debt with no instalment",

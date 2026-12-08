@@ -102,12 +102,20 @@ struct DueCard: View {
 /// Which item, and the state, come from KiraCore's budgetHeadline.
 struct BudgetCard: View {
     let headline: BudgetHeadline
+    var onViewAll: () -> Void = {}
 
     var body: some View {
         let h = headline
         let over = h.state == .over
         KiraCard {
-            KiraCardTitle(text: "Budget") { titleIcon("chart.bar.xaxis") }
+            // A link that says where it goes, as the web's (docs/ui-patterns.md,
+            // "A card that opens a page"); 44pt to tap.
+            KiraCardTitle(text: "Budget") {
+                Button("View all", action: onViewAll)
+                    .font(KiraTheme.font("xs")).muted().buttonStyle(.plain)
+                    .padding(.horizontal, KiraTheme.spacing.sm)
+                    .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
+            }
             VStack(alignment: .leading, spacing: KiraTheme.spacing.sm) {
                 HStack {
                     Text(h.lead.name).font(KiraTheme.font("sm")).lineLimit(1)

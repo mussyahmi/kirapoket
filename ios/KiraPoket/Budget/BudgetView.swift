@@ -1,0 +1,397 @@
+import KiraCore
+import SwiftUI
+
+/// Budget, answering "which category is running out?" (DESIGN.md), as the
+/// web's Budget page and Android's BudgetScreen read: the answer card, the
+/// Summary, then Budgets by category. View only for now: budgets and expected
+/// income are set on the website. Opened from Home's Budget card.
+///
+/// Reads nothing: the cycle Home already loaded. Every sum is KiraCore's
+/// (BudgetPage.swift, BudgetHeadline.swift), held to fixtures/money.json.
+struct BudgetView: View {
+    let home: HomeModel
+    let uid: String
+    let onMessage: (String) -> Void
+    @State private var modeChoice: IncomeMode?
+    @State private var openInfo: String?
+    @State private var openRoots: Set<String>?
+    @State private var openGroups: Set<String> = []
+    private let space = KiraTheme.spacing
+
+    var body: some View {
+        if let data = home.state.data, let cycle = home.state.cycle {
+            page(data, cycle)
+        } else {
+            HomeView(model: home, uid: uid, onMessage: onMessage)
+        }
+    }
+
+    private func page(_ data: CycleData, _ cycle: CycleRange) -> some View {
+        let active = data.activeCategories
+        let forecast = data.profile.forecastIncome
+        let plan = budgetPlan(data.categories, active, data.transactions, cycle, forecast: forecast.map(\.amount))
+        let tree = budgetTree(data.categories, active, data.transactions, cycle)
+        let headline = budgetHeadline(budgetItems(active, data.transactions, cycle))
+        let mode = modeChoice ?? defaultIncomeMode(plan, forecastCount: forecast.count)
+        let hasBudgets = plan.totalBudgeted > 0
+
+        return ScrollViewReader { proxy in
+        ScrollView {
+            VStack(alignment: .leading, spacing: space.xl) {
+                VStack(alignment: .leading, spacing: space.sm) {
+                    Text("\(cycle.start.formatted("d MMM")) – \(cycle.end.formatted("d MMM yyyy"))")
+                        .font(KiraTheme.font("xs")).muted()
+                    // Only until the first budget exists, after that it's noise.
+                    if !hasBudgets {
+                        Text("Decide how much of this cycle's income goes to each category, then see how your spending keeps up.")
+                            .font(KiraTheme.font("sm")).muted()
+                    }
+                }
+                if let h = headline { answer(h) }
+                summary(plan, mode: mode, forecast: forecast)
+                treeCard(tree, hasBudgets: hasBudgets)
+            }
+            .padding(.horizontal, space.lg)
+            .padding(.vertical, space.lg)
+            .opacity(home.state.refreshing ? 0.6 : 1)
+            Color.clear.frame(height: 1).id("end")
+        }
+        #if DEBUG
+        .task { if CommandLine.arguments.contains("-KiraScrolled") { proxy.scrollTo("end", anchor: .bottom) } }
+        #endif
+        }
+        .foregroundStyle(KiraTheme.color("foreground"))
+        .background(KiraTheme.color("background").ignoresSafeArea())
+        .refreshable { if let m = await home.refresh(uid: uid) { onMessage(m) } }
+    }
+
+    // MARK: The answer
+
+    private func answer(_ h: BudgetHeadline) -> some View {
+        let over = h.state == .over
+        return KiraCard(padding: space.xl) {
+            VStack(alignment: .leading, spacing: space.xs) {
+                Text(h.state == .over ? "OVER BUDGET" : h.state == .low ? "RUNNING LOW" : "ON TRACK")
+                    .font(KiraTheme.font("xs", .medium)).tracking(0.6).muted()
+                Text(formatRinggit(abs(h.lead.budget - h.lead.spent)))
+                    .font(KiraTheme.font("4xl", .bold))
+                    .foregroundStyle(KiraTheme.color(over ? "danger" : "card-foreground"))
+                    .minimumScaleFactor(0.6).lineLimit(1)
+                Text(over ? "over the \(formatRinggit(h.lead.budget)) budget for \(h.lead.name)"
+                          : "left of \(formatRinggit(h.lead.budget)) for \(h.lead.name)")
+                    .font(KiraTheme.font("sm")).padding(.top, space.xs)
+                Meter(spent: h.lead.spent, total: h.lead.budget,
+                      color: KiraTheme.color(over ? "danger" : h.state == .low ? "warning" : "primary"))
+                    .padding(.top, space.md)
+                Text(answerCaption(h)).font(KiraTheme.font("sm")).muted().padding(.top, space.sm)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func answerCaption(_ h: BudgetHeadline) -> String {
+        switch (h.state, h.others) {
+        case (.ok, _): "Nothing is running low yet."
+        case (.over, 0): "Everything else is within budget."
+        case (_, 0): "Everything else has room."
+        case (.over, let n): "\(n) more over budget."
+        case (_, let n): "\(n) more running low."
+        }
+    }
+
+    // MARK: Summary
+
+    private func summary(_ plan: BudgetPlan, mode: IncomeMode, forecast: [ForecastLine]) -> some View {
+        let income = mode == .forecast ? plan.forecastIncome : plan.actualIncome
+        let left = leftToBudget(plan, income: income)
+        let leftToSpend = income - plan.totalSpent
+        let incomeWord = mode == .actual ? "income received" : "expected income"
+
+        return KiraCard {
+            KiraCardTitle(text: "Summary") {
+                HStack(spacing: space.sm) {
+                    Text("Income").font(KiraTheme.font("xs")).muted().fixedSize()
+                    Picker("Which income to use", selection: Binding(get: { mode }, set: { modeChoice = $0 })) {
+                        Text("Received").tag(IncomeMode.actual)
+                        Text("Expected").tag(IncomeMode.forecast)
+                    }
+                    .pickerStyle(.segmented)
+                    .fixedSize()
+                }
+            }
+            VStack(alignment: .leading, spacing: space.xl) {
+                VStack(alignment: .leading, spacing: space.sm) {
+                    HStack {
+                        Text(mode == .actual ? "Income received" : "Expected income").font(KiraTheme.font("sm")).muted()
+                        Spacer(minLength: space.sm)
+                        Text(formatRinggit(income)).font(KiraTheme.font("lg", .semibold))
+                    }
+                    if mode == .actual && plan.actualIncome == 0 {
+                        note("No income logged this cycle yet. Log your salary when it comes in, or switch to Expected to plan ahead.")
+                    }
+                    if mode == .forecast {
+                        ForEach(Array(forecast.enumerated()), id: \.offset) { _, line in
+                            HStack {
+                                Text(line.label).font(KiraTheme.font("sm")).lineLimit(1)
+                                Spacer(minLength: space.sm)
+                                Text(formatRinggit(line.amount)).font(KiraTheme.font("sm")).muted()
+                            }
+                        }
+                        note(forecast.isEmpty
+                             ? "Add the income you expect this cycle on the website, so you can plan before it arrives."
+                             : "Change your expected income on the website.")
+                    }
+                }
+                section("YOUR PLAN") {
+                    explain("budgeted", "Set aside in budgets", formatRinggit(plan.totalBudgeted), tone: "muted-foreground",
+                            info: "The total of every budget you've set for this cycle.")
+                    if plan.unbudgeted > 0 {
+                        explain("unbudgeted", "Spent without a budget", "− \(formatRinggit(plan.unbudgeted))", tone: "warning-strong",
+                                info: "Spending on items that don't have a budget yet. It still comes out of your income, so give them a budget if it happens often.")
+                    }
+                    if plan.overBudget > 0 {
+                        explain("over", "Spent over budget", "− \(formatRinggit(plan.overBudget))", tone: "danger",
+                                info: "How far spending went past its budgets. It comes out of your income on top of the budgets themselves.")
+                    }
+                    Divider()
+                    explain("left", "Left to budget", formatRinggit(left), tone: left < 0 ? "danger" : "info", strong: true,
+                            info: "Your \(incomeWord), minus everything above. It's money without a plan yet: give it a budget, or keep it as a buffer.")
+                    if left < 0 {
+                        Text("Your budgets and spending add up to more than your \(incomeWord).")
+                            .font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("danger"))
+                    }
+                }
+                section("SO FAR THIS CYCLE") {
+                    HStack {
+                        Text("Spent").font(KiraTheme.font("sm")).muted()
+                        Spacer(minLength: space.sm)
+                        Text(formatRinggit(plan.totalSpent)).font(KiraTheme.font("sm", .medium))
+                            .foregroundStyle(KiraTheme.color("danger"))
+                    }
+                    HStack {
+                        Text("Left to spend").font(KiraTheme.font("sm", .semibold))
+                        Spacer(minLength: space.sm)
+                        Text(formatRinggit(leftToSpend)).font(KiraTheme.font("sm", .semibold))
+                            .foregroundStyle(KiraTheme.color(leftToSpend < 0 ? "danger" : "success"))
+                    }
+                    if income > 0 {
+                        Meter(spent: plan.totalSpent, total: income, color: KiraTheme.color(leftToSpend < 0 ? "danger" : "success"))
+                    }
+                }
+            }
+        }
+    }
+
+    private func explain(_ key: String, _ label: String, _ amount: String, tone: String, strong: Bool = false,
+                         info: String) -> some View {
+        let open = openInfo == key
+        let color = KiraTheme.color(tone)
+        return VStack(alignment: .leading, spacing: space.xs) {
+            Button { openInfo = open ? nil : key } label: {
+                HStack {
+                    HStack(spacing: space.xs) {
+                        Text(label).font(KiraTheme.font("sm", strong ? .semibold : .regular))
+                        // Says the row explains itself, as the web's info icon.
+                        Image(systemName: "info.circle").font(.system(size: 12))
+                    }
+                    .foregroundStyle(color)
+                    Spacer(minLength: space.sm)
+                    Text(amount).font(KiraTheme.font("sm", strong ? .semibold : .medium)).foregroundStyle(color)
+                }
+                .frame(minHeight: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(open ? "Hides the explanation" : "Explains this figure")
+            if open {
+                Text(info).font(KiraTheme.font("xs"))
+                    .foregroundStyle(tone == "muted-foreground" || strong ? KiraTheme.color("muted-foreground") : color)
+                    .padding(.leading, space.md)
+                    .overlay(alignment: .leading) { Rectangle().fill(color.opacity(0.4)).frame(width: 2) }
+            }
+        }
+    }
+
+    private func section<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: space.sm) {
+            Text(title).font(KiraTheme.font("xs", .semibold)).tracking(1.2).muted()
+            content()
+        }
+        .padding(space.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(KiraTheme.color("muted").opacity(0.5), in: RoundedRectangle(cornerRadius: KiraTheme.radius("lg"), style: .continuous))
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(KiraTheme.font("xs")).muted()
+    }
+
+    // MARK: Budgets by category
+
+    private func treeCard(_ tree: [BudgetRoot], hasBudgets: Bool) -> some View {
+        let open = openRoots ?? Set([largestRoot(tree)].compactMap { $0 })
+        return KiraCard {
+            KiraCardTitle("Budgets by category")
+            if !hasBudgets {
+                VStack(alignment: .leading, spacing: space.sm) {
+                    Text("No budgets yet. Setting one takes a minute on the website:").font(KiraTheme.font("sm")).muted()
+                    ForEach(Array([
+                        "Open Categories and pick an item, like Groceries under Food & Drinks.",
+                        "Enter how much you plan to spend on it each cycle.",
+                        "Come back here to see how much is spent and how much is left.",
+                    ].enumerated()), id: \.offset) { i, step in
+                        Text("\(i + 1). \(step)").font(KiraTheme.font("sm")).muted()
+                    }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: space.xl) {
+                    ForEach(tree) { root in
+                        rootBlock(root, open: open.contains(root.id)) {
+                            var next = open
+                            if next.contains(root.id) { next.remove(root.id) } else { next.insert(root.id) }
+                            openRoots = next
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func rootBlock(_ root: BudgetRoot, open: Bool, toggle: @escaping () -> Void) -> some View {
+        let color = rootColor(root.type)
+        let over = root.budget > 0 && root.spent > root.budget
+        return VStack(alignment: .leading, spacing: space.md) {
+            Button(action: toggle) {
+                HStack(spacing: space.sm) {
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).muted()
+                        .rotationEffect(.degrees(open ? 0 : -90))
+                    Circle().fill(color).frame(width: 10, height: 10)
+                    Text(root.name).font(KiraTheme.font("sm", .semibold))
+                    Spacer(minLength: space.sm)
+                    Text(root.budget == 0 ? "\(formatRinggit(root.spent)) spent"
+                         : over ? "Over by \(formatRinggit(root.spent - root.budget)) · \(formatRinggit(root.budget)) budget"
+                         : "\(formatRinggit(root.budget - root.spent)) left of \(formatRinggit(root.budget))")
+                        .font(KiraTheme.font("xs"))
+                        .foregroundStyle(KiraTheme.color(over ? "danger" : "muted-foreground"))
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(open ? "Collapse \(root.name)" : "Expand \(root.name)")
+            if open {
+                VStack(alignment: .leading, spacing: space.lg) {
+                    ForEach(root.groups) { g in group(g, color: color) }
+                }
+                .padding(.leading, space.lg)
+                .overlay(alignment: .leading) { Rectangle().fill(color.opacity(0.4)).frame(width: 2) }
+                .padding(.leading, space.xs)
+            }
+        }
+    }
+
+    private func group(_ g: BudgetGroup, color: Color) -> some View {
+        let over = g.budget > 0 && g.budgetedSpent > g.budget
+        let remaining = g.budget - g.budgetedSpent
+        let open = openGroups.contains(g.id)
+        let shown = open ? g.items : g.items.filter { !g.usedUp.contains($0.id) }
+        return VStack(alignment: .leading, spacing: space.sm) {
+            HStack {
+                Text(g.name).font(KiraTheme.font("sm", .medium)).lineLimit(1)
+                Spacer(minLength: space.sm)
+                Text(formatRinggit(g.spent) + (g.budget > 0 ? " / \(formatRinggit(g.budget))" : ""))
+                    .font(KiraTheme.font("xs"))
+                    .foregroundStyle(KiraTheme.color(over ? "danger" : "muted-foreground"))
+            }
+            if g.budget > 0 {
+                HStack(spacing: space.sm) {
+                    Bar(fill: g.budgetedSpent / g.budget, color: over ? KiraTheme.color("danger") : color)
+                    Text(over ? "\(formatRinggit(abs(remaining))) over" : remaining == 0 ? "Used up" : "\(formatRinggit(remaining)) left")
+                        .font(KiraTheme.font("xs"))
+                        .foregroundStyle(KiraTheme.color(over ? "danger" : "muted-foreground"))
+                        .fixedSize()
+                }
+            }
+            if !shown.isEmpty {
+                VStack(alignment: .leading, spacing: space.xs) {
+                    ForEach(shown) { item($0) }
+                }
+                .padding(.leading, space.md)
+                .overlay(alignment: .leading) { Rectangle().fill(KiraTheme.color("border").opacity(0.4)).frame(width: 1) }
+            }
+            if !g.usedUp.isEmpty {
+                Button {
+                    if open { openGroups.remove(g.id) } else { openGroups.insert(g.id) }
+                } label: {
+                    Text(open ? "Hide" : "\(g.usedUp.count) used up").font(KiraTheme.font("xs")).muted()
+                        .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func item(_ line: BudgetLine) -> some View {
+        let over = line.budget > 0 && line.spent > line.budget
+        let none = line.budget == 0
+        let remaining = line.budget - line.spent
+        let tone = over ? "danger" : none ? "warning-strong" : "muted-foreground"
+        let state = none ? "(no budget)" : over ? "(\(formatRinggit(abs(remaining))) over)"
+            : remaining == 0 ? "(used up)" : "(\(formatRinggit(remaining)) left)"
+        return HStack {
+            Text(line.name).font(KiraTheme.font("xs"))
+                .foregroundStyle(KiraTheme.color(over ? "danger-strong" : tone)).lineLimit(1)
+            Spacer(minLength: space.sm)
+            Text(formatRinggit(line.spent) + (none ? "" : " / \(formatRinggit(line.budget))") + " " + state)
+                .font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color(tone))
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func rootColor(_ type: String?) -> Color {
+        switch type {
+        case "needs": KiraTheme.color("cat-needs")
+        case "wants": KiraTheme.color("cat-wants")
+        case "savings": KiraTheme.color("cat-savings")
+        default: KiraTheme.color("muted-foreground")
+        }
+    }
+}
+
+/// The web's SpendMeter: the bar, then "63% spent" and "37% left" under it,
+/// worded by KiraCore.
+private struct Meter: View {
+    let spent: Double
+    let total: Double
+    let color: Color
+
+    var body: some View {
+        if let view = spendMeterView(spent: spent, total: total, remaining: total - spent) {
+            VStack(spacing: KiraTheme.spacing.sm) {
+                Bar(fill: view.fill / 100, color: color)
+                HStack {
+                    Text(view.spentLabel).muted()
+                    Spacer()
+                    Text(view.leftLabel).font(KiraTheme.font("xs", .medium))
+                        .foregroundStyle(KiraTheme.color(view.over ? "danger" : "card-foreground"))
+                }
+                .font(KiraTheme.font("xs"))
+            }
+        }
+    }
+}
+
+/// A rounded bar, filled to `fill` (0...1).
+private struct Bar: View {
+    let fill: Double
+    let color: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(KiraTheme.color("muted"))
+                Capsule().fill(color).frame(width: geo.size.width * min(max(fill, 0), 1))
+            }
+        }
+        .frame(height: 8)
+    }
+}

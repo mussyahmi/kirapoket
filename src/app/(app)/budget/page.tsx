@@ -57,7 +57,13 @@ import { l1Color, tint } from "@/lib/palette";
 import { SpendMeter } from "@/components/common/SpendMeter";
 import type { Category, ForecastIncomeItem } from "@/lib/types";
 import { budgetHeadline, budgetItems } from "@/lib/budgetHeadline";
-import { sumEarnedIncome, isOwnExpense, ownShare } from "@/lib/income";
+import {
+  budgetPlan,
+  budgetTree,
+  defaultIncomeMode,
+  largestRoot,
+  leftToBudget,
+} from "@/lib/budgetPage";
 
 interface L3EditForm {
   name: string;
@@ -212,8 +218,10 @@ export default function BudgetPage() {
   };
 
   // Forecast income items (local draft, saved on change)
-  const savedItems: ForecastIncomeItem[] =
-    userProfile?.forecastIncomeItems ?? [];
+  const savedItems: ForecastIncomeItem[] = useMemo(
+    () => userProfile?.forecastIncomeItems ?? [],
+    [userProfile?.forecastIncomeItems],
+  );
   const [newLabel, setNewLabel] = useState("");
   const [newAmount, setNewAmount] = useState("");
   const [saving, setSaving] = useState(false);
@@ -432,116 +440,32 @@ export default function BudgetPage() {
     [transactions, startStr, endStr],
   );
 
-  const categoryMap = useMemo(
-    () => Object.fromEntries(categories.map((c) => [c.id, c])),
-    [categories],
+  // The Summary and the tree come from src/lib/budgetPage.ts, the same sums
+  // the phone apps show.
+  const plan = useMemo(
+    () => budgetPlan(categories, activeCategories, cycleTransactions, cycle, savedItems),
+    [categories, activeCategories, cycleTransactions, cycle, savedItems],
   );
-
-  // Archived items stop counting toward their group's budget: a budget you
-  // have retired is not money you have set aside.
-  const l2BudgetMap = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const c of activeCategories) {
-      if (c.level === 2) {
-        result[c.id] = activeCategories
-          .filter((ch) => ch.level === 3 && ch.parentId === c.id)
-          .reduce((s, ch) => s + effectiveCatBudget(ch, cycle), 0);
-      }
-    }
-    return result;
-  }, [activeCategories, cycle]);
-
-  const l3SpendingMap = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const t of cycleTransactions) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      const cat = categoryMap[t.categoryId];
-      if (cat?.level === 3)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [cycleTransactions, categoryMap]);
-
-  const l2SpendingMap = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const t of cycleTransactions) {
-      if (!isOwnExpense(t) || !t.categoryId) continue;
-      let cat = categoryMap[t.categoryId];
-      while (cat && cat.level !== 2 && cat.parentId)
-        cat = categoryMap[cat.parentId];
-      if (cat?.level === 2)
-        result[cat.id] = (result[cat.id] ?? 0) + ownShare(t);
-    }
-    return result;
-  }, [cycleTransactions, categoryMap]);
-
-  const actualIncome = useMemo(
-    () => sumEarnedIncome(cycleTransactions),
-    [cycleTransactions],
+  const tree = useMemo(
+    () => budgetTree(categories, activeCategories, cycleTransactions, cycle),
+    [categories, activeCategories, cycleTransactions, cycle],
   );
+  const {
+    actualIncome,
+    forecastIncome,
+    totalSpent,
+    totalBudgeted,
+    unbudgeted: unbudgetedSpending,
+    overBudget: totalExceedAmount,
+  } = plan;
 
-  const forecastIncome = useMemo(
-    () => savedItems.reduce((s, i) => s + i.amount, 0),
-    [savedItems],
-  );
-
-  // First visit: someone who listed expected income but hasn't been paid yet
-  // this cycle would otherwise land on RM 0 income and a page of negatives.
-  const mode =
-    modeChoice ??
-    (actualIncome === 0 && savedItems.length > 0 ? "forecast" : "actual");
+  const mode = modeChoice ?? defaultIncomeMode(plan, savedItems.length);
   const effectiveIncome = mode === "forecast" ? forecastIncome : actualIncome;
 
-  const totalSpent = useMemo(
-    () => cycleTransactions.reduce((s, t) => s + ownShare(t), 0),
-    [cycleTransactions],
-  );
-
-  const totalBudgeted = useMemo(
-    () => Object.values(l2BudgetMap).reduce((s, v) => s + v, 0),
-    [l2BudgetMap],
-  );
-
-  const unbudgetedSpending = useMemo(() => {
-    return cycleTransactions
-      .filter((t) => isOwnExpense(t) && t.categoryId)
-      .reduce((s, t) => {
-        const cat = categoryMap[t.categoryId!];
-        if (!cat) return s + ownShare(t);
-        if (cat.level === 3)
-          return effectiveCatBudget(cat, cycle) === 0 ? s + ownShare(t) : s;
-        if (cat.level === 2)
-          return (l2BudgetMap[cat.id] ?? 0) === 0 ? s + ownShare(t) : s;
-        return s;
-      }, 0);
-  }, [cycleTransactions, categoryMap, l2BudgetMap, cycle]);
-
-  const totalExceedAmount = useMemo(() => {
-    return activeCategories
-      .filter((c) => c.level === 3)
-      .reduce((s, c) => {
-        const budget = effectiveCatBudget(c, cycle);
-        if (budget <= 0) return s;
-        const spent = l3SpendingMap[c.id] ?? 0;
-        return spent > budget ? s + (spent - budget) : s;
-      }, 0);
-  }, [activeCategories, l3SpendingMap, cycle]);
-
-  const unallocated =
-    effectiveIncome - totalBudgeted - unbudgetedSpending - totalExceedAmount;
+  const unallocated = leftToBudget(plan, effectiveIncome);
   const actualRemaining = effectiveIncome - totalSpent;
 
-  const l1Categories = useMemo(() => {
-    const order: Record<string, number> = { needs: 0, wants: 1, savings: 2 };
-    return categories
-      .filter((c) => c.level === 1)
-      .sort((a, b) => (order[a.type ?? ""] ?? 9) - (order[b.type ?? ""] ?? 9));
-  }, [categories]);
-
-  const hasBudgets = useMemo(
-    () => Object.values(l2BudgetMap).some((v) => v > 0),
-    [l2BudgetMap],
-  );
+  const hasBudgets = totalBudgeted > 0;
 
   // The answer first (DESIGN.md): which item is running out.
   const headline = useMemo(
@@ -550,27 +474,17 @@ export default function BudgetPage() {
     [activeCategories, cycleTransactions, cycle],
   );
 
-  // Per-root spending totals, used to auto-expand the largest root by default
-  const l1SpendingMap = useMemo(() => {
-    const result: Record<string, number> = {};
-    for (const [l2id, amt] of Object.entries(l2SpendingMap)) {
-      const parentId = categoryMap[l2id]?.parentId;
-      if (parentId) result[parentId] = (result[parentId] ?? 0) + amt;
-    }
-    return result;
-  }, [l2SpendingMap, categoryMap]);
-
-  const largestL1Id = useMemo(() => {
-    let id: string | null = null;
-    let max = -1;
-    for (const [k, v] of Object.entries(l1SpendingMap)) {
-      if (v > max) {
-        max = v;
-        id = k;
-      }
-    }
-    return id;
-  }, [l1SpendingMap]);
+  const largestL1Id = useMemo(() => largestRoot(tree), [tree]);
+  const catById = useMemo(
+    () => new Map(categories.map((c) => [c.id, c])),
+    [categories],
+  );
+  const spentOn = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of tree)
+      for (const g of r.groups) for (const i of g.items) m.set(i.id, i.spent);
+    return m;
+  }, [tree]);
 
   const effectiveExpanded = useMemo(
     () => expandedL1 ?? new Set(largestL1Id ? [largestL1Id] : []),
@@ -1045,28 +959,13 @@ export default function BudgetPage() {
                 )}
               </div>
             ) : (
-              l1Categories.map((l1) => {
-                const l2s = activeCategories
-                  .filter((c) => c.level === 2 && c.parentId === l1.id)
-                  .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-
-                const l2sVisible = l2s.filter(
-                  (l2) =>
-                    (l2BudgetMap[l2.id] ?? 0) > 0 ||
-                    (l2SpendingMap[l2.id] ?? 0) > 0,
-                );
-                if (l2sVisible.length === 0) return null;
-
+              tree.map((root) => {
+                const l1 = catById.get(root.id)!;
+                const l2sVisible = root.groups;
+                const l1spent = root.spent;
+                const l1budget = root.budget;
                 const color = l1Color(l1.type);
                 const isExpanded = effectiveExpanded.has(l1.id);
-                const l1spent = l2sVisible.reduce(
-                  (s, l2) => s + (l2SpendingMap[l2.id] ?? 0),
-                  0,
-                );
-                const l1budget = l2sVisible.reduce(
-                  (s, l2) => s + (l2BudgetMap[l2.id] ?? 0),
-                  0,
-                );
                 const l1over = l1budget > 0 && l1spent > l1budget;
                 return (
                   <div key={l1.id} className="space-y-3">
@@ -1121,24 +1020,10 @@ export default function BudgetPage() {
                         style={{ borderColor: tint(color, 40) }}
                       >
                         {l2sVisible.map((l2) => {
-                          const l2budget = l2BudgetMap[l2.id] ?? 0;
-                          const l2spent = l2SpendingMap[l2.id] ?? 0;
+                          const l2budget = l2.budget;
+                          const l2spent = l2.spent;
 
-                          const l3s = activeCategories
-                            .filter(
-                              (c) => c.level === 3 && c.parentId === l2.id,
-                            )
-                            .sort(
-                              (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
-                            );
-
-                          const l2budgetedSpent = l3s.reduce(
-                            (s, l3) =>
-                              effectiveCatBudget(l3, cycle) > 0
-                                ? s + (l3SpendingMap[l3.id] ?? 0)
-                                : s,
-                            0,
-                          );
+                          const l2budgetedSpent = l2.budgetedSpent;
                           const l2remaining = l2budget - l2budgetedSpent;
                           const l2pct =
                             l2budget > 0
@@ -1149,10 +1034,8 @@ export default function BudgetPage() {
                               : null;
                           const l2over =
                             l2budget > 0 && l2budgetedSpent > l2budget;
-                          const l3sVisible = l3s.filter(
-                            (l3) =>
-                              effectiveCatBudget(l3, cycle) > 0 ||
-                              (l3SpendingMap[l3.id] ?? 0) > 0,
+                          const l3sVisible = l2.items.map(
+                            (i) => catById.get(i.id)!,
                           );
                           // Only the finished rows fold away: a budget that
                           // is spent to the last ringgit, exactly the ones
@@ -1163,10 +1046,9 @@ export default function BudgetPage() {
                           // clearest "what's left" there is, and an earlier
                           // cut hid it by treating anything unflagged as
                           // settled.
-                          const l3sUsedUp = l3sVisible.filter((l3) => {
-                            const b = effectiveCatBudget(l3, cycle);
-                            return b > 0 && b - (l3SpendingMap[l3.id] ?? 0) === 0;
-                          });
+                          const l3sUsedUp = l3sVisible.filter((l3) =>
+                            l2.usedUp.includes(l3.id),
+                          );
                           const l2Open = expandedL2.has(l2.id);
                           const l3sShown = l2Open
                             ? l3sVisible
@@ -1246,7 +1128,7 @@ export default function BudgetPage() {
                                       l3,
                                       cycle,
                                     );
-                                    const l3spent = l3SpendingMap[l3.id] ?? 0;
+                                    const l3spent = spentOn.get(l3.id) ?? 0;
                                     const l3remaining = l3budget - l3spent;
                                     const l3over =
                                       l3budget > 0 && l3spent > l3budget;
@@ -1343,7 +1225,7 @@ export default function BudgetPage() {
       {(() => {
         const l3 = selectedL3;
         if (!l3) return null;
-        const l3spent = l3SpendingMap[l3.id] ?? 0;
+        const l3spent = spentOn.get(l3.id) ?? 0;
         const l1 = categories.find((c) => {
           const l2 = categories.find((x) => x.id === l3.parentId);
           return l2 && c.id === l2.parentId;

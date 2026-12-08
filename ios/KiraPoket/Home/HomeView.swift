@@ -7,6 +7,7 @@ struct HomeView: View {
     let model: HomeModel
     let uid: String
     var onViewAll: () -> Void = {}
+    var onOpenBudget: () -> Void = {}
     /// A sentence for the message bar: a refresh or a step that failed.
     var onMessage: (String) -> Void = { _ in }
 
@@ -35,7 +36,7 @@ struct HomeView: View {
                         SummaryCard(figures: state.figures, prev: state.prevFigures)
                         DueCard(due: state.dueSoon)
                         // Budget is not a tab: Home is where the item running out shows.
-                        if state.offset == 0, let budget = state.budget { BudgetCard(headline: budget) }
+                        if state.offset == 0, let budget = state.budget { BudgetCard(headline: budget, onViewAll: onOpenBudget) }
                         // Balances and the newest rows are today's: neither
                         // belongs to a past cycle, so the web hides both there.
                         if state.offset == 0 { AccountsCard(accounts: state.data?.activeAccounts ?? []) }

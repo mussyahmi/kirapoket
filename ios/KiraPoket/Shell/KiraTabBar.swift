@@ -19,6 +19,8 @@ struct KiraTabBar: View {
     @Binding var selected: RootTab
     /// Nil hides the circle (nothing loaded yet to add to).
     let onAdd: (() -> Void)?
+    /// The selected tab tapped again: iOS goes back to that tab's first page.
+    var onReselect: (RootTab) -> Void = { _ in }
     @Namespace private var lens
 
     static let height: CGFloat = 56
@@ -50,6 +52,7 @@ struct KiraTabBar: View {
             ForEach(items, id: \.tab) { item in
                 let active = item.tab == selected
                 Button {
+                    if item.tab == selected { onReselect(item.tab) }
                     withAnimation(.snappy(duration: 0.3)) { selected = item.tab }
                 } label: {
                     VStack(spacing: 2) {

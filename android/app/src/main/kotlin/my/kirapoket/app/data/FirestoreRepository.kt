@@ -48,6 +48,8 @@ data class Profile(
     val cycleStarts: Map<String, String>,
     /** Show the confirm sheet before saving. On unless the user turned it off. */
     val confirmBeforeSaving: Boolean = true,
+    /** The expected income lines set on the website's Budget page, in order. */
+    val forecastIncome: List<ForecastLine> = emptyList(),
 ) {
     /**
      * The salary day to compute with, and whether it is real.
@@ -59,6 +61,9 @@ data class Profile(
     val effectiveSalaryDay: Int get() = salaryDay ?: DEFAULT_SALARY_DAY
     val hasSalaryDay: Boolean get() = salaryDay != null
 }
+
+/** One expected income line (`ForecastIncomeItem` on the web). */
+data class ForecastLine(val label: String, val amount: Double)
 
 data class Account(
     val id: String,
@@ -194,6 +199,11 @@ class FirestoreRepository(
             salaryDay = doc.getLong("salaryDay")?.toInt(),
             cycleStarts = starts,
             confirmBeforeSaving = doc.getBoolean("confirmBeforeSaving") ?: true,
+            forecastIncome = (doc.get("forecastIncomeItems") as? List<*>).orEmpty().mapNotNull { item ->
+                val m = item as? Map<*, *> ?: return@mapNotNull null
+                val amount = (m["amount"] as? Number)?.toDouble() ?: return@mapNotNull null
+                ForecastLine(label = m["label"] as? String ?: "", amount = amount)
+            },
         )
     }
 

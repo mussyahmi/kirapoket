@@ -142,13 +142,20 @@ fun DueCard(due: DueBeforePayday) {
  * Which item, and the state, come from `:core`'s [BudgetHeadline].
  */
 @Composable
-fun BudgetCard(h: BudgetHeadline) {
+fun BudgetCard(h: BudgetHeadline, onViewAll: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val colors = KiraTheme.colors
     val over = h.state == BudgetState.OVER
     KiraCard {
         KiraCardTitle("Budget") {
-            Icon(painterResource(R.drawable.ic_chart_column), null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+            // A link that says where it goes, as the web's (docs/ui-patterns.md,
+            // "A card that opens a page"); 48dp to tap.
+            Box(
+                modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onViewAll).padding(horizontal = KiraTheme.spacing.sm),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("View all", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
         }
         Column(verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

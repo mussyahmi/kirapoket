@@ -3,6 +3,9 @@ import SwiftUI
 
 enum RootTab: Hashable { case home, transactions, debts }
 
+/// Pages opened from Home rather than tabs of their own.
+enum HomeRoute: Hashable { case budget }
+
 /// The signed-in app: the system TabView, so iOS draws its own Liquid Glass
 /// rather than an imitation. Home and Transactions are tabs; Add sits in its
 /// own circle (the separated search-role tab on iOS 26) and opens the add
@@ -11,6 +14,7 @@ struct RootView: View {
     @Environment(AuthModel.self) private var auth
     @State private var home: HomeModel
     @State private var tab: RootTab = .home
+    @State private var homePath: [HomeRoute] = []
     /// The open form, and which row it edits. One value, handed to the sheet:
     /// a separate `editing` state read inside `.sheet(isPresented:)` came
     /// through stale (nil) on first presentation, and an edit saved as a
@@ -51,7 +55,8 @@ struct RootView: View {
                 // Lucide's hand-coins, as the web and Android draw Debts: SF
                 // Symbols has no hand with coins.
                 .init(tab: .debts, label: "Debts", icon: Image("TabDebts")),
-            ], selected: $tab, onAdd: home.state.data != nil ? { form = .add } : nil)
+            ], selected: $tab, onAdd: home.state.data != nil ? { form = .add } : nil,
+               onReselect: { if $0 == .home { homePath = [] } })
             .ignoresSafeArea(.keyboard)
         }
         .tint(KiraTheme.color("primary"))
@@ -70,6 +75,7 @@ struct RootView: View {
         .onAppear {
             if CommandLine.arguments.contains("-KiraTransactions") { tab = .transactions }
             if CommandLine.arguments.contains("-KiraDebts") { tab = .debts }
+            if CommandLine.arguments.contains("-KiraBudget") { homePath = [.budget] }
         }
         .onChange(of: home.state.data != nil) { _, loaded in
             if loaded && CommandLine.arguments.contains("-KiraAdd") { form = .add }
@@ -114,12 +120,23 @@ struct RootView: View {
     }
 
     private var homeTab: some View {
-        NavigationStack {
-            HomeView(model: home, uid: uid, onViewAll: { tab = .transactions }, onMessage: { message = $0 })
+        NavigationStack(path: $homePath) {
+            HomeView(model: home, uid: uid, onViewAll: { tab = .transactions },
+                     onOpenBudget: { homePath = [.budget] }, onMessage: { message = $0 })
                 .navigationTitle("KiraPoket")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
                 .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                .navigationDestination(for: HomeRoute.self) { route in
+                    switch route {
+                    case .budget:
+                        BudgetView(home: home, uid: uid, onMessage: { message = $0 })
+                            .navigationTitle("Budget")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { accountMenu }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                    }
+                }
         }
         .toolbar(.hidden, for: .tabBar)
     }
@@ -149,8 +166,10 @@ struct RootView: View {
     private var accountMenu: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
-                Section("Signed in as \(auth.user?.email ?? "")") {}
-                Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { auth.signOut() }
+                // The email heads the section Sign out sits in: iOS drops an empty section, header and all.
+                Section("Signed in as \(auth.user?.email ?? "")") {
+                    Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { auth.signOut() }
+                }
             } label: {
                 Image(systemName: "person.crop.circle")
             }

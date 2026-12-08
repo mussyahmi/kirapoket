@@ -37,6 +37,42 @@ final class ScreenTour: XCTestCase {
         }
     }
 
+    /// Budget, opened from Home's card through the app's own -KiraBudget
+    /// switch: the answer, the Summary, then Budgets by category.
+    func testBudget() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraBudget", theme.arg])
+            sleep(1)
+            shot("\(theme)-budget-1", app)
+            for i in 2...3 {
+                app.swipeUp(velocity: .slow)
+                shot("\(theme)-budget-\(i)", app)
+            }
+        }
+    }
+
+    /// Not a screenshot: tapping Home while on Budget goes back to Home,
+    /// as tapping the selected tab does across iOS. Demo data.
+    func testHomeTabLeavesBudget() {
+        let app = launch(["-KiraDemo", "-KiraBudget"])
+        XCTAssertTrue(app.navigationBars["Budget"].waitForExistence(timeout: 5), "Budget did not open")
+        app.buttons["Home"].tap()
+        XCTAssertTrue(app.navigationBars["KiraPoket"].waitForExistence(timeout: 5), "Home tab did not go back to Home")
+        shot("home-tab-from-budget", app)
+    }
+
+    /// The account menu names who is signed in, above Sign out, as Android's does.
+    func testAccountMenuShowsWho() {
+        let app = launch(["-KiraDemo"])
+        let account = app.buttons["Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 20), "No account button")
+        account.tap()
+        let who = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Signed in as'")).firstMatch
+        XCTAssertTrue(who.waitForExistence(timeout: 5), "Menu does not say who is signed in")
+        XCTAssertTrue(app.buttons["Sign out"].exists, "No Sign out in the menu")
+        shot("account-menu", app)
+    }
+
     /// The list narrowed by "See all" on its newest categorised expense: the
     /// headline card, through the app's own -KiraSeeAllFirst switch.
     func testSeeAll() {

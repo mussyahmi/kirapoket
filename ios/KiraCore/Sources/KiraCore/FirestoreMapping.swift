@@ -14,13 +14,24 @@ public struct Profile: Equatable, Sendable {
     public var cycleStarts: [String: String]
     /// Show the confirm sheet before saving. On unless turned off.
     public var confirmBeforeSaving: Bool
+    /// The expected income lines set on the website's Budget page, in order.
+    public var forecastIncome: [ForecastLine]
 
-    public init(salaryDay: Int?, cycleStarts: [String: String], confirmBeforeSaving: Bool = true) {
+    public init(salaryDay: Int?, cycleStarts: [String: String], confirmBeforeSaving: Bool = true,
+                forecastIncome: [ForecastLine] = []) {
         self.salaryDay = salaryDay; self.cycleStarts = cycleStarts; self.confirmBeforeSaving = confirmBeforeSaving
+        self.forecastIncome = forecastIncome
     }
 
     public var effectiveSalaryDay: Int { salaryDay ?? DEFAULT_SALARY_DAY }
     public var hasSalaryDay: Bool { salaryDay != nil }
+}
+
+/// One expected income line (`ForecastIncomeItem` on the web).
+public struct ForecastLine: Equatable, Sendable {
+    public var label: String
+    public var amount: Double
+    public init(label: String, amount: Double) { self.label = label; self.amount = amount }
 }
 
 public struct Account: Equatable, Sendable, Identifiable {
@@ -139,7 +150,12 @@ public func account(from d: [String: Any], id: String) -> Account {
 public func profile(from d: [String: Any]) -> Profile {
     var starts: [String: String] = [:]
     for (k, v) in (d["cycleStarts"] as? [String: Any]) ?? [:] { if let s = v as? String { starts[k] = s } }
-    return Profile(salaryDay: int(d["salaryDay"]), cycleStarts: starts, confirmBeforeSaving: bool(d["confirmBeforeSaving"]) ?? true)
+    let forecast = ((d["forecastIncomeItems"] as? [Any]) ?? []).compactMap { item -> ForecastLine? in
+        guard let m = item as? [String: Any], let amount = double(m["amount"]) else { return nil }
+        return ForecastLine(label: string(m["label"]) ?? "", amount: amount)
+    }
+    return Profile(salaryDay: int(d["salaryDay"]), cycleStarts: starts, confirmBeforeSaving: bool(d["confirmBeforeSaving"]) ?? true,
+                   forecastIncome: forecast)
 }
 
 /// Nil without an amount. Anything but "i_owe" is skipped by the card, as on the web.

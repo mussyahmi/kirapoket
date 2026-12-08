@@ -50,7 +50,8 @@ supports it.
 | Home | How much is left until payday? |
 | Transactions | Where did my money go? |
 | Accounts | How much do I have, and where? |
-| Budget, Categories | Which category is running out? |
+| Budget | Which category is running out? |
+| Categories | How is my money organised? |
 | Debts | How much do I still owe, and to whom? |
 
 A new screen states its question before it is designed.
@@ -97,7 +98,8 @@ A new screen states its question before it is designed.
 - **Orange is the only accent.** It marks the primary action, the current
   tab, the brand. Not decoration.
 - **Green means good** (income, under budget). **Red is rare**: over budget,
-  delete, an error. Amber warns.
+  delete, an error, and expense amounts (money out, always with its −).
+  Amber warns.
 - Needs, Wants and Savings keep their own colours (`--cat-*`). These and the
   chart colours are the only other hues.
 - **Colour never works alone.** Pair it with a word, a sign (+/−) or an icon,
