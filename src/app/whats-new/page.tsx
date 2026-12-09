@@ -37,6 +37,10 @@ const releases: Release[] = [
         text: "On Budget, \"1 more running low\" now opens to name the others and how much is left in each, and tapping one opens its details",
       },
       {
+        type: "feat",
+        text: "Budget is now in the profile menu on your phone, so you can open it even before you've set a budget, when Home has no Budget card yet",
+      },
+      {
         type: "fix",
         text: "A bill paid in full, like rent, no longer shows up as running low. An item nearly used up now shows amber in its details instead of green",
       },

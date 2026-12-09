@@ -88,6 +88,11 @@ function screenTitle(pathname: string): string {
   return hit ? screenTitles[hit] : "KiraPoket";
 }
 
+// The phone's account menu: the less-visited pages, with Budget among the
+// money pages. Its Home card is hidden until a budget exists and on past
+// cycles, so without this a phone could not reach Budget at all then.
+const phoneMenuItems = [menuItems[0], budgetItem, ...menuItems.slice(1)];
+
 // Desktop sidebar — all pages, with the assistant up with the main nav rather
 // than buried among the settings-ish links. While the assistant is switched
 // off it drops out of the sidebar entirely: a link whose only destination is
@@ -441,7 +446,7 @@ export function AppShell({
                       Signed in as {user.email}
                     </p>
                   )}
-                  {menuItems.map(({ href, label, icon: Icon }) => (
+                  {phoneMenuItems.map(({ href, label, icon: Icon }) => (
                     <Link
                       key={href}
                       href={href}

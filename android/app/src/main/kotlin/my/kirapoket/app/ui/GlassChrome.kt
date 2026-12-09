@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -107,6 +108,9 @@ fun GlassTopBar(
     modifier: Modifier = Modifier,
     /** A page opened from a tab (Budget from Home): a back circle on the left. */
     onBack: (() -> Unit)? = null,
+    /** The menu's pages, as on the web: Home's cards are not the only way in. */
+    onAccounts: () -> Unit = {},
+    onBudget: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = scheme.background
@@ -205,28 +209,46 @@ fun GlassTopBar(
                     color = scheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
                 )
-                HorizontalDivider(color = scheme.outline.copy(alpha = 0.4f))
-                // Red with its icon, as iOS's menu marks a destructive item.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) {
-                            menuOpen = false
-                            onSignOut()
-                        }
-                        .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Sign out",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = KiraTheme.colors.danger,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(painterResource(R.drawable.ic_log_out), null, tint = KiraTheme.colors.danger, modifier = Modifier.size(20.dp))
+                // As iOS 26's menu: no line under who is signed in, and one
+                // faint line before Sign out, barely there in either theme.
+                // Budget's Home card hides until a budget exists and on past
+                // cycles, so the menu is the way in that always works.
+                MenuRow("Accounts", R.drawable.ic_wallet, scheme.primary) { menuOpen = false; onAccounts() }
+                MenuRow("Budget", R.drawable.ic_chart_column, scheme.primary) { menuOpen = false; onBudget() }
+                HorizontalDivider(
+                    color = scheme.onSurface.copy(alpha = 0.08f),
+                    modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.xs),
+                )
+                // Red, icon and all, as iOS's menu marks a destructive item.
+                MenuRow("Sign out", R.drawable.ic_log_out, KiraTheme.colors.danger, KiraTheme.colors.danger) {
+                    menuOpen = false
+                    onSignOut()
                 }
             }
         }
+    }
+}
+
+/** One item in the account menu: its icon on the left, tinted, as iOS 26's menus draw it. */
+@Composable
+private fun MenuRow(
+    label: String,
+    icon: Int,
+    iconTint: Color,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KiraTheme.spacing.md),
+    ) {
+        Icon(painterResource(icon), null, tint = iconTint, modifier = Modifier.size(20.dp))
+        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = textColor)
     }
 }
 

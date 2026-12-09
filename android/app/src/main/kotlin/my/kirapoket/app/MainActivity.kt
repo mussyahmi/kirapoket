@@ -411,6 +411,9 @@ private fun SignedIn(
                     signedInAs = signedInAs,
                     onSignOut = onSignOut,
                     onBack = if (page != null) ({ page = null }) else null,
+                    // Opened over Home, as from its cards, so Back lands there.
+                    onAccounts = { tab = Tab.HOME; page = Page.ACCOUNTS },
+                    onBudget = { tab = Tab.HOME; page = Page.BUDGET },
                     // Last, so its open menu sits over everything, bottom bar included.
                     modifier = Modifier.align(Alignment.TopCenter),
                 )

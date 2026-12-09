@@ -174,7 +174,15 @@ struct RootView: View {
         ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 // The email heads the section Sign out sits in: iOS drops an empty section, header and all.
+                // The pages first, under who is signed in, as on the web and
+                // Android. Budget's Home card hides until a budget exists and
+                // on past cycles, so this is the way in that always works.
+                // Opened over Home, as from its cards, so Back lands there.
                 Section("Signed in as \(auth.user?.email ?? "")") {
+                    Button("Accounts", systemImage: "wallet.bifold") { tab = .home; homePath = [.accounts] }
+                    Button("Budget", systemImage: "chart.bar") { tab = .home; homePath = [.budget] }
+                }
+                Section {
                     Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { auth.signOut() }
                 }
             } label: {

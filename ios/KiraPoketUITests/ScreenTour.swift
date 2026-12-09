@@ -100,6 +100,21 @@ final class ScreenTour: XCTestCase {
         shot("account-menu", app)
     }
 
+    /// Not a screenshot: Budget opens from the account menu, over Home, for
+    /// when its Home card is hidden (no budget yet, or a past cycle).
+    func testMenuOpensBudget() {
+        let app = launch(["-KiraDemo"])
+        let account = app.buttons["Account"]
+        XCTAssertTrue(account.waitForExistence(timeout: 20), "No account button")
+        account.tap()
+        let budget = app.buttons["Budget"]
+        XCTAssertTrue(budget.waitForExistence(timeout: 5), "No Budget in the menu")
+        XCTAssertTrue(app.buttons["Accounts"].exists, "No Accounts in the menu")
+        budget.tap()
+        XCTAssertTrue(app.navigationBars["Budget"].waitForExistence(timeout: 10), "Budget did not open")
+        shot("menu-budget", app)
+    }
+
     /// The list narrowed by "See all" on its newest categorised expense: the
     /// headline card, through the app's own -KiraSeeAllFirst switch.
     func testSeeAll() {
