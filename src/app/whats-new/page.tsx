@@ -44,6 +44,10 @@ const releases: Release[] = [
         type: "fix",
         text: "The Transactions tab is always open, even before you add an account. It no longer shows a lock for a moment while the app is loading",
       },
+      {
+        type: "fix",
+        text: "On your phone, Add on Accounts and Debts is now a + in the top bar, so your total shows first and Add stays in reach however long the list. Show archived on Categories moved to the bottom, as on Accounts",
+      },
     ],
   },
   {

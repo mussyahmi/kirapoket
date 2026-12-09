@@ -828,25 +828,6 @@ export default function CategoriesPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          {/* Only offered once something is archived. A toggle for an empty
-              state is a control that does nothing. */}
-          {hasArchived && (
-            // The padding lives on a wrapper, not on the button. `space-y-3`
-            // on the parent is two classes and beats a bare `mt-*`, so a
-            // margin here is silently dropped while a negative bottom margin
-            // is not: the first attempt pulled the control four pixels behind
-            // the card below it.
-            <div className="pt-3">
-              <button
-                type="button"
-                onClick={() => setShowArchived((v) => !v)}
-                className="tap-target -mx-2 flex w-full items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
-              >
-                <ArchiveIcon className="size-3.5 shrink-0" />
-                {showArchived ? "Hide archived" : "Show archived"}
-              </button>
-            </div>
-          )}
           {l1Categories.map((l1) => {
             const l2 = childrenOf(l1.id, 2);
             const isOpen = expanded[l1.id] !== false; // default open
@@ -976,6 +957,23 @@ export default function CategoriesPage() {
               </Card>
             );
           })}
+          {/* Last, as Archived is on Accounts and Show settled on Debts: the
+              least-used control, so Needs, Wants and Savings come first.
+              Only offered once something is archived; a toggle for an empty
+              state does nothing. */}
+          {hasArchived && (
+            <button
+              type="button"
+              onClick={() => setShowArchived((v) => !v)}
+              aria-pressed={showArchived}
+              className="flex min-h-11 w-full items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArchiveIcon className="size-4 shrink-0" />
+              <span className="font-medium">
+                {showArchived ? "Hide archived" : "Show archived"}
+              </span>
+            </button>
+          )}
         </div>
       )}
 

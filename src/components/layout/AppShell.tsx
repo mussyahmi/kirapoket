@@ -27,6 +27,7 @@ import { useApp, ADMIN_UID } from "@/contexts/AppContext";
 import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
+import { HEADER_ACTION_ID } from "@/components/layout/HeaderAction";
 import { HEADER_GLASS, HEADER_PLAIN, useScrolled } from "@/hooks/useScrolled";
 import { useViewportGap } from "@/hooks/useViewportGap";
 import { cn } from "@/lib/utils";
@@ -406,7 +407,9 @@ export function AppShell({
           <span className="truncate text-base font-semibold text-foreground">
             {screenTitle(pathname)}
           </span>
-          <div className="flex flex-1 items-center justify-end">
+          <div className="flex flex-1 items-center justify-end gap-2">
+            {/* A page's own action (HeaderAdd) lands here. */}
+            <div id={HEADER_ACTION_ID} className="contents" />
             {/* Header menu button */}
             <div ref={menuRef} className="relative">
               <button

@@ -58,6 +58,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Account } from "@/lib/types";
 import { accountTypeBreakdown, accountsTotal } from "@/lib/balance";
 import { cn } from "@/lib/utils";
+import { HeaderAdd } from "@/components/layout/HeaderAction";
 import { ACCOUNT_TINT, ACCOUNT_ICON, accountColor } from "@/lib/palette";
 
 type AccountType = Account["type"];
@@ -499,8 +500,11 @@ function AccountsPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="hidden text-xl font-semibold md:block">Accounts</h1>
+      {/* On a phone the title is in the top bar, so this row would be a lone
+          Add pushing the total down; there, Add sits in the top bar. */}
+      {!isReadOnly && <HeaderAdd label="Add account" onClick={openCreate} />}
+      <div className="hidden items-center justify-between md:flex">
+        <h1 className="text-xl font-semibold">Accounts</h1>
         {!isReadOnly && (
           <Button size="sm" onClick={openCreate} className="ml-auto gap-2">
             <PlusIcon /> Add
