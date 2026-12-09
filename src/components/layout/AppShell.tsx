@@ -442,7 +442,9 @@ export function AppShell({
                 >
                   {/* Who is signed in, as the phone apps' account menu says. */}
                   {user?.email && (
-                    <p className="truncate border-b border-border px-4 py-3 text-xs text-muted-foreground">
+                    // As the phones' menus: no line under who is signed in,
+                    // and one faint, inset line before the settings below.
+                    <p className="truncate px-4 pt-3 pb-1 text-xs text-muted-foreground">
                       Signed in as {user.email}
                     </p>
                   )}
@@ -475,7 +477,8 @@ export function AppShell({
                       Admin
                     </Link>
                   )}
-                  <div className="border-t border-border py-1">
+                  <div aria-hidden className="mx-4 my-1 h-px bg-foreground/[0.08]" />
+                  <div className="pb-1">
                     {/* The theme switch, moved here from the header so the
                         header holds only the title and the account button. */}
                     <button
