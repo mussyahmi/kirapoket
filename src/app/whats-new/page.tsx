@@ -50,6 +50,10 @@ const releases: Release[] = [
       },
       {
         type: "fix",
+        text: "On iPhone, typing a note no longer hides the Note box under the keyboard; the form scrolls up so you can see what you type",
+      },
+      {
+        type: "fix",
         text: "On your phone, Add on Accounts and Debts is now a + in the top bar, so your total shows first and Add stays in reach however long the list. Show archived on Categories moved to the bottom, as on Accounts",
       },
     ],

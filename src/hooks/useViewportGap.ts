@@ -13,7 +13,8 @@ import { useEffect } from "react";
  * `--vv-gap` on <html>, for the bar to lift by.
  *
  * The app scrolls an inner element (#app-scroller), never the document, so
- * a document that has scrolled anyway is put back at the top too.
+ * a document that has scrolled anyway is put back at the top too, except
+ * while typing, when the scroll is iOS keeping the field above the keyboard.
  */
 export function useViewportGap() {
   useEffect(() => {
@@ -24,10 +25,13 @@ export function useViewportGap() {
     const measure = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
-        if (window.scrollY !== 0) window.scrollTo(0, 0);
         // Not while a keyboard is up: then the visible area is meant to be
-        // shorter, and the bar should stay behind the keyboard.
+        // shorter, and the bar should stay behind the keyboard. iOS also
+        // scrolls the page itself then, to lift the field being typed in
+        // above the keyboard; putting that scroll back hid the field under
+        // the keyboard (the Note box), so it is left alone while typing.
         const typing = document.activeElement?.matches("input, textarea, [contenteditable=true]");
+        if (!typing && window.scrollY !== 0) window.scrollTo(0, 0);
         const gap = vv && !typing ? Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) : 0;
         root.style.setProperty("--vv-gap", `${gap}px`);
       });

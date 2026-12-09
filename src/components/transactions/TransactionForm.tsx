@@ -1615,6 +1615,9 @@ export function TransactionForm({
             id="note"
             placeholder="Add a note..."
             rows={3}
+            // Scrolled into view clear of the sticky Save bar below it, not
+            // under it.
+            className="scroll-mb-24"
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
