@@ -88,7 +88,9 @@ class BalanceFixtureTest {
     /** Rows decode as [Transaction] itself: every field has a default, and `note` may be absent. */
     @Serializable data class RepeatedNotesCase(
         val transactions: List<Transaction>,
+        val type: TxType,
         val categoryId: String?,
+        val source: IncomeSource? = null,
         val typed: String,
         val expect: List<String>,
     )
@@ -275,8 +277,8 @@ class BalanceFixtureTest {
         for (c in fixture.list.repeatedNotes) {
             assertEquals(
                 c.expect,
-                repeatedNotes(c.transactions, c.categoryId, c.typed),
-                "categoryId=${c.categoryId} typed=\"${c.typed}\"",
+                repeatedNotes(c.transactions, c.type, c.categoryId, c.source, c.typed),
+                "type=${c.type} categoryId=${c.categoryId} source=${c.source} typed=\"${c.typed}\"",
             )
         }
     }

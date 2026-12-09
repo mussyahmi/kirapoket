@@ -53,17 +53,38 @@ test("a note typed twice or more is offered again, most used first", () => {
     t("", "2026-12-03"),
   ];
   // Grouped ignoring case and spacing, shown as last written; once is not enough.
-  assert.deepEqual(repeatedNotes(txs, "groceries", ""), ["Monthly groceries", "Pasar malam"]);
+  assert.deepEqual(repeatedNotes(txs, { type: "expense", categoryId: "groceries" }, ""), ["Monthly groceries", "Pasar malam"]);
   // No category picked: every note.
-  assert.deepEqual(repeatedNotes(txs, null, ""), ["Monthly groceries", "Lunch money", "Pasar malam"]);
+  assert.deepEqual(repeatedNotes(txs, { type: "expense", categoryId: null }, ""), ["Monthly groceries", "Lunch money", "Pasar malam"]);
   // Narrowed by what is typed; gone once it matches exactly.
-  assert.deepEqual(repeatedNotes(txs, null, "mo"), ["Monthly groceries", "Lunch money"]);
-  assert.deepEqual(repeatedNotes(txs, null, " lunch MONEY"), []);
-  assert.deepEqual(repeatedNotes(txs, "nothing", ""), []);
+  assert.deepEqual(repeatedNotes(txs, { type: "expense", categoryId: null }, "mo"), ["Monthly groceries", "Lunch money"]);
+  assert.deepEqual(repeatedNotes(txs, { type: "expense", categoryId: null }, " lunch MONEY"), []);
+  assert.deepEqual(repeatedNotes(txs, { type: "expense", categoryId: "nothing" }, ""), []);
   // A tie on count goes to the one used most recently.
   const tie = [t("A", "2026-11-01"), t("A", "2026-11-02"), t("B", "2026-11-02", "groceries", "09:00"), t("B", "2026-11-01")];
-  assert.deepEqual(repeatedNotes(tie, null, ""), ["B", "A"]);
+  assert.deepEqual(repeatedNotes(tie, { type: "expense", categoryId: null }, ""), ["B", "A"]);
   // At most four.
   const many = ["a", "b", "c", "d", "e"].flatMap((n) => [t(n, "2026-11-01"), t(n, "2026-11-02")]);
-  assert.equal(repeatedNotes(many, null, "").length, 4);
+  assert.equal(repeatedNotes(many, { type: "expense", categoryId: null }, "").length, 4);
+});
+
+test("notes are offered only from the same kind of transaction", () => {
+  const txs = [
+    { note: "Mamak", date: "2026-11-01", categoryId: "food" },
+    { note: "Mamak", date: "2026-11-02", categoryId: "food" },
+    { type: "income" as const, note: "Salary", date: "2026-11-25" },
+    { type: "income" as const, note: "Salary", date: "2026-10-25", source: "earned" as const },
+    { type: "income" as const, note: "Duit raya", date: "2026-04-01", source: "gift" as const },
+    { type: "income" as const, note: "Duit raya", date: "2026-04-02", source: "gift" as const },
+    { type: "transfer" as const, note: "Top up", date: "2026-11-03" },
+    { type: "transfer" as const, note: "Top up", date: "2026-11-04" },
+  ];
+  // Income has no category: it used to get every note, the mamak too.
+  // Earned income offers earned notes only; a missing source is earned.
+  assert.deepEqual(repeatedNotes(txs, { type: "income", categoryId: null, source: "earned" }, ""), ["Salary"]);
+  assert.deepEqual(repeatedNotes(txs, { type: "income", categoryId: null, source: "gift" }, ""), ["Duit raya"]);
+  assert.deepEqual(repeatedNotes(txs, { type: "income", categoryId: null }, ""), ["Salary"]);
+  assert.deepEqual(repeatedNotes(txs, { type: "transfer", categoryId: null }, ""), ["Top up"]);
+  // An expense with no category picked yet: expense notes only.
+  assert.deepEqual(repeatedNotes(txs, { type: "expense", categoryId: null }, ""), ["Mamak"]);
 });

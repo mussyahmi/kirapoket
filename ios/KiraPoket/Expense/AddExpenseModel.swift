@@ -215,7 +215,9 @@ final class AddExpenseModel {
     func noteOptions() -> [String] {
         guard validateTransactionDraft(draft()) == nil else { return [] }
         return repeatedNotes(data.transactions + noteHistory,
-                      categoryId: form.type == .transfer ? nil : (form.l3Id ?? form.l2Id ?? form.l1Id),
+                      type: form.type,
+                      categoryId: form.type == .expense ? (form.l3Id ?? form.l2Id ?? form.l1Id) : nil,
+                      source: form.type == .income ? form.source : nil,
                       typed: form.note)
     }
 

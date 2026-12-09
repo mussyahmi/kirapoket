@@ -209,21 +209,28 @@ private fun noteKey(note: String): String = buildString {
 
 /**
  * Notes worth offering again under the note field: written twice or more,
- * in [categoryId] (any category when null), narrowed to those containing
- * what is [typed] and not already equal to it. Most used first, then most
- * recent, then alphabetical; each shown as last written. Ported from
+ * on the same [type] of transaction, in [categoryId] (any category when
+ * null) and for income from the same [source] (missing is earned), so a
+ * salary is never offered the mamak. Narrowed to those containing what is
+ * [typed] and not already equal to it. Most used first, then most recent,
+ * then alphabetical; each shown as last written. Ported from
  * `repeatedNotes` in `src/lib/txList.ts`; held to `list.repeatedNotes`.
  */
 fun repeatedNotes(
     txs: List<Transaction>,
+    type: TxType,
     categoryId: String?,
+    source: IncomeSource?,
     typed: String,
     limit: Int = 4,
 ): List<String> {
+    val wantSource = source ?: DEFAULT_INCOME_SOURCE
     class Group(var count: Int, var last: String, var text: String)
     val groups = LinkedHashMap<String, Group>()
     for (tx in txs) {
+        if (tx.type != type) continue
         if (categoryId != null && tx.categoryId != categoryId) continue
+        if (type == TxType.INCOME && (tx.source ?: DEFAULT_INCOME_SOURCE) != wantSource) continue
         val note = tx.note ?: ""
         val key = noteKey(note)
         if (key.isEmpty()) continue

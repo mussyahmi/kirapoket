@@ -46,6 +46,10 @@ const releases: Release[] = [
       },
       {
         type: "fix",
+        text: "Note suggestions now match what you're adding: income gets notes from income with the same source, and transfers from transfers, so a salary is no longer offered an expense note",
+      },
+      {
+        type: "fix",
         text: "On your phone, Add on Accounts and Debts is now a + in the top bar, so your total shows first and Add stays in reach however long the list. Show archived on Categories moved to the bottom, as on Accounts",
       },
     ],

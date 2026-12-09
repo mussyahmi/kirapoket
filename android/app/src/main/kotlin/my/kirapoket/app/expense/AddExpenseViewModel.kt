@@ -266,7 +266,9 @@ class AddExpenseViewModel(
     fun noteOptions(form: ExpenseForm): List<String> =
         if (validateTransactionDraft(form.toDraft()) != null) emptyList() else repeatedNotes(
         txs = data.transactions + noteHistory,
-        categoryId = if (form.type == TxType.TRANSFER) null else form.l3Id ?: form.l2Id ?: form.l1Id,
+        type = form.type,
+        categoryId = if (form.type == TxType.EXPENSE) form.l3Id ?: form.l2Id ?: form.l1Id else null,
+        source = if (form.type == TxType.INCOME) form.source else null,
         typed = form.note,
     )
 

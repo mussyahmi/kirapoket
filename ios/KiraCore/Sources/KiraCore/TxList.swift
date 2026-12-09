@@ -220,15 +220,21 @@ private func containsUnits(_ hay: [UInt16], _ needle: [UInt16]) -> Bool {
 }
 
 /// Notes worth offering again under the note field: written twice or more,
-/// in categoryId (any category when nil), narrowed to those containing what
-/// is typed and not already equal to it. Most used first, then most recent,
-/// then alphabetical; each shown as last written. Ported from `repeatedNotes`
-/// in android/core TxList.kt; held to `list.repeatedNotes`.
-public func repeatedNotes(_ txs: [Transaction], categoryId: String?, typed: String, limit: Int = 4) -> [String] {
+/// on the same type of transaction, in categoryId (any category when nil)
+/// and for income from the same source (missing is earned), so a salary is
+/// never offered the mamak. Narrowed to those containing what is typed and
+/// not already equal to it. Most used first, then most recent, then
+/// alphabetical; each shown as last written. Ported from `repeatedNotes` in
+/// android/core TxList.kt; held to `list.repeatedNotes`.
+public func repeatedNotes(_ txs: [Transaction], type: TxType, categoryId: String?, source: IncomeSource?,
+                          typed: String, limit: Int = 4) -> [String] {
+    let wantSource = source ?? DEFAULT_INCOME_SOURCE
     struct Group { var count: Int; var last: String; var text: String }
     var groups: [[UInt16]: Group] = [:]
     for tx in txs {
+        if tx.type != type { continue }
         if let categoryId, tx.categoryId != categoryId { continue }
+        if type == .income && (tx.source ?? DEFAULT_INCOME_SOURCE) != wantSource { continue }
         let note = tx.note ?? ""
         let key = noteKey(note)
         if key.isEmpty { continue }

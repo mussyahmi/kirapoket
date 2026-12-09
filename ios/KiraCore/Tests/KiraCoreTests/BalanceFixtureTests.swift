@@ -37,7 +37,7 @@ final class BalanceFixtureTests: XCTestCase {
     struct ItemSummaryCase: Decodable { let transactions: [Transaction]; let expect: ItemSummaryExpect? }
     struct Added: Decodable { let id: String; let createdMs: Int64? }
     struct LastAddedCase: Decodable { let transactions: [Added]; let expect: String? }
-    struct RepeatedNotesCase: Decodable { let transactions: [Transaction]; let categoryId: String?; let typed: String; let expect: [String] }
+    struct RepeatedNotesCase: Decodable { let transactions: [Transaction]; let type: TxType; let categoryId: String?; let source: IncomeSource?; let typed: String; let expect: [String] }
     struct ListCase: Decodable {
         let accounts: [String: String]; let transactions: [Transaction]; let sortedIds: [String]
         let groups: [Group]; let rows: [Row]; let summary: String; let summaries: [SummaryCase]
@@ -201,7 +201,7 @@ final class BalanceFixtureTests: XCTestCase {
     func testRepeatedNotesAreOfferedAsTheWebOffersThem() {
         XCTAssertFalse(fixture.list.repeatedNotes.isEmpty)
         for (i, c) in fixture.list.repeatedNotes.enumerated() {
-            XCTAssertEqual(repeatedNotes(c.transactions, categoryId: c.categoryId, typed: c.typed), c.expect, "case \(i)")
+            XCTAssertEqual(repeatedNotes(c.transactions, type: c.type, categoryId: c.categoryId, source: c.source, typed: c.typed), c.expect, "case \(i)")
         }
     }
 

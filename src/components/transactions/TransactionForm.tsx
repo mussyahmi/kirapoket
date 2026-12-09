@@ -358,10 +358,14 @@ export function TransactionForm({
     () =>
       repeatedNotes(
         transactions,
-        txType === "transfer" ? null : selectedCategoryId,
+        {
+          type: txType,
+          categoryId: txType === "expense" ? selectedCategoryId : null,
+          source: txType === "income" ? incomeSource : undefined,
+        },
         note,
       ),
-    [transactions, txType, selectedCategoryId, note],
+    [transactions, txType, selectedCategoryId, incomeSource, note],
   );
 
   /**

@@ -41,7 +41,7 @@ import {
   sortTransactions,
   txRowAmount,
   txRowSubtitle,
-  txRowTitle, repeatedNotes } from "../src/lib/txList.ts";
+  txRowTitle, repeatedNotes, type NoteMatch } from "../src/lib/txList.ts";
 import type { Transaction } from "../src/lib/types.ts";
 import { debtSummary, groupDebts, paymentsLeft } from "../src/lib/debtSummary.ts";
 
@@ -335,20 +335,37 @@ const out = {
       { note: "B", date: "2026-11-02", categoryId: "x" },
       { note: "c", date: "2026-10-01", categoryId: "x" },
       { note: "c", date: "2026-10-02", categoryId: "x" },
+      // Income and transfers have no category: matched on type, and income
+      // on its source too (missing is earned), never offered "Mamak".
+      { note: "Mamak", date: "2026-11-01", categoryId: "food" },
+      { note: "Mamak", date: "2026-11-02", categoryId: "food" },
+      { type: "income" as const, note: "Salary", date: "2026-11-25" },
+      { type: "income" as const, note: "Salary", date: "2026-10-25", source: "earned" as const },
+      { type: "income" as const, note: "Duit raya", date: "2026-04-01", source: "gift" as const },
+      { type: "income" as const, note: "Duit raya", date: "2026-04-02", source: "gift" as const },
+      { type: "transfer" as const, note: "Top up", date: "2026-11-03" },
+      { type: "transfer" as const, note: "Top up", date: "2026-11-04" },
     ];
-      return [
-        [null, ""],
-        ["groceries", ""],
-        ["x", ""],
-        [null, "mo"],
-        [null, " lunch MONEY"],
-        ["nothing", ""],
-        [null, "MAL"],
-      ].map(([categoryId, typed]) => ({
+      const cases: [NoteMatch, string][] = [
+        [{ type: "expense", categoryId: null }, ""],
+        [{ type: "expense", categoryId: "groceries" }, ""],
+        [{ type: "expense", categoryId: "x" }, ""],
+        [{ type: "expense", categoryId: null }, "mo"],
+        [{ type: "expense", categoryId: null }, " lunch MONEY"],
+        [{ type: "expense", categoryId: "nothing" }, ""],
+        [{ type: "expense", categoryId: null }, "MAL"],
+        [{ type: "income", categoryId: null, source: "earned" }, ""],
+        [{ type: "income", categoryId: null, source: "gift" }, ""],
+        [{ type: "income", categoryId: null }, ""],
+        [{ type: "transfer", categoryId: null }, ""],
+      ];
+      return cases.map(([match, typed]) => ({
         transactions,
-        categoryId,
+        type: match.type,
+        categoryId: match.categoryId,
+        source: match.source ?? null,
         typed,
-        expect: repeatedNotes(transactions, categoryId, typed as string),
+        expect: repeatedNotes(transactions, match, typed),
       }));
     })(),
   },

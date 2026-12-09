@@ -1245,9 +1245,54 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": null,
+        "source": null,
         "typed": "",
         "expect": [
           "Monthly groceries",
@@ -1337,9 +1382,54 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": "groceries",
+        "source": null,
         "typed": "",
         "expect": [
           "Monthly groceries",
@@ -1427,9 +1517,54 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": "x",
+        "source": null,
         "typed": "",
         "expect": [
           "A",
@@ -1518,9 +1653,54 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": null,
+        "source": null,
         "typed": "mo",
         "expect": [
           "Monthly groceries",
@@ -1608,9 +1788,54 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": null,
+        "source": null,
         "typed": " lunch MONEY",
         "expect": []
       },
@@ -1695,9 +1920,54 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": "nothing",
+        "source": null,
         "typed": "",
         "expect": []
       },
@@ -1782,12 +2052,593 @@
             "note": "c",
             "date": "2026-10-02",
             "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
           }
         ],
+        "type": "expense",
         "categoryId": null,
+        "source": null,
         "typed": "MAL",
         "expect": [
           "Pasar malam"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
+          }
+        ],
+        "type": "income",
+        "categoryId": null,
+        "source": "earned",
+        "typed": "",
+        "expect": [
+          "Salary"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
+          }
+        ],
+        "type": "income",
+        "categoryId": null,
+        "source": "gift",
+        "typed": "",
+        "expect": [
+          "Duit raya"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
+          }
+        ],
+        "type": "income",
+        "categoryId": null,
+        "source": null,
+        "typed": "",
+        "expect": [
+          "Salary"
+        ]
+      },
+      {
+        "transactions": [
+          {
+            "note": "Monthly groceries",
+            "date": "2026-11-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "monthly  groceries ",
+            "date": "2026-11-20",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Monthly groceries",
+            "date": "2026-12-01",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-05",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Pasar malam",
+            "date": "2026-11-25",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Giant",
+            "date": "2026-11-10",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-02",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "Lunch money",
+            "date": "2026-12-03",
+            "time": "12:10",
+            "categoryId": "lunch"
+          },
+          {
+            "note": "",
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "date": "2026-12-03",
+            "categoryId": "groceries"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "A",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "b",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "B",
+            "date": "2026-11-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-01",
+            "categoryId": "x"
+          },
+          {
+            "note": "c",
+            "date": "2026-10-02",
+            "categoryId": "x"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-01",
+            "categoryId": "food"
+          },
+          {
+            "note": "Mamak",
+            "date": "2026-11-02",
+            "categoryId": "food"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-11-25"
+          },
+          {
+            "type": "income",
+            "note": "Salary",
+            "date": "2026-10-25",
+            "source": "earned"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-01",
+            "source": "gift"
+          },
+          {
+            "type": "income",
+            "note": "Duit raya",
+            "date": "2026-04-02",
+            "source": "gift"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-03"
+          },
+          {
+            "type": "transfer",
+            "note": "Top up",
+            "date": "2026-11-04"
+          }
+        ],
+        "type": "transfer",
+        "categoryId": null,
+        "source": null,
+        "typed": "",
+        "expect": [
+          "Top up"
         ]
       }
     ]

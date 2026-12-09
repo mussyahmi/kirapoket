@@ -6,8 +6,8 @@
  * the `list` cases in `fixtures/balance.json`.
  */
 
-import { whoseMoneyLabel } from "./income.ts";
-import type { Category, Transaction } from "./types.ts";
+import { DEFAULT_INCOME_SOURCE, whoseMoneyLabel } from "./income.ts";
+import type { Category, IncomeSource, Transaction } from "./types.ts";
 
 /** Ringgit as the web prints them everywhere: "RM 1,234.50", "-RM 12.00". */
 export function formatRinggit(n: number): string {
@@ -194,20 +194,39 @@ function noteKey(note: string): string {
 }
 
 /**
+ * What a note is offered for: the form's type, its picked category (null
+ * when none is picked, or for income and transfers, which have none) and,
+ * for income, its source.
+ */
+export type NoteMatch = {
+  type: Transaction["type"];
+  categoryId: string | null;
+  source?: IncomeSource;
+};
+
+/**
  * Notes worth offering again under the note field: written twice or more,
- * in the picked category (any, when none is picked), narrowed to what is
- * typed so far and dropped once the typed note already matches. Most used
- * first, then most recently used; each shown as it was last written.
+ * on the same type of transaction, in the picked category (any, when none
+ * is picked) and for income from the same source (missing is earned), so a
+ * salary is never offered the mamak. Narrowed to what is typed so far and
+ * dropped once the typed note already matches. Most used first, then most
+ * recently used; each shown as it was last written.
  */
 export function repeatedNotes(
-  txs: Pick<Transaction, "note" | "categoryId" | "date" | "time">[],
-  categoryId: string | null,
+  txs: (Pick<Transaction, "note" | "categoryId" | "date" | "time" | "source"> & {
+    type?: Transaction["type"];
+  })[],
+  match: NoteMatch,
   typed: string,
   limit = 4,
 ): string[] {
+  const { type, categoryId } = match;
+  const source = match.source ?? DEFAULT_INCOME_SOURCE;
   const groups = new Map<string, { count: number; last: string; text: string }>();
   for (const tx of txs) {
+    if ((tx.type ?? "expense") !== type) continue;
     if (categoryId && tx.categoryId !== categoryId) continue;
+    if (type === "income" && (tx.source ?? DEFAULT_INCOME_SOURCE) !== source) continue;
     const key = noteKey(tx.note ?? "");
     if (!key) continue;
     const when = `${tx.date}T${tx.time ?? "00:00"}`;
