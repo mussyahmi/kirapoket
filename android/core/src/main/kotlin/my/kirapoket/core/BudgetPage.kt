@@ -147,7 +147,7 @@ fun budgetTree(categories: List<Category>, active: List<Category>, txs: List<Tra
                 spent = spent,
                 budgetedSpent = lines.fold(0.0) { s, l -> if (l.budget > 0) s + l.spent else s },
                 items = items,
-                usedUp = items.filter { it.budget > 0 && it.budget - it.spent == 0.0 }.map { it.id },
+                usedUp = items.filter { isUsedUp(it.budget, it.spent) }.map { it.id },
             )
         }
         if (groups.isEmpty()) continue

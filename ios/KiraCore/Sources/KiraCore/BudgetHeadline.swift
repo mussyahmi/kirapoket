@@ -22,10 +22,19 @@ public struct BudgetHeadline: Equatable, Sendable {
     public let state: BudgetState
     public let lead: BudgetItem
     public let others: Int
+    /// The others in the lead's state, most urgent first.
+    public let rest: [BudgetItem]
 }
 
 /// Used from here on counts as running low.
 public let runningLow = 0.8
+
+/// The web's `isUsedUp`: spent to the last sen of its budget, so done (rent
+/// paid in full), not running low. Rounded as JS `Math.round` does (floor of
+/// x + 0.5), so binary noise still counts and a sen past is over.
+public func isUsedUp(_ budget: Double, _ spent: Double) -> Bool {
+    budget > 0 && ((budget - spent) * 100 + 0.5).rounded(.down) == 0
+}
 
 /// Every item (level 3) with its budget for the cycle and your own share spent
 /// on it, in the order given. `categories` are the active ones, `txs` the cycle's.
@@ -40,7 +49,7 @@ public func budgetItems(_ categories: [Category], _ txs: [Transaction], _ range:
 }
 
 public func budgetHeadline(_ items: [BudgetItem]) -> BudgetHeadline? {
-    let budgeted = items.filter { $0.budget > 0 }
+    let budgeted = items.filter { $0.budget > 0 && !isUsedUp($0.budget, $0.spent) }
     guard !budgeted.isEmpty else { return nil }
     func used(_ i: BudgetItem) -> Double { i.spent / i.budget }
     func stateOf(_ i: BudgetItem) -> BudgetState {
@@ -53,6 +62,6 @@ public func budgetHeadline(_ items: [BudgetItem]) -> BudgetHeadline? {
     }
     let lead = ranked[0]
     let state = stateOf(lead)
-    let others = state == .ok ? 0 : ranked.dropFirst().filter { stateOf($0) == state }.count
-    return BudgetHeadline(state: state, lead: lead, others: others)
+    let rest = state == .ok ? [] : Array(ranked.dropFirst().filter { stateOf($0) == state })
+    return BudgetHeadline(state: state, lead: lead, others: rest.count, rest: rest)
 }

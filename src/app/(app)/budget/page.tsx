@@ -231,6 +231,7 @@ export default function BudgetPage() {
   const [editAmount, setEditAmount] = useState("");
 
   const [selectedL3, setSelectedL3] = useState<Category | null>(null);
+  const [restOpen, setRestOpen] = useState(false);
   // Which summary row's explanation is showing (one at a time)
   const [openInfo, setOpenInfo] = useState<string | null>(null);
   const toggleInfo = (key: string) =>
@@ -587,16 +588,58 @@ export default function BudgetPage() {
                       : undefined
                 }
               />
-              <p className="pt-2 text-sm text-muted-foreground">
-                {headline.state === "ok"
-                  ? "Nothing is running low yet."
-                  : headline.others === 0
-                    ? headline.state === "over"
+              {headline.others === 0 && (
+                <p className="pt-2 text-sm text-muted-foreground">
+                  {headline.state === "ok"
+                    ? "Nothing is running low yet."
+                    : headline.state === "over"
                       ? "Everything else is within budget."
-                      : "Everything else has room."
-                    : `${headline.others} more ${headline.state === "over" ? "over budget" : "running low"}.`}
-              </p>
+                      : "Everything else has room."}
+                </p>
+              )}
             </button>
+            {/* "2 more running low" answers "which?" when tapped: the others
+                in the same state, most urgent first, each opening its own
+                sheet. Its own button, so it never opens the lead's sheet. */}
+            {headline.others > 0 && (
+              <div className="-mt-10 px-6 pb-4">
+                <button
+                  type="button"
+                  onClick={() => setRestOpen((o) => !o)}
+                  aria-expanded={restOpen}
+                  className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <ChevronDownIcon
+                    className={cn("size-4 transition-transform", restOpen && "rotate-180")}
+                  />
+                  {headline.others} more {headline.state === "over" ? "over budget" : "running low"}
+                </button>
+                {restOpen && (
+                  <ul className="divide-y divide-border">
+                    {headline.rest.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedL3(item.cat)}
+                          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-muted/50"
+                        >
+                          <span className="truncate">{item.cat.name}</span>
+                          <span
+                            className={cn(
+                              "shrink-0 font-medium tabular-nums",
+                              headline.state === "over" && "text-danger",
+                            )}
+                          >
+                            {fmt(Math.abs(item.budget - item.spent))}{" "}
+                            {headline.state === "over" ? "over" : "left"}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </Card>
         )}
 

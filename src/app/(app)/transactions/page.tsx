@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import {
   dayNet,
   dayNetLabel,
@@ -42,7 +44,7 @@ import {
   recentCycleRanges,
   salaryCycleRange,
 } from "@/lib/cycle";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Select,
@@ -88,6 +90,7 @@ function TransactionsPage() {
   const {
     transactions,
     accounts,
+    activeAccounts,
     categories,
     debts,
     userProfile,
@@ -108,6 +111,9 @@ function TransactionsPage() {
   // No transactions at all is a different situation from no results for the
   // current filters — the toolbar is hidden entirely in the first case.
   const hasAnyTransactions = transactions.length > 0;
+  // Logging needs an account, so with none the + is hidden and the empty
+  // page points to Accounts instead.
+  const canLog = activeAccounts.length > 0;
 
   // Filters live in the URL, so back, refresh and the home summary links all
   // land on the same view. Read once here; written back further down.
@@ -745,10 +751,11 @@ function TransactionsPage() {
             <div className="space-y-1">
               <p className="text-base font-semibold">No transactions yet</p>
               <p className="mx-auto max-w-[32ch] text-sm text-muted-foreground">
-                Log your first expense or income and it will show up here,
-                grouped by day.
+                {canLog
+                  ? "Log your first expense or income and it will show up here, grouped by day."
+                  : "Add an account first, like Cash or your bank, then log your first expense or income here."}
               </p>
-              {!isReadOnly && (
+              {!isReadOnly && canLog && (
                 <p className="text-sm text-muted-foreground md:hidden">
                   Tap + to log your first one.
                 </p>
@@ -756,10 +763,18 @@ function TransactionsPage() {
             </div>
             {/* On a phone the + in the bottom bar is the way in, as on iOS
                 and Android; the desktop sidebar has no +, so it keeps a button. */}
-            {!isReadOnly && (
+            {!isReadOnly && canLog && (
               <Button className="hidden gap-2 md:inline-flex" onClick={openAdd}>
                 <PlusIcon /> Add your first transaction
               </Button>
+            )}
+            {!isReadOnly && !canLog && (
+              <Link
+                href="/accounts"
+                className={buttonVariants({ variant: "outline" })}
+              >
+                Add an account
+              </Link>
             )}
           </div>
         ) : showingDefaultCycle ? (

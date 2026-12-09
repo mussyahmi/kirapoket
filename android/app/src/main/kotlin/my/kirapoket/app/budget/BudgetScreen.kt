@@ -130,7 +130,7 @@ fun BudgetScreen(
                 }
             }
         }
-        headline?.let { h -> item(key = "answer") { AnswerCard(h.state, h.lead, h.others) } }
+        headline?.let { h -> item(key = "answer") { AnswerCard(h.state, h.lead, h.rest) } }
         item(key = "summary") {
             SummaryCard(
                 mode = mode,
@@ -144,7 +144,11 @@ fun BudgetScreen(
 }
 
 @Composable
-private fun AnswerCard(state: BudgetState, lead: my.kirapoket.core.BudgetItem, others: Int) {
+private fun AnswerCard(
+    state: BudgetState,
+    lead: my.kirapoket.core.BudgetItem,
+    rest: List<my.kirapoket.core.BudgetItem>,
+) {
     val space = KiraTheme.spacing
     val colors = KiraTheme.colors
     val scheme = MaterialTheme.colorScheme
@@ -180,17 +184,74 @@ private fun AnswerCard(state: BudgetState, lead: my.kirapoket.core.BudgetItem, o
                 },
                 modifier = Modifier.padding(top = space.md),
             )
-            Text(
-                when {
-                    state == BudgetState.OK -> "Nothing is running low yet."
-                    others == 0 && over -> "Everything else is within budget."
-                    others == 0 -> "Everything else has room."
-                    else -> "$others more ${if (over) "over budget" else "running low"}."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = space.sm),
-            )
+            if (rest.isEmpty()) {
+                Text(
+                    when {
+                        state == BudgetState.OK -> "Nothing is running low yet."
+                        over -> "Everything else is within budget."
+                        else -> "Everything else has room."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = space.sm),
+                )
+            } else {
+                // The others in the same state fold open under the lead, so
+                // "2 more running low" names them instead of leaving a count.
+                var restOpen by rememberSaveable { mutableStateOf(false) }
+                val what = if (over) "over budget" else "running low"
+                Row(
+                    Modifier
+                        .padding(top = space.xs)
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = if (restOpen) "Hide" else "Show",
+                            onClick = { restOpen = !restOpen },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(space.sm),
+                ) {
+                    Icon(
+                        painterResource(R.drawable.ic_chevron_down),
+                        null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(14.dp).rotate(if (restOpen) 180f else 0f),
+                    )
+                    Text(
+                        "${rest.size} more $what",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = scheme.onSurfaceVariant,
+                    )
+                }
+                if (restOpen) {
+                    Column {
+                        rest.forEachIndexed { i, item ->
+                            if (i > 0) HorizontalDivider(color = scheme.onSurfaceVariant.copy(alpha = 0.2f))
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(space.md),
+                            ) {
+                                Text(
+                                    item.name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    "${formatRinggit(kotlin.math.abs(item.budget - item.spent))} ${if (over) "over" else "left"}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = if (over) colors.danger else scheme.onSurface,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

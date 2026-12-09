@@ -20,7 +20,6 @@ import {
   CoffeeIcon,
   PlusIcon,
   SparklesIcon,
-  LockIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { useTheme } from "next-themes";
@@ -28,7 +27,6 @@ import { useApp, ADMIN_UID } from "@/contexts/AppContext";
 import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
-import { toast } from "sonner";
 import { HEADER_GLASS, HEADER_PLAIN, useScrolled } from "@/hooks/useScrolled";
 import { useViewportGap } from "@/hooks/useViewportGap";
 import { cn } from "@/lib/utils";
@@ -43,18 +41,13 @@ import pkg from "../../../package.json";
 // is what fits beside the add circle on a phone; Budget opens from its card
 // on Home instead, as Accounts does.
 const bottomNavItems = [
-  { href: "/home", label: "Home", icon: HomeIcon, requiresSetup: false },
-  {
-    href: "/transactions",
-    label: "Transactions",
-    icon: ArrowLeftRightIcon,
-    requiresSetup: true,
-  },
-  { href: "/debts", label: "Debts", icon: HandCoinsIcon, requiresSetup: false },
+  { href: "/home", label: "Home", icon: HomeIcon },
+  { href: "/transactions", label: "Transactions", icon: ArrowLeftRightIcon },
+  { href: "/debts", label: "Debts", icon: HandCoinsIcon },
 ];
 
 // On the desktop sidebar, where there is room, Budget sits with them.
-const budgetItem = { href: "/budget", label: "Budget", icon: BarChart3Icon, requiresSetup: false };
+const budgetItem = { href: "/budget", label: "Budget", icon: BarChart3Icon };
 
 // Header menu — less-visited pages
 const menuItems = [
@@ -144,7 +137,6 @@ export function AppShell({
     userProfile,
     activeAccounts,
     debts,
-    transactions,
     loadingProfile,
     loadingAccounts,
     isViewingPartner,
@@ -166,11 +158,9 @@ export function AppShell({
   // when the user asks for reduced motion.
   const [reducedMotion, setReducedMotion] = useState(false);
 
-  // Setup-gated tabs unlock once setup is done — but never re-lock once transactions exist
-  // Logging only needs an account now — salary day is optional (defaults to a
-  // calendar-ish cycle) so users aren't walled off before seeing any value.
+  // Logging only needs an account. Every tab stays open regardless: an
+  // empty Transactions page says to add an account, as the phones do.
   const setupComplete = activeAccounts.length > 0;
-  const setupGated = !setupComplete && transactions.length === 0;
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
@@ -237,9 +227,7 @@ export function AppShell({
     href,
     label,
     icon: Icon,
-    requiresSetup,
   }: (typeof bottomNavItems)[number]) => {
-    const disabled = requiresSetup && setupGated;
     const active = isActive(href);
     const pillCls = cn(
       // active:scale-95 is the only tap acknowledgement on iOS, where
@@ -253,32 +241,7 @@ export function AppShell({
         {label}
       </span>
     );
-    // #17 — a gated tab reads as locked and says why when tapped.
-    return disabled ? (
-      <button
-        key={href}
-        type="button"
-        aria-label={`${label}, add an account first`}
-        onClick={() => {
-          toast.info("Add an account first to start logging transactions.", {
-            id: "nav-locked",
-          });
-        }}
-        className="flex flex-1 min-w-0 items-center justify-center select-none"
-      >
-        <span
-          className={cn(pillCls, "opacity-40 text-muted-foreground")}
-        >
-          <span className="relative">
-            <Icon className={cn("transition-all duration-300", iconSize)} />
-            <span className="absolute -right-1 -bottom-1 flex size-3 items-center justify-center rounded-full bg-muted">
-              <LockIcon className="size-2 text-muted-foreground" />
-            </span>
-          </span>
-          {labelEl}
-        </span>
-      </button>
-    ) : (
+    return (
       <Link
         key={href}
         href={href}
@@ -349,20 +312,8 @@ export function AppShell({
           </div>
         )}
         <nav className="flex-1 px-2 py-3 space-y-0.5">
-          {allNavItems.map(({ href, label, icon: Icon, ...rest }) => {
-            const disabled =
-              ("requiresSetup" in rest ? rest.requiresSetup : false) &&
-              setupGated;
-            return disabled ? (
-              <span
-                key={href}
-                title="Complete setup first"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground cursor-not-allowed select-none opacity-50"
-              >
-                <Icon className="size-4 shrink-0" />
-                {label}
-              </span>
-            ) : (
+          {allNavItems.map(({ href, label, icon: Icon }) => {
+            return (
               <Link
                 key={href}
                 href={href}

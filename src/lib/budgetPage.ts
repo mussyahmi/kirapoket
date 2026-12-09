@@ -11,6 +11,7 @@
 import type { Category, Transaction } from "./types.ts";
 import type { CycleRange } from "./cycle.ts";
 import { effectiveCatBudget } from "./budget.ts";
+import { isUsedUp } from "./budgetHeadline.ts";
 import { isOwnExpense, ownShare, sumEarnedIncome } from "./income.ts";
 
 export type BudgetPlan = {
@@ -153,7 +154,7 @@ export function budgetTree(
         spent,
         budgetedSpent: lines.reduce((s, l) => (l.budget > 0 ? s + l.spent : s), 0),
         items,
-        usedUp: items.filter((l) => l.budget > 0 && l.budget - l.spent === 0).map((l) => l.id),
+        usedUp: items.filter((l) => isUsedUp(l.budget, l.spent)).map((l) => l.id),
       });
     }
     if (groups.length === 0) continue;

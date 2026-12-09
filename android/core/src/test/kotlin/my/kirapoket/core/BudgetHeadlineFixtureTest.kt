@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 /** Budget's and Home's headline against `fixtures/money.json` (`budgetHeadline`). */
 class BudgetHeadlineFixtureTest {
     @Serializable data class Item(val id: String, val budget: Double, val spent: Double)
-    @Serializable data class Expect(val state: String, val lead: String, val others: Int)
+    @Serializable data class Expect(val state: String, val lead: String, val others: Int, val rest: List<String>)
     @Serializable data class Case(val name: String, val items: List<Item>, val expect: Expect? = null)
     @Serializable data class Section(val items: List<Item>, val expect: Expect? = null, val cases: List<Case>)
     @Serializable data class Cycle(val start: String, val end: String)
@@ -25,7 +25,7 @@ class BudgetHeadlineFixtureTest {
         Json { ignoreUnknownKeys = true }.decodeFromString<Fixture>(text)
     }
 
-    private fun BudgetHeadline?.wire() = this?.let { Expect(it.state.wire, it.lead.id, it.others) }
+    private fun BudgetHeadline?.wire() = this?.let { Expect(it.state.wire, it.lead.id, it.others, it.rest.map { r -> r.id }) }
 
     @Test
     fun `items are the scenario's budgets against own spending`() {

@@ -14,10 +14,19 @@ data class BudgetItem(val id: String, val name: String, val budget: Double, val 
 
 enum class BudgetState(val wire: String) { OVER("over"), LOW("low"), OK("ok") }
 
-data class BudgetHeadline(val state: BudgetState, val lead: BudgetItem, val others: Int)
+/** [rest] is the others in the lead's state, most urgent first; [others] is how many. */
+data class BudgetHeadline(val state: BudgetState, val lead: BudgetItem, val others: Int, val rest: List<BudgetItem>)
 
 /** Used from here on counts as running low. */
 const val RUNNING_LOW = 0.8
+
+/**
+ * The web's `isUsedUp`: spent to the last sen of its budget, so done (rent
+ * paid in full), not running low. Rounded as JS `Math.round` does (floor of
+ * x + 0.5), so binary noise still counts and a sen past is over.
+ */
+fun isUsedUp(budget: Double, spent: Double): Boolean =
+    budget > 0 && kotlin.math.floor((budget - spent) * 100 + 0.5) == 0.0
 
 /**
  * Every item (level 3) with its budget for the cycle and your own share spent
@@ -35,7 +44,7 @@ fun budgetItems(categories: List<Category>, txs: List<Transaction>, range: Cycle
 }
 
 fun budgetHeadline(items: List<BudgetItem>): BudgetHeadline? {
-    val budgeted = items.filter { it.budget > 0 }
+    val budgeted = items.filter { it.budget > 0 && !isUsedUp(it.budget, it.spent) }
     if (budgeted.isEmpty()) return null
     fun used(i: BudgetItem) = i.spent / i.budget
     fun stateOf(i: BudgetItem) = when {
@@ -51,6 +60,6 @@ fun budgetHeadline(items: List<BudgetItem>): BudgetHeadline? {
     }
     val lead = ranked.first()
     val state = stateOf(lead)
-    val others = if (state == BudgetState.OK) 0 else ranked.drop(1).count { stateOf(it) == state }
-    return BudgetHeadline(state, lead, others)
+    val rest = if (state == BudgetState.OK) emptyList() else ranked.drop(1).filter { stateOf(it) == state }
+    return BudgetHeadline(state, lead, rest.size, rest)
 }

@@ -144,7 +144,7 @@ public func budgetTree(_ categories: [Category], _ active: [Category], _ txs: [T
                 id: g.id, name: g.name, budget: budget, spent: spent,
                 budgetedSpent: lines.reduce(0.0) { $1.budget > 0 ? $0 + $1.spent : $0 },
                 items: items,
-                usedUp: items.filter { $0.budget > 0 && $0.budget - $0.spent == 0 }.map(\.id)
+                usedUp: items.filter { isUsedUp($0.budget, $0.spent) }.map(\.id)
             ))
         }
         if groups.isEmpty { continue }

@@ -16,6 +16,7 @@ struct BudgetView: View {
     @State private var openInfo: String?
     @State private var openRoots: Set<String>?
     @State private var openGroups: Set<String> = []
+    @State private var restOpen = false
     private let space = KiraTheme.spacing
 
     var body: some View {
@@ -71,32 +72,69 @@ struct BudgetView: View {
         let over = h.state == .over
         return KiraCard(padding: space.xl) {
             VStack(alignment: .leading, spacing: space.xs) {
-                Text(h.state == .over ? "OVER BUDGET" : h.state == .low ? "RUNNING LOW" : "ON TRACK")
-                    .font(KiraTheme.font("xs", .medium)).tracking(0.6).muted()
-                Text(formatRinggit(abs(h.lead.budget - h.lead.spent)))
-                    .font(KiraTheme.font("4xl", .bold))
-                    .foregroundStyle(KiraTheme.color(over ? "danger" : "card-foreground"))
-                    .minimumScaleFactor(0.6).lineLimit(1)
-                Text(over ? "over the \(formatRinggit(h.lead.budget)) budget for \(h.lead.name)"
-                          : "left of \(formatRinggit(h.lead.budget)) for \(h.lead.name)")
-                    .font(KiraTheme.font("sm")).padding(.top, space.xs)
-                Meter(spent: h.lead.spent, total: h.lead.budget,
-                      color: KiraTheme.color(over ? "danger" : h.state == .low ? "warning" : "primary"))
-                    .padding(.top, space.md)
-                Text(answerCaption(h)).font(KiraTheme.font("sm")).muted().padding(.top, space.sm)
+                VStack(alignment: .leading, spacing: space.xs) {
+                    Text(h.state == .over ? "OVER BUDGET" : h.state == .low ? "RUNNING LOW" : "ON TRACK")
+                        .font(KiraTheme.font("xs", .medium)).tracking(0.6).muted()
+                    Text(formatRinggit(abs(h.lead.budget - h.lead.spent)))
+                        .font(KiraTheme.font("4xl", .bold))
+                        .foregroundStyle(KiraTheme.color(over ? "danger" : "card-foreground"))
+                        .minimumScaleFactor(0.6).lineLimit(1)
+                    Text(over ? "over the \(formatRinggit(h.lead.budget)) budget for \(h.lead.name)"
+                              : "left of \(formatRinggit(h.lead.budget)) for \(h.lead.name)")
+                        .font(KiraTheme.font("sm")).padding(.top, space.xs)
+                    Meter(spent: h.lead.spent, total: h.lead.budget,
+                          color: KiraTheme.color(over ? "danger" : h.state == .low ? "warning" : "primary"))
+                        .padding(.top, space.md)
+                    if h.rest.isEmpty {
+                        Text(answerCaption(h)).font(KiraTheme.font("sm")).muted().padding(.top, space.sm)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+                if !h.rest.isEmpty { restFold(h.rest, over: over) }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private func answerCaption(_ h: BudgetHeadline) -> String {
-        switch (h.state, h.others) {
-        case (.ok, _): "Nothing is running low yet."
-        case (.over, 0): "Everything else is within budget."
-        case (_, 0): "Everything else has room."
-        case (.over, let n): "\(n) more over budget."
-        case (_, let n): "\(n) more running low."
+        switch h.state {
+        case .ok: "Nothing is running low yet."
+        case .over: "Everything else is within budget."
+        case .low: "Everything else has room."
         }
+    }
+
+    /// The others in the lead's state fold open under it, so "2 more running
+    /// low" names them instead of leaving a count.
+    private func restFold(_ rest: [BudgetItem], over: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button { restOpen.toggle() } label: {
+                HStack(spacing: space.sm) {
+                    Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).muted()
+                        .rotationEffect(.degrees(restOpen ? 180 : 0))
+                    Text("\(rest.count) more \(over ? "over budget" : "running low")")
+                        .font(KiraTheme.font("sm")).muted()
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: KiraTheme.touchTarget).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(restOpen ? "Hides them" : "Shows them")
+            if restOpen {
+                ForEach(Array(rest.enumerated()), id: \.element.id) { i, item in
+                    if i > 0 { Divider() }
+                    HStack(spacing: space.md) {
+                        Text(item.name).font(KiraTheme.font("sm")).lineLimit(1)
+                        Spacer(minLength: space.sm)
+                        Text("\(formatRinggit(abs(item.budget - item.spent))) \(over ? "over" : "left")")
+                            .font(KiraTheme.font("sm", .medium)).monospacedDigit()
+                            .foregroundStyle(KiraTheme.color(over ? "danger" : "card-foreground"))
+                    }
+                    .frame(minHeight: KiraTheme.touchTarget)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(.top, space.xs)
     }
 
     // MARK: Summary

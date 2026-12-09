@@ -4,10 +4,14 @@
  *
  * - **over**: some item has spent past its budget; the furthest over leads.
  * - **low**: none over, but one has used 80% or more; the most used leads.
+ * - An item spent to the exact sen is **used up**: done, like rent paid in
+ *   full, so it never leads and is never counted. The Budget page folds the
+ *   same items away.
  * - **ok**: everything under 80%; the closest still leads, so the card always
  *   says which one to watch.
  *
- * `others` counts the rest in the same state, for "and 2 more".
+ * `others` counts the rest in the same state, for "and 2 more"; `rest` is
+ * those items, most urgent first, for the list that line unfolds.
  */
 
 import type { Category, Transaction } from "./types.ts";
@@ -46,15 +50,24 @@ export type BudgetHeadline = {
   state: "over" | "low" | "ok";
   lead: BudgetItem;
   others: number;
+  rest: BudgetItem[];
 };
+
+/**
+ * Spent to the last sen of its budget: done, not running low. To the sen, so
+ * binary noise in a sum (0.1 + 0.2) still counts; a sen past is over.
+ */
+export function isUsedUp(budget: number, spent: number): boolean {
+  return budget > 0 && Math.round((budget - spent) * 100) === 0;
+}
 
 /** Used from here on counts as running low. */
 export const RUNNING_LOW = 0.8;
 
 export function budgetHeadline<T extends BudgetItem>(
   items: T[],
-): { state: BudgetHeadline["state"]; lead: T; others: number } | null {
-  const budgeted = items.filter((i) => i.budget > 0);
+): { state: BudgetHeadline["state"]; lead: T; others: number; rest: T[] } | null {
+  const budgeted = items.filter((i) => i.budget > 0 && !isUsedUp(i.budget, i.spent));
   if (budgeted.length === 0) return null;
 
   const used = (i: BudgetItem) => i.spent / i.budget;
@@ -68,7 +81,6 @@ export function budgetHeadline<T extends BudgetItem>(
   );
   const lead = ranked[0];
   const state = stateOf(lead);
-  const others =
-    state === "ok" ? 0 : ranked.slice(1).filter((i) => stateOf(i) === state).length;
-  return { state, lead, others };
+  const rest = state === "ok" ? [] : ranked.slice(1).filter((i) => stateOf(i) === state);
+  return { state, lead, others: rest.length, rest };
 }

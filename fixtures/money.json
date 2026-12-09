@@ -2117,7 +2117,7 @@
     ]
   },
   "budgetHeadline": {
-    "why": "Budget's top card and Home's Budget card: each item's budget for the cycle (per-day ones over its weekdays) against your own share spent on it, then the one to watch. Over beats running low (80% used or more) beats on track; the most used leads, a tie to the bigger amount over, then the order given; others counts the rest in the lead's state. Items with no budget never lead.",
+    "why": "Budget's top card and Home's Budget card: each item's budget for the cycle (per-day ones over its weekdays) against your own share spent on it, then the one to watch. An item spent to the exact sen is used up (done, like rent paid in full) and is left out entirely. Over beats running low (80% used or more) beats on track; the most used leads, a tie to the bigger amount over, then the order given; others counts the rest in the lead's state, and rest lists them, most urgent first. Items with no budget never lead.",
     "items": [
       {
         "id": "celcom",
@@ -2130,11 +2130,7 @@
         "spent": 0
       }
     ],
-    "expect": {
-      "state": "low",
-      "lead": "celcom",
-      "others": 0
-    },
+    "expect": null,
     "cases": [
       {
         "name": "over: furthest over leads",
@@ -2158,7 +2154,44 @@
         "expect": {
           "state": "over",
           "lead": "rest",
-          "others": 1
+          "others": 1,
+          "rest": [
+            "fuel"
+          ]
+        }
+      },
+      {
+        "name": "rest: the lead's state only, most urgent first",
+        "items": [
+          {
+            "id": "fuel",
+            "budget": 100,
+            "spent": 130
+          },
+          {
+            "id": "food",
+            "budget": 600,
+            "spent": 485
+          },
+          {
+            "id": "rest",
+            "budget": 150,
+            "spent": 235
+          },
+          {
+            "id": "gym",
+            "budget": 50,
+            "spent": 60
+          }
+        ],
+        "expect": {
+          "state": "over",
+          "lead": "rest",
+          "others": 2,
+          "rest": [
+            "fuel",
+            "gym"
+          ]
         }
       },
       {
@@ -2183,7 +2216,10 @@
         "expect": {
           "state": "low",
           "lead": "health",
-          "others": 1
+          "others": 1,
+          "rest": [
+            "food"
+          ]
         }
       },
       {
@@ -2203,23 +2239,88 @@
         "expect": {
           "state": "ok",
           "lead": "b",
-          "others": 0
+          "others": 0,
+          "rest": []
         }
       },
       {
-        "name": "exactly at budget is low",
+        "name": "used up to the sen is done, never leads",
         "items": [
           {
-            "id": "a",
-            "budget": 100,
-            "spent": 100
+            "id": "rent",
+            "budget": 1200,
+            "spent": 1200
+          },
+          {
+            "id": "groc",
+            "budget": 350,
+            "spent": 345
+          },
+          {
+            "id": "fuel",
+            "budget": 250,
+            "spent": 165
           }
         ],
         "expect": {
           "state": "low",
-          "lead": "a",
-          "others": 0
+          "lead": "groc",
+          "others": 0,
+          "rest": []
         }
+      },
+      {
+        "name": "binary noise still counts as used up",
+        "items": [
+          {
+            "id": "rent",
+            "budget": 0.3,
+            "spent": 0.30000000000000004
+          },
+          {
+            "id": "b",
+            "budget": 100,
+            "spent": 10
+          }
+        ],
+        "expect": {
+          "state": "ok",
+          "lead": "b",
+          "others": 0,
+          "rest": []
+        }
+      },
+      {
+        "name": "a sen past the budget is over",
+        "items": [
+          {
+            "id": "a",
+            "budget": 100,
+            "spent": 100.01
+          }
+        ],
+        "expect": {
+          "state": "over",
+          "lead": "a",
+          "others": 0,
+          "rest": []
+        }
+      },
+      {
+        "name": "everything budgeted used up",
+        "items": [
+          {
+            "id": "rent",
+            "budget": 1200,
+            "spent": 1200
+          },
+          {
+            "id": "a",
+            "budget": 0,
+            "spent": 50
+          }
+        ],
+        "expect": null
       },
       {
         "name": "tie: bigger amount over, then order",
@@ -2243,7 +2344,11 @@
         "expect": {
           "state": "over",
           "lead": "b",
-          "others": 2
+          "others": 2,
+          "rest": [
+            "c",
+            "a"
+          ]
         }
       },
       {
@@ -2263,7 +2368,8 @@
         "expect": {
           "state": "ok",
           "lead": "b",
-          "others": 0
+          "others": 0,
+          "rest": []
         }
       },
       {

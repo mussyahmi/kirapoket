@@ -8,6 +8,7 @@ import {
 } from "@/lib/budget";
 import { cn } from "@/lib/utils";
 import { SpendMeter } from "@/components/common/SpendMeter";
+import { RUNNING_LOW } from "@/lib/budgetHeadline";
 
 /**
  * What a level-3 category is worth knowing at a glance: its budget, when its
@@ -49,7 +50,11 @@ export function CategoryDetailRows({
         ? "exact"
         : remaining < 0
           ? "over"
-          : "under";
+          : (spent ?? 0) / budgetTotal >= RUNNING_LOW
+            ? // The same line Budget's top card draws: 80% used is amber
+              // there, so it can't read green here.
+              "low"
+            : "under";
 
   const hasAnything =
     hasBudget ||
@@ -84,9 +89,11 @@ export function CategoryDetailRows({
                   "text-2xl font-bold tabular-nums",
                   state === "over"
                     ? "text-danger"
-                    : state === "under"
-                      ? "text-success"
-                      : "",
+                    : state === "low"
+                      ? "text-warning-strong"
+                      : state === "under"
+                        ? "text-success"
+                        : "",
                 )}
               >
                 {state === "none"
@@ -119,7 +126,7 @@ export function CategoryDetailRows({
               barClassName={
                 state === "over"
                   ? "bg-danger"
-                  : state === "exact"
+                  : state === "exact" || state === "low"
                     ? "bg-warning"
                     : "bg-success"
               }

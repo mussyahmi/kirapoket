@@ -51,6 +51,19 @@ final class ScreenTour: XCTestCase {
         }
     }
 
+    /// The answer card's "N more running low" folds open to name them.
+    /// Skipped quietly when the account has nothing else running low.
+    func testBudgetFold() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraBudget", theme.arg])
+            let fold = app.buttons.matching(NSPredicate(format: "label MATCHES '.*[0-9]+ more (running low|over budget).*'")).firstMatch
+            guard fold.waitForExistence(timeout: 10) else { continue }
+            fold.tap()
+            sleep(1)
+            shot("\(theme)-budget-fold", app)
+        }
+    }
+
     /// Not a screenshot: tapping Home while on Budget goes back to Home,
     /// as tapping the selected tab does across iOS. Demo data.
     func testHomeTabLeavesBudget() {

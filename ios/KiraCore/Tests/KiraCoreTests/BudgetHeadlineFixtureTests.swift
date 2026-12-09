@@ -5,13 +5,13 @@ import XCTest
 /// (port of BudgetHeadlineFixtureTest.kt).
 final class BudgetHeadlineFixtureTests: XCTestCase {
     struct Item: Decodable { let id: String; let budget: Double; let spent: Double }
-    struct Expect: Decodable, Equatable { let state: String; let lead: String; let others: Int }
+    struct Expect: Decodable, Equatable { let state: String; let lead: String; let others: Int; let rest: [String] }
     struct Case: Decodable { let name: String; let items: [Item]; let expect: Expect? }
     struct Section: Decodable { let items: [Item]; let expect: Expect?; let cases: [Case] }
     struct Cycle: Decodable { let start: String; let end: String }
     struct Scenario: Decodable { let cycle: Cycle; let categories: [KiraCore.Category]; let transactions: [Transaction] }
 
-    func wire(_ h: BudgetHeadline?) -> Expect? { h.map { Expect(state: $0.state.rawValue, lead: $0.lead.id, others: $0.others) } }
+    func wire(_ h: BudgetHeadline?) -> Expect? { h.map { Expect(state: $0.state.rawValue, lead: $0.lead.id, others: $0.others, rest: $0.rest.map(\.id)) } }
 
     func testItemsAreTheScenariosBudgetsAgainstOwnSpending() {
         let s = Fixtures.decode(Scenario.self, "money", at: ["scenario"])

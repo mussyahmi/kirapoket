@@ -29,6 +29,24 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.25.2",
+    dateRange: "2026-12-09",
+    changes: [
+      {
+        type: "feat",
+        text: "On Budget, \"1 more running low\" now opens to name the others and how much is left in each, and tapping one opens its details",
+      },
+      {
+        type: "fix",
+        text: "A bill paid in full, like rent, no longer shows up as running low. An item nearly used up now shows amber in its details instead of green",
+      },
+      {
+        type: "fix",
+        text: "The Transactions tab is always open, even before you add an account. It no longer shows a lock for a moment while the app is loading",
+      },
+    ],
+  },
+  {
     version: "0.25.0",
     dateRange: "2026-12-07",
     changes: [
