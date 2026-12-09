@@ -54,6 +54,10 @@ const releases: Release[] = [
       },
       {
         type: "fix",
+        text: "On Home, Set date on \"Cycle start not recorded\" now saves when you keep the suggested date, instead of doing nothing",
+      },
+      {
+        type: "fix",
         text: "On iPhone, typing a note no longer hides the Note box under the keyboard; the form scrolls up so you can see what you type",
       },
       {

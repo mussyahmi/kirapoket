@@ -52,6 +52,7 @@ import {
   previousCycleRange,
   salaryCycleRange,
 } from "@/lib/cycle";
+import { startChangeAction } from "@/lib/cycleStart";
 import {
   Card,
   CardAction,
@@ -223,8 +224,11 @@ function DashboardPage() {
    */
   const requestStartChange = (key: string, date: string | null) => {
     setEditingStart(false);
-    if ((cycleStarts?.[key] ?? key) === (date ?? key)) return;
-    setPendingStart({ key, date });
+    const action = startChangeAction(cycleStarts?.[key], key, date);
+    if (action === "none") return;
+    // Confirming the usual date moves nothing, so it saves without asking.
+    if (action === "record") void saveStartChange({ key, date });
+    else setPendingStart({ key, date });
   };
 
   // Transactions between the old boundary and the new one change cycle. The
@@ -238,17 +242,20 @@ function DashboardPage() {
     return transactions.filter((t) => t.date >= a && t.date < b).length;
   }, [pendingStart, cycleStarts, transactions]);
 
-  const applyStartChange = async () => {
-    if (!pendingStart) return;
+  const applyStartChange = () => {
+    if (pendingStart) void saveStartChange(pendingStart);
+  };
+
+  const saveStartChange = async (change: { key: string; date: string | null }) => {
     setMarkingReceived(true);
     try {
-      if (pendingStart.date === null) {
-        await deleteCycleStart(userProfile!.uid, pendingStart.key);
+      if (change.date === null) {
+        await deleteCycleStart(userProfile!.uid, change.key);
       } else {
         await saveUserProfile({
           cycleStarts: {
             ...cycleStarts,
-            [pendingStart.key]: pendingStart.date,
+            [change.key]: change.date,
           },
         });
       }

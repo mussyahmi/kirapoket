@@ -241,14 +241,16 @@ private fun MenuRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            // The touch floor and no more: the web's and iPhone's menus are
+            // as compact, and 16sp rows read twice their size beside them.
+            .heightIn(min = 44.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.sm),
+            .padding(horizontal = KiraTheme.spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KiraTheme.spacing.md),
     ) {
-        Icon(painterResource(icon), null, tint = iconTint, modifier = Modifier.size(20.dp))
-        Text(text = label, style = MaterialTheme.typography.bodyLarge, color = textColor)
+        Icon(painterResource(icon), null, tint = iconTint, modifier = Modifier.size(18.dp))
+        Text(text = label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = textColor)
     }
 }
 
