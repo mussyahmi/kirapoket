@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -548,9 +549,9 @@ export default function CategoriesPage() {
     try {
       await setCategoryArchived(archiveTarget.id, !archiveTarget.archived);
       setArchiveTarget(null);
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't update the category. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't update the category. Nothing was changed."),
       );
     } finally {
       setArchiving(false);
@@ -731,9 +732,8 @@ export default function CategoriesPage() {
       }
       setDialogOpen(false);
     } catch (err) {
-      console.error("Failed to save category", err);
       toast.error(
-        "Couldn't save the category. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't save the category. Nothing was changed."),
       );
     } finally {
       setSaving(false);
@@ -770,9 +770,9 @@ export default function CategoriesPage() {
     try {
       await removeCategory(deleteTarget.id);
       toast.success("Category deleted.");
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't delete the category. Nothing was deleted. Check your connection and try again.",
+        saveFailed(err, "Couldn't delete the category. Nothing was deleted."),
       );
     } finally {
       setDeleting(false);

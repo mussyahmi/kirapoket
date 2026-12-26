@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -362,9 +363,8 @@ export default function BudgetPage() {
       toast.success("Category updated.");
       setL3EditOpen(false);
     } catch (err) {
-      console.error("Failed to save category", err);
       toast.error(
-        "Couldn't save the category. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't save the category. Nothing was changed."),
       );
     } finally {
       setL3EditSaving(false);
@@ -444,7 +444,14 @@ export default function BudgetPage() {
   // The Summary and the tree come from src/lib/budgetPage.ts, the same sums
   // the phone apps show.
   const plan = useMemo(
-    () => budgetPlan(categories, activeCategories, cycleTransactions, cycle, savedItems),
+    () =>
+      budgetPlan(
+        categories,
+        activeCategories,
+        cycleTransactions,
+        cycle,
+        savedItems,
+      ),
     [categories, activeCategories, cycleTransactions, cycle, savedItems],
   );
   const tree = useMemo(
@@ -610,9 +617,13 @@ export default function BudgetPage() {
                   className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ChevronDownIcon
-                    className={cn("size-4 transition-transform", restOpen && "rotate-180")}
+                    className={cn(
+                      "size-4 transition-transform",
+                      restOpen && "rotate-180",
+                    )}
                   />
-                  {headline.others} more {headline.state === "over" ? "over budget" : "running low"}
+                  {headline.others} more{" "}
+                  {headline.state === "over" ? "over budget" : "running low"}
                 </button>
                 {restOpen && (
                   <ul className="divide-y divide-border">
@@ -1077,8 +1088,8 @@ export default function BudgetPage() {
                               : null;
                           const l2over =
                             l2budget > 0 && l2budgetedSpent > l2budget;
-                          const l3sVisible = l2.items.map(
-                            (i) => catById.get(i.id)!,
+                          const l3sVisible = l2.items.map((i) =>
+                            catById.get(i.id)!,
                           );
                           // Only the finished rows fold away: a budget that
                           // is spent to the last ringgit, exactly the ones
@@ -1095,7 +1106,9 @@ export default function BudgetPage() {
                           const l2Open = expandedL2.has(l2.id);
                           const l3sShown = l2Open
                             ? l3sVisible
-                            : l3sVisible.filter((l3) => !l3sUsedUp.includes(l3));
+                            : l3sVisible.filter(
+                                (l3) => !l3sUsedUp.includes(l3),
+                              );
 
                           return (
                             <div key={l2.id} className="space-y-2">

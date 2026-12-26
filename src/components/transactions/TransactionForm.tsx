@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { format, parseISO, startOfDay, subDays, isSameDay } from "date-fns";
 import { toast } from "sonner";
@@ -882,11 +883,9 @@ export function TransactionForm({
       onDone(savedId);
     } catch (e) {
       toast.error(
-        e instanceof Error
-          ? e.message
-          : isEdit
-            ? "Couldn't save your changes. Nothing was changed. Check your connection and try again."
-            : "Couldn't add the transaction. Nothing was saved. Check your connection and try again.",
+        isEdit
+          ? saveFailed(e, "Couldn't save your changes. Nothing was changed.")
+          : saveFailed(e, "Couldn't add the transaction. Nothing was saved."),
       );
     } finally {
       setSubmitting(false);

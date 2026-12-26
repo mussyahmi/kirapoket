@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { Suspense, useState, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { format, parseISO, addMonths } from "date-fns";
@@ -65,7 +66,6 @@ const DEFAULT_FORM: DebtForm = {
   installmentAmount: "",
   accountId: "",
 };
-
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("ms-MY", {
@@ -584,8 +584,8 @@ function DebtsPage() {
         toast.success("Debt added.");
       }
       setDialogOpen(false);
-    } catch {
-      toast.error("Couldn't save the debt. Check your connection and try again.");
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't save the debt."));
     } finally {
       setSaving(false);
     }
@@ -603,9 +603,9 @@ function DebtsPage() {
         });
         toast.success("Marked as settled.");
       }
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't update the debt. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't update the debt. Nothing was changed."),
       );
     }
   };
@@ -616,9 +616,9 @@ function DebtsPage() {
     try {
       await removeDebt(deleteTarget.id);
       toast.success("Debt deleted.");
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't delete the debt. Nothing was deleted. Check your connection and try again.",
+        saveFailed(err, "Couldn't delete the debt. Nothing was deleted."),
       );
     } finally {
       setDeleting(false);
@@ -699,10 +699,8 @@ function DebtsPage() {
       }
       toast.success(`Paid ${fmt(total)} to ${personName}. All settled.`);
       setPayAllTarget(null);
-    } catch {
-      toast.error(
-        "Couldn't record the payment. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't record the payment."));
     } finally {
       setPaying(false);
     }
@@ -749,9 +747,7 @@ function DebtsPage() {
       return;
     }
     if (amt > payTarget.amount) {
-      toast.error(
-        `Can't be more than the ${fmt(payTarget.amount)} left.`,
-      );
+      toast.error(`Can't be more than the ${fmt(payTarget.amount)} left.`);
       return;
     }
     if (!payAccountId) {
@@ -839,10 +835,8 @@ function DebtsPage() {
         );
       }
       setPayTarget(null);
-    } catch {
-      toast.error(
-        "Couldn't record the payment. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't record the payment."));
     } finally {
       setPaying(false);
     }
@@ -899,10 +893,8 @@ function DebtsPage() {
       await editDebt(recordTarget.id, { transactionLinked: true });
       toast.success("Transaction recorded.");
       setRecordTarget(null);
-    } catch {
-      toast.error(
-        "Couldn't record the transaction. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't record the transaction."));
     } finally {
       setRecording(false);
     }
@@ -928,12 +920,16 @@ function DebtsPage() {
         <Card className="py-0">
           <CardContent className="space-y-1 p-6">
             <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">
-              {summary.lead.direction === "i_owe" ? "Still to pay" : "Owed to you"}
+              {summary.lead.direction === "i_owe"
+                ? "Still to pay"
+                : "Owed to you"}
             </p>
             <p className="text-4xl leading-none font-bold tabular-nums">
               {fmt(summary.lead.total)}
             </p>
-            <p className="pt-1 text-sm text-foreground">{summary.lead.people}</p>
+            <p className="pt-1 text-sm text-foreground">
+              {summary.lead.people}
+            </p>
             {summary.other && (
               <p className="text-sm text-muted-foreground">
                 <span className="tabular-nums">{fmt(summary.other.total)}</span>{" "}
@@ -1385,9 +1381,7 @@ function DebtsPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="pay-amount">
-                  {isIOweDialog
-                    ? "Amount to pay (RM)"
-                    : "Amount received (RM)"}
+                  {isIOweDialog ? "Amount to pay (RM)" : "Amount received (RM)"}
                 </Label>
                 <Input
                   id="pay-amount"

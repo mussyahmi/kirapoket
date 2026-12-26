@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import Link from "next/link";
 
 import {
@@ -545,8 +546,13 @@ function TransactionsPage() {
     try {
       await removeTransaction(target.id);
       toast.success("Transaction deleted.");
-    } catch {
-      toast.error("Couldn't delete the transaction. Nothing was deleted. Check your connection and try again.");
+    } catch (err) {
+      toast.error(
+        saveFailed(
+          err,
+          "Couldn't delete the transaction. Nothing was deleted.",
+        ),
+      );
     }
   };
 
@@ -799,7 +805,10 @@ function TransactionsPage() {
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {!isReadOnly && (
-                <Button className="hidden gap-2 md:inline-flex" onClick={openAdd}>
+                <Button
+                  className="hidden gap-2 md:inline-flex"
+                  onClick={openAdd}
+                >
                   <PlusIcon /> Add a transaction
                 </Button>
               )}
@@ -1035,7 +1044,8 @@ function TransactionsPage() {
                     <WalletIcon className="size-4 shrink-0 text-muted-foreground" />
                     {tx.type === "transfer" ? (
                       <span>
-                        {account?.name ?? UNKNOWN_ACCOUNT} → {toAccount?.name ?? UNKNOWN_ACCOUNT}
+                        {account?.name ?? UNKNOWN_ACCOUNT} →{" "}
+                        {toAccount?.name ?? UNKNOWN_ACCOUNT}
                       </span>
                     ) : (
                       <span>{account?.name ?? UNKNOWN_ACCOUNT}</span>
@@ -1160,8 +1170,8 @@ function TransactionsPage() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              It leaves your history, and your account balance moves back as
-              if it never happened. You can&apos;t undo this.
+              It leaves your history, and your account balance moves back as if
+              it never happened. You can&apos;t undo this.
             </p>
             <p className="text-sm text-muted-foreground">
               Your other transactions and accounts stay as they are.

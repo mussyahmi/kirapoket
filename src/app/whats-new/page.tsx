@@ -29,6 +29,20 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.25.3",
+    dateRange: "2026-12-27",
+    changes: [
+      {
+        type: "fix",
+        text: "Editing a debt with no monthly instalment now saves. Before, it showed an error asking you to check your connection, even though your connection was fine",
+      },
+      {
+        type: "fix",
+        text: "When a save fails, the message now asks you to check your connection only when that is the likely cause",
+      },
+    ],
+  },
+  {
     version: "0.25.2",
     dateRange: "2026-12-09",
     changes: [

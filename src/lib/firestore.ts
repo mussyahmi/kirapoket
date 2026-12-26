@@ -20,11 +20,8 @@ import {
   type WriteBatch,
 } from "firebase/firestore";
 import { db } from "./firebase";
-import {
-  cycleIndexOf,
-  salaryCycleRange,
-  type CycleOptions,
-} from "./cycle";
+import { forCreate, forUpdate } from "./writePayload";
+import { cycleIndexOf, salaryCycleRange, type CycleOptions } from "./cycle";
 import type { BalanceEffect } from "./balance";
 
 import type {
@@ -323,7 +320,9 @@ export async function updateUserProfile(
   data: Partial<UserProfile>,
 ): Promise<void> {
   const docRef = doc(db, "users", uid);
-  await setDoc(docRef, { uid, ...data }, { merge: true });
+  await setDoc(docRef, forUpdate({ uid, ...data }, deleteField), {
+    merge: true,
+  });
 }
 
 /**
@@ -356,7 +355,11 @@ export async function claimDefaultAccountSeed(uid: string): Promise<boolean> {
  * twice, which is a far cheaper mistake than losing it.
  */
 export async function markFirstTransactionForm(uid: string): Promise<void> {
-  await logActivity(uid, "transaction_start", "Opened the add transaction form");
+  await logActivity(
+    uid,
+    "transaction_start",
+    "Opened the add transaction form",
+  );
   await updateUserProfile(uid, { transactionFormSeen: true });
 }
 
@@ -421,7 +424,7 @@ export async function addAccount(
     userId,
     createdAt: Timestamp.now(),
   };
-  const ref = await addDoc(collection(db, "accounts"), payload);
+  const ref = await addDoc(collection(db, "accounts"), forCreate(payload));
   return { id: ref.id, ...payload } as Account;
 }
 
@@ -433,7 +436,7 @@ export async function updateAccount(
     data.balance !== undefined
       ? { ...data, balance: Math.round(data.balance * 100) / 100 }
       : data;
-  await updateDoc(doc(db, "accounts", id), payload);
+  await updateDoc(doc(db, "accounts", id), forUpdate(payload, deleteField));
 }
 
 export async function deleteAccount(id: string): Promise<void> {
@@ -460,12 +463,8 @@ export async function addCategory(
   userId: string,
   data: Omit<Category, "id" | "userId">,
 ): Promise<Category> {
-  // Strip undefined optional fields — Firestore rejects them
-  const payload: Record<string, unknown> = { userId };
-  for (const [k, v] of Object.entries(data)) {
-    if (v !== undefined) payload[k] = v;
-  }
-  const ref = await addDoc(collection(db, "categories"), payload);
+  const payload = { userId, ...data };
+  const ref = await addDoc(collection(db, "categories"), forCreate(payload));
   return { id: ref.id, ...payload } as Category;
 }
 
@@ -473,16 +472,8 @@ export async function updateCategory(
   id: string,
   data: Partial<Omit<Category, "id" | "userId">>,
 ): Promise<void> {
-  // Firestore rejects undefined outright, so an optional field the caller
-  // cleared has to be sent as deleteField(). Derived from the payload rather
-  // than a hand-written field list: the list fell behind when dueDay was added
-  // and every edit that left Due day empty failed. To leave a field untouched,
-  // omit the key instead of passing undefined.
-  const payload: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(data)) {
-    payload[k] = v === undefined ? deleteField() : v;
-  }
-  await updateDoc(doc(db, "categories", id), payload);
+  // A cleared field is deleted; to leave one untouched, omit the key.
+  await updateDoc(doc(db, "categories", id), forUpdate(data, deleteField));
 }
 
 export async function deleteCategory(id: string): Promise<void> {
@@ -541,16 +532,10 @@ export async function addTransaction(
   effect: BalanceEffect,
   activityDescription: string,
 ): Promise<Transaction> {
-  const payload: Record<string, unknown> = {
-    userId,
-    createdAt: Timestamp.now(),
-  };
-  for (const [k, v] of Object.entries(data)) {
-    if (v !== undefined) payload[k] = v;
-  }
+  const payload = { userId, createdAt: Timestamp.now(), ...data };
   const ref = doc(collection(db, "transactions"));
   const batch = writeBatch(db);
-  batch.set(ref, payload);
+  batch.set(ref, forCreate(payload));
   addSideEffects(batch, userId, effect, {
     type: "transaction_add",
     description: activityDescription,
@@ -566,12 +551,8 @@ export async function updateTransaction(
   effect: BalanceEffect,
   activityDescription: string,
 ): Promise<void> {
-  const payload: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(data)) {
-    payload[k] = v === undefined ? deleteField() : v;
-  }
   const batch = writeBatch(db);
-  batch.update(doc(db, "transactions", id), payload);
+  batch.update(doc(db, "transactions", id), forUpdate(data, deleteField));
   addSideEffects(batch, userId, effect, {
     type: "transaction_edit",
     description: activityDescription,
@@ -728,14 +709,8 @@ export async function addDebt(
   userId: string,
   data: Omit<Debt, "id" | "userId" | "createdAt">,
 ): Promise<Debt> {
-  const payload: Record<string, unknown> = {
-    userId,
-    createdAt: Timestamp.now(),
-  };
-  for (const [k, v] of Object.entries(data)) {
-    if (v !== undefined) payload[k] = v;
-  }
-  const ref = await addDoc(collection(db, "debts"), payload);
+  const payload = { userId, createdAt: Timestamp.now(), ...data };
+  const ref = await addDoc(collection(db, "debts"), forCreate(payload));
   return { id: ref.id, ...payload } as Debt;
 }
 
@@ -743,17 +718,10 @@ export async function updateDebt(
   id: string,
   data: Partial<Omit<Debt, "id" | "userId" | "createdAt">>,
 ): Promise<void> {
-  const payload: Record<string, unknown> = { ...data };
-  for (const key of [
-    "note",
-    "dueDate",
-    "settledDate",
-    "accountId",
-    "transactionLinked",
-  ] as const) {
-    if (key in data && payload[key] === undefined) payload[key] = deleteField();
-  }
-  await updateDoc(doc(db, "debts", id), payload);
+  // A cleared field is deleted; to leave one untouched, omit the key. A
+  // hand-written field list here missed installmentAmount, so editing a debt
+  // with Monthly instalment empty failed to save.
+  await updateDoc(doc(db, "debts", id), forUpdate(data, deleteField));
 }
 
 export async function deleteDebt(id: string): Promise<void> {
@@ -887,7 +855,7 @@ export async function submitFeedback(
   if (data.appVersion) payload.appVersion = data.appVersion;
   const msg = data.message?.trim();
   if (msg) payload.message = msg;
-  await addDoc(collection(db, "feedback"), payload);
+  await addDoc(collection(db, "feedback"), forCreate(payload));
 }
 
 /** Latest feedback across all users — for the admin panel. */
@@ -1116,7 +1084,7 @@ export async function sendPartnerInvite(
     status: "pending" as const,
     createdAt: Timestamp.now(),
   };
-  const ref = await addDoc(collection(db, "partnerships"), data);
+  const ref = await addDoc(collection(db, "partnerships"), forCreate(data));
   await setDoc(
     doc(db, "users", inviterUid),
     { partnershipId: ref.id },
@@ -1164,7 +1132,10 @@ export async function acceptPartnership(
     acceptedAt: Timestamp.now(),
   };
   if (inviteeName) update.inviteeName = inviteeName;
-  await updateDoc(doc(db, "partnerships", partnershipId), update);
+  await updateDoc(
+    doc(db, "partnerships", partnershipId),
+    forUpdate(update, deleteField),
+  );
   await setDoc(
     doc(db, "users", inviteeUid),
     { partnershipId },
@@ -1640,16 +1611,19 @@ export async function clearAndSeedDemoData(): Promise<void> {
     const mapped = realDate(date);
     if (!mapped) return;
     balances[account] += type === "income" ? amount : -amount;
-    await addDoc(collection(db, "transactions"), {
-      userId: uid,
-      type,
-      amount,
-      date: format(mapped, "yyyy-MM-dd"),
-      accountId: account,
-      ...(categoryId ? { categoryId } : {}),
-      ...(note ? { note } : {}),
-      createdAt: Timestamp.now(),
-    });
+    await addDoc(
+      collection(db, "transactions"),
+      forCreate({
+        userId: uid,
+        type,
+        amount,
+        date: format(mapped, "yyyy-MM-dd"),
+        accountId: account,
+        categoryId: categoryId || undefined,
+        note: note || undefined,
+        createdAt: Timestamp.now(),
+      }),
+    );
   };
 
   // ── PREVIOUS CYCLE (Mar 25 – Apr 24, 2026) ─────────────────────────────────
@@ -1749,7 +1723,14 @@ export async function clearAndSeedDemoData(): Promise<void> {
   await tx("expense", 17.9, "2026-05-01", musicRef.id, "Spotify");
 
   // Savings — budget 500, spend 500 → exactly met
-  await tx("expense", 500.0, "2026-04-25", emergencyRef.id, "Monthly savings", asbId);
+  await tx(
+    "expense",
+    500.0,
+    "2026-04-25",
+    emergencyRef.id,
+    "Monthly savings",
+    asbId,
+  );
 
   // Investments — budget 361.18, spend 361.18 → exactly met
   await tx("expense", 361.18, "2026-05-01", investRef.id, "ASB top-up", asbId);
@@ -1780,13 +1761,16 @@ export async function clearAndSeedDemoData(): Promise<void> {
   const ago = (days: number) => iso(addDays(today, -days));
 
   const debt = (d: Partial<Debt> & { personName: string; amount: number }) =>
-    addDoc(collection(db, "debts"), {
-      userId: uid,
-      direction: "i_owe",
-      settled: false,
-      createdAt: Timestamp.now(),
-      ...d,
-    });
+    addDoc(
+      collection(db, "debts"),
+      forCreate({
+        userId: uid,
+        direction: "i_owe",
+        settled: false,
+        createdAt: Timestamp.now(),
+        ...d,
+      }),
+    );
 
   await Promise.all([
     debt({

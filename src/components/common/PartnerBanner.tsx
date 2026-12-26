@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { useState } from "react";
 import { toast } from "sonner";
 import { HeartHandshakeIcon, XIcon } from "lucide-react";
@@ -28,10 +29,8 @@ export function PartnerBanner() {
     try {
       await acceptInvite();
       toast.success(`You can now view ${inviterName}'s finances.`);
-    } catch {
-      toast.error(
-        "Couldn't accept the invite. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't accept the invite."));
     } finally {
       setLoading(false);
     }
@@ -43,10 +42,8 @@ export function PartnerBanner() {
       await declineInvite();
       setDeclineOpen(false);
       toast.success("Invite declined.");
-    } catch {
-      toast.error(
-        "Couldn't decline the invite. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't decline the invite."));
     } finally {
       setDeclining(false);
     }

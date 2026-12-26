@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { useMemo, useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -179,7 +180,10 @@ function DashboardPage() {
   const startStr = format(start, "yyyy-MM-dd");
   const endStr = format(end, "yyyy-MM-dd");
 
-  const currentCycleManualStart = manualStartFor(autoCycleStartKey, cycleStarts);
+  const currentCycleManualStart = manualStartFor(
+    autoCycleStartKey,
+    cycleStarts,
+  );
 
   const autoNextStartKey = useMemo(
     () => nextCycleStartKey(autoCycleStartKey, salaryDay),
@@ -246,7 +250,10 @@ function DashboardPage() {
     if (pendingStart) void saveStartChange(pendingStart);
   };
 
-  const saveStartChange = async (change: { key: string; date: string | null }) => {
+  const saveStartChange = async (change: {
+    key: string;
+    date: string | null;
+  }) => {
     setMarkingReceived(true);
     try {
       if (change.date === null) {
@@ -261,9 +268,12 @@ function DashboardPage() {
       }
       setPendingStart(null);
       toast.success("Cycle start updated.");
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't update the cycle start. Nothing was changed. Check your connection and try again.",
+        saveFailed(
+          err,
+          "Couldn't update the cycle start. Nothing was changed.",
+        ),
       );
     } finally {
       setMarkingReceived(false);
@@ -316,7 +326,10 @@ function DashboardPage() {
   // The Budget card: the one item to watch this cycle, as the Budget page
   // leads with. Budget is not a tab on phones, so Home is where it shows.
   const budgetLine = useMemo(
-    () => budgetHeadline(budgetItems(activeCategories, cycleTransactions, { start, end })),
+    () =>
+      budgetHeadline(
+        budgetItems(activeCategories, cycleTransactions, { start, end }),
+      ),
     [activeCategories, cycleTransactions, start, end],
   );
 
@@ -408,7 +421,12 @@ function DashboardPage() {
   // src/lib/spendingBreakdown.ts, so the phone draws the same tree, bar
   // and comparisons. Last cycle's rows only when it had any.
   const breakdown = useMemo(
-    () => spendingBreakdown(cycleTransactions, hasPrev ? prevCycleTx : null, categories),
+    () =>
+      spendingBreakdown(
+        cycleTransactions,
+        hasPrev ? prevCycleTx : null,
+        categories,
+      ),
     [cycleTransactions, prevCycleTx, hasPrev, categories],
   );
 
@@ -571,7 +589,9 @@ function DashboardPage() {
         {loadingProfile ? (
           <Skeleton className="h-4 w-36" />
         ) : (
-          <div className="text-sm font-medium text-foreground">{cycleLabel}</div>
+          <div className="text-sm font-medium text-foreground">
+            {cycleLabel}
+          </div>
         )}
         {(() => {
           const showDownload = !loading && cycleTransactions.length > 0;
@@ -948,14 +968,18 @@ function DashboardPage() {
               className="-mx-2 block space-y-2 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
             >
               <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 truncate text-sm">{budgetLine.lead.cat.name}</p>
+                <p className="min-w-0 truncate text-sm">
+                  {budgetLine.lead.cat.name}
+                </p>
                 <p
                   className={cn(
                     "shrink-0 text-sm font-semibold tabular-nums",
                     budgetLine.state === "over" && "text-danger",
                   )}
                 >
-                  {formatMoney(Math.abs(budgetLine.lead.budget - budgetLine.lead.spent))}{" "}
+                  {formatMoney(
+                    Math.abs(budgetLine.lead.budget - budgetLine.lead.spent),
+                  )}{" "}
                   {budgetLine.state === "over" ? "over" : "left"}
                 </p>
               </div>
@@ -1282,7 +1306,9 @@ function DashboardPage() {
                 No transactions yet.{" "}
                 {/* A phone has the + in the bottom bar, as on iOS and
                     Android; the desktop sidebar has none, so it keeps a link. */}
-                {!isReadOnly && <span className="md:hidden">Tap + to log one.</span>}
+                {!isReadOnly && (
+                  <span className="md:hidden">Tap + to log one.</span>
+                )}
                 {!isReadOnly && (
                   <span className="hidden md:inline">
                     <Link href="/transactions/new" className="link-underline">
@@ -1348,7 +1374,8 @@ function DashboardPage() {
                               <p className="text-xs text-muted-foreground truncate">
                                 {txRowSubtitle(
                                   tx,
-                                  (id) => accounts.find((a) => a.id === id)?.name,
+                                  (id) =>
+                                    accounts.find((a) => a.id === id)?.name,
                                 )}
                               </p>
                             </div>

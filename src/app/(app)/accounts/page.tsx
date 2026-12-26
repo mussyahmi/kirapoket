@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { countAccountTransactions } from "@/lib/firestore";
 import Link from "next/link";
@@ -415,9 +416,9 @@ function AccountsPage() {
         }
       }
       setDialogOpen(false);
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't save the account. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't save the account. Nothing was changed."),
       );
     } finally {
       setSaving(false);
@@ -464,9 +465,9 @@ function AccountsPage() {
     try {
       await removeAccount(deleteTarget.id);
       toast.success("Account deleted.");
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't delete the account. Nothing was deleted. Check your connection and try again.",
+        saveFailed(err, "Couldn't delete the account. Nothing was deleted."),
       );
     } finally {
       setDeleting(false);

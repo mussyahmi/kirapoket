@@ -1,5 +1,6 @@
 "use client";
 
+import { saveFailed } from "@/lib/saveError";
 import Link from "next/link";
 import Image from "next/image";
 import { useState, useEffect, useRef, Suspense } from "react";
@@ -122,10 +123,8 @@ function SettingsPage() {
       if (searchParams.get("from") === "onboarding") {
         setOnboardingModalOpen(true);
       }
-    } catch {
-      toast.error(
-        "Couldn't save your salary day. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't save your salary day."));
     }
   };
 
@@ -134,10 +133,8 @@ function SettingsPage() {
     setConfirmBeforeSaving(next);
     try {
       await saveUserProfile({ confirmBeforeSaving: next });
-    } catch {
-      toast.error(
-        "Couldn't save that setting. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't save that setting."));
     }
   };
 
@@ -146,9 +143,9 @@ function SettingsPage() {
     try {
       await saveUserProfile({ assistantNotes: assistantNotes.trim() });
       toast.success("Saved. The assistant will use this from now on.");
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't save your notes. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't save your notes. Nothing was changed."),
       );
     } finally {
       setSavingNotes(false);
@@ -209,9 +206,9 @@ function SettingsPage() {
       await saveUserProfile({ displayName: trimmed });
       setEditProfileOpen(false);
       toast.success("Name updated.");
-    } catch {
+    } catch (err) {
       toast.error(
-        "Couldn't update your name. Nothing was changed. Check your connection and try again.",
+        saveFailed(err, "Couldn't update your name. Nothing was changed."),
       );
     } finally {
       setSavingName(false);
@@ -237,10 +234,8 @@ function SettingsPage() {
       toast.success(
         "Invite sent. They'll see it when they next open KiraPoket.",
       );
-    } catch {
-      toast.error(
-        "Couldn't send the invite. Check your connection and try again.",
-      );
+    } catch (err) {
+      toast.error(saveFailed(err, "Couldn't send the invite."));
     } finally {
       setInviting(false);
     }
