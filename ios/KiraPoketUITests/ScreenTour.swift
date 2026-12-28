@@ -250,6 +250,26 @@ final class ScreenTour: XCTestCase {
         }
     }
 
+    /// The glass, as MariSolat's: the top bar frosted once content scrolls
+    /// under it, the bottom bar over moving content, and a sheet's glass.
+    func testGlass() {
+        for theme in Theme.allCases {
+            let app = launch([theme.arg])
+            app.swipeUp(velocity: .slow)
+            sleep(2)
+            shot("\(theme)-glass-home-scrolled", app)
+            app.buttons["Transactions"].firstMatch.tap()
+            sleep(2)
+            app.swipeUp(velocity: .slow)
+            sleep(2)
+            shot("\(theme)-glass-transactions-scrolled", app)
+            let app2 = launch(["-KiraAccounts", "-KiraAccountDetail", theme.arg])
+            XCTAssertTrue(app2.buttons["Edit"].waitForExistence(timeout: 10), "the account sheet did not open")
+            sleep(2)
+            shot("\(theme)-glass-sheet", app2)
+        }
+    }
+
     func testConfirmStep() {
         for theme in Theme.allCases {
             let app = launch(["-KiraAdd", "-KiraReview", theme.arg])

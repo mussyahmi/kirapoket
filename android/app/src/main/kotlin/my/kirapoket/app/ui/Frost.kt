@@ -4,7 +4,17 @@ import android.os.Build
 import android.view.View
 import android.view.Window
 import android.view.WindowManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -55,14 +65,36 @@ fun frostAvailable(): Boolean {
 fun frostedContainer(): Color {
     val surface = MaterialTheme.colorScheme.surfaceContainerHigh
     if (!frostAvailable()) return surface
-    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    return surface.copy(alpha = if (dark) 0.8f else 0.84f)
+    // MariSolat's popup glass (ALFA_POP_KABUR): 88% in both themes.
+    return surface.copy(alpha = 0.88f)
 }
 
 /** The dim over the screen behind a frosted popup: lighter, since the blur already sets it back. */
 @Composable
-fun frostedScrim(): Color =
-    Color.Black.copy(alpha = if (frostAvailable()) 0.2f else 0.32f)
+fun frostedScrim(): Color {
+    // MariSolat's: lighter with blur, darker in dark mode.
+    val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    return Color.Black.copy(alpha = if (frostAvailable()) (if (dark) 0.32f else 0.22f) else (if (dark) 0.5f else 0.36f))
+}
+
+/** MariSolat's sheet: the iPhone's 32dp top corners. */
+val SheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+
+/** The iPhone's grab handle: a 36 x 5 capsule near the top edge. */
+@Composable
+fun SheetHandle() {
+    Box(
+        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(36.dp, 5.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+        )
+    }
+}
 
 /**
  * Call inside a dialog's or sheet's content: blurs the screen behind the
@@ -72,7 +104,7 @@ fun frostedScrim(): Color =
 fun FrostBehind() {
     val view = LocalView.current
     val available = frostAvailable()
-    val radius = with(LocalDensity.current) { 28.dp.roundToPx() }
+    val radius = with(LocalDensity.current) { 24.dp.roundToPx() }
     DisposableEffect(view, available) {
         if (available && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             dialogWindow(view)?.let { window ->

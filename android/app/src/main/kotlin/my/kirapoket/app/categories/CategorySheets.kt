@@ -67,6 +67,8 @@ import my.kirapoket.app.KiraTheme
 import my.kirapoket.app.ui.FrostBehind
 import my.kirapoket.app.ui.frostedContainer
 import my.kirapoket.app.ui.frostedScrim
+import my.kirapoket.app.ui.SheetHandle
+import my.kirapoket.app.ui.SheetShape
 import my.kirapoket.core.Category
 import my.kirapoket.core.CategoryForm
 import my.kirapoket.core.CycleRange
@@ -114,6 +116,8 @@ internal fun ItemSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = frostedContainer(),
         scrimColor = frostedScrim(),
+        shape = SheetShape,
+        dragHandle = { SheetHandle() },
     ) {
         FrostBehind()
         Column(
@@ -315,6 +319,8 @@ internal fun CategoryFormSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = frostedContainer(),
         scrimColor = frostedScrim(),
+        shape = SheetShape,
+        dragHandle = { SheetHandle() },
     ) {
         FrostBehind()
         Column(

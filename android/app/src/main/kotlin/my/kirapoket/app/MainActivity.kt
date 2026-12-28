@@ -22,6 +22,8 @@ import dev.chrisbanes.haze.rememberHazeState
 import my.kirapoket.app.ui.BottomBarHeight
 import my.kirapoket.app.ui.BottomBarInset
 import my.kirapoket.app.ui.GlassBottomBar
+import my.kirapoket.app.ui.glassSource
+import my.kirapoket.app.ui.rememberGlassBackdrop
 import my.kirapoket.app.ui.GlassSnackbar
 import my.kirapoket.app.ui.GlassTab
 import my.kirapoket.app.ui.GlassTopBar
@@ -248,6 +250,7 @@ private fun SignedIn(
 
     // What the glass (bars, menu, messages) blurs: the screen's content.
     val hazeState = rememberHazeState()
+    val glassBackdrop = rememberGlassBackdrop()
 
     if (formOpen && data != null && cycle != null) {
         // Either cycle: Transactions can open a row from last cycle too.
@@ -342,7 +345,7 @@ private fun SignedIn(
                     isRefreshing = homeState.refreshing,
                     onRefresh = { home.refresh(uid) { notice = it } },
                     state = pullState,
-                    modifier = Modifier.fillMaxSize().hazeSource(hazeState),
+                    modifier = Modifier.fillMaxSize().hazeSource(hazeState).glassSource(glassBackdrop),
                     indicator = {
                         PullToRefreshDefaults.Indicator(
                             state = pullState,
@@ -460,6 +463,7 @@ private fun SignedIn(
                         null
                     },
                     hazeState = hazeState,
+                    backdrop = glassBackdrop,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
                 GlassTopBar(

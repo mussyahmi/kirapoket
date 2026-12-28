@@ -4,6 +4,8 @@ import androidx.compose.material3.DatePickerDefaults
 import my.kirapoket.app.ui.FrostBehind
 import my.kirapoket.app.ui.frostedContainer
 import my.kirapoket.app.ui.frostedScrim
+import my.kirapoket.app.ui.SheetHandle
+import my.kirapoket.app.ui.SheetShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -599,6 +601,8 @@ private fun ConfirmSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = frostedContainer(),
         scrimColor = frostedScrim(),
+        shape = SheetShape,
+        dragHandle = { SheetHandle() },
     ) {
         FrostBehind()
         Column(

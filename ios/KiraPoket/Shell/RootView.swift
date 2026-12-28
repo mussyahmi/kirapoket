@@ -156,6 +156,7 @@ struct RootView: View {
                      onOpenBudget: { homePath = [.budget] }, onOpenAccounts: { homePath = [.accounts] }, onMessage: { message = $0 })
                 .navigationTitle("KiraPoket")
                 .navigationBarTitleDisplayMode(.inline)
+                .kiraTopBar()
                 .toolbar { accountMenu }
                 .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
                 .navigationDestination(for: HomeRoute.self) { route in
@@ -164,6 +165,7 @@ struct RootView: View {
                         BudgetView(home: home, uid: uid, onMessage: { message = $0 })
                             .navigationTitle("Budget")
                             .navigationBarTitleDisplayMode(.inline)
+                            .kiraTopBar()
                             .toolbar { accountMenu }
                             .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
                     case .accounts:
@@ -175,6 +177,7 @@ struct RootView: View {
                                      }, wantsAdd: $addAccount)
                             .navigationTitle("Accounts")
                             .navigationBarTitleDisplayMode(.inline)
+                            .kiraTopBar()
                             .toolbar {
                                 ToolbarItem(placement: .topBarTrailing) {
                                     Button { addAccount = true } label: { Image(systemName: "plus") }
@@ -193,6 +196,7 @@ struct RootView: View {
                                        })
                             .navigationTitle("Categories")
                             .navigationBarTitleDisplayMode(.inline)
+                            .kiraTopBar()
                             .toolbar { accountMenu }
                             .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
                     }
@@ -208,6 +212,7 @@ struct RootView: View {
                              onDeleted: { if allTime != nil { Task { await loadAllTime() } } })
                 .navigationTitle("Transactions")
                 .navigationBarTitleDisplayMode(.inline)
+                .kiraTopBar()
                 .toolbar { accountMenu }
                 .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
         }
@@ -219,6 +224,7 @@ struct RootView: View {
             DebtsView(home: home, uid: uid, onMessage: { message = $0 })
                 .navigationTitle("Debts")
                 .navigationBarTitleDisplayMode(.inline)
+                .kiraTopBar()
                 .toolbar { accountMenu }
                 .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
         }

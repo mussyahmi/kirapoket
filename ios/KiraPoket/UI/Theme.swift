@@ -105,19 +105,33 @@ struct KiraSpacing {
 /// popover colour, mostly solid, over a blur of the screen behind. iOS's own
 /// sheet glass let bright things behind it (the orange Today button) bleed
 /// through as smudges; this keeps the frost and drops the smudges.
+/// MariSolat's sheet (`latarHelaianKaca`), so both apps' sheets feel the same:
+/// on iOS 26 the system's glass sheet shows through, with a thin layer of
+/// the page colour so text stays clear over busy content; before iOS 26, a
+/// blurred material with the large corners of an iOS 26 sheet.
 private struct FrostedSheet: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-
     func body(content: Content) -> some View {
-        content.presentationBackground {
-            // Dark glass needs less fill than light to read, as on Android.
-            KiraTheme.color("popover").opacity(scheme == .dark ? 0.8 : 0.84)
-                .background(.ultraThinMaterial)
+        if #available(iOS 26.0, *) {
+            content.background { Color(uiColor: .systemBackground).opacity(0.45).ignoresSafeArea() }
+        } else {
+            content.presentationBackground(.regularMaterial).presentationCornerRadius(32)
         }
+    }
+}
+
+/// MariSolat's top bar (`PalangKepala`): the page itself at the top, frosted
+/// glass with a hairline once content scrolls under it. Kept as the system
+/// navigation bar, so Back and the toolbar buttons are the system's.
+private struct KiraTopBar: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
     }
 }
 
 extension View {
     /// The fill for every sheet: see FrostedSheet.
     func frostedSheet() -> some View { modifier(FrostedSheet()) }
+    /// Every page's top bar: see KiraTopBar.
+    func kiraTopBar() -> some View { modifier(KiraTopBar()) }
 }

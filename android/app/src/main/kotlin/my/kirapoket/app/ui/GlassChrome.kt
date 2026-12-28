@@ -310,6 +310,8 @@ fun GlassBottomBar(
     onSelect: (Int) -> Unit,
     onAdd: (() -> Unit)?,
     hazeState: HazeState,
+    /** What the capsule's liquid glass shows: the page, recorded by glassSource. */
+    backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -333,14 +335,15 @@ fun GlassBottomBar(
         val circle = if (onAdd != null) AddSize + gap else 0.dp
         val natural = TabWidth * tabs.size
         val centred = natural <= maxWidth - circle * 2
-        BoxWithConstraints(
+        // MariSolat's liquid glass (LiquidGlass.kt), so both apps' bars feel the same.
+        LiquidCapsule(
+            backdrop,
             Modifier
                 .align(if (centred) Alignment.Center else Alignment.CenterStart)
                 .width(if (centred) natural else minOf(natural, maxWidth - circle))
-                .height(height)
-                // The web's GLASS, value for value.
-                .webGlass(hazeState, CircleShape, capsuleGlass()),
+                .height(height),
         ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val tabWidth = maxWidth / tabs.size
             val lensX by animateDpAsState(tabWidth * selected, kiraMotion(), label = "lens")
             // The lens: clear glass behind the active tab. Neutral, as
@@ -351,10 +354,9 @@ fun GlassBottomBar(
                     .width(tabWidth)
                     .fillMaxHeight()
                     .padding(4.dp)
-                    // The web's lens: black/6 or white/12, a faint ring, lit.
+                    // MariSolat's pill: white/13 or black/7, a fine light ring.
                     .background(lensColor(), CircleShape)
-                    .border(1.dp, if (dark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.04f), CircleShape)
-                    .innerShadow(CircleShape, Shadow(radius = 1.dp, color = Color.White.copy(alpha = if (dark) 0.10f else 0.55f), offset = DpOffset(0.dp, 1.dp))),
+                    .border(0.5.dp, Color.White.copy(alpha = if (dark) 0.08f else 0.5f), CircleShape),
             )
             Row(Modifier.fillMaxSize()) {
                 tabs.forEachIndexed { i, tab ->
@@ -387,6 +389,7 @@ fun GlassBottomBar(
                     }
                 }
             }
+        }
         }
         if (onAdd != null) {
             Box(
@@ -421,7 +424,7 @@ fun GlassBottomBar(
 /** The lens fill: a little lighter than the glass, in either theme. */
 @Composable
 private fun lensColor(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White.copy(alpha = 0.12f) else Color.Black.copy(alpha = 0.06f)
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) Color.White.copy(alpha = 0.13f) else Color.Black.copy(alpha = 0.07f)
 
 /**
  * A message at the foot of the screen, frosted like the menu: the web's

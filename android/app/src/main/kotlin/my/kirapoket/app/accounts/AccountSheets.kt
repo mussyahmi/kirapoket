@@ -64,6 +64,8 @@ import my.kirapoket.app.data.Account
 import my.kirapoket.app.ui.FrostBehind
 import my.kirapoket.app.ui.frostedContainer
 import my.kirapoket.app.ui.frostedScrim
+import my.kirapoket.app.ui.SheetHandle
+import my.kirapoket.app.ui.SheetShape
 import my.kirapoket.core.ACCOUNT_TYPES
 import my.kirapoket.core.AccountForm
 import my.kirapoket.core.accountBalanceInput
@@ -102,6 +104,8 @@ internal fun AccountSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = frostedContainer(),
         scrimColor = frostedScrim(),
+        shape = SheetShape,
+        dragHandle = { SheetHandle() },
     ) {
         FrostBehind()
         Column(
@@ -202,6 +206,8 @@ internal fun AccountFormSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = frostedContainer(),
         scrimColor = frostedScrim(),
+        shape = SheetShape,
+        dragHandle = { SheetHandle() },
     ) {
         FrostBehind()
         Column(
