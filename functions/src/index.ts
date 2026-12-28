@@ -196,6 +196,8 @@ async function logAiError(uid: string, description: string): Promise<void> {
       userId: uid,
       type: "ai_error",
       description,
+      // The assistant is on the website only.
+      platform: "web",
       timestamp: new Date(),
     });
   } catch {

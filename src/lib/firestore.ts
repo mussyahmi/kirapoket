@@ -21,6 +21,10 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 import { forCreate, forUpdate } from "./writePayload";
+import { summariseEngagement, type EngagementStats, type Platform } from "./engagement";
+
+/** Stamped on every activity, so the admin page can split users by client. */
+const PLATFORM: Platform = "web";
 import { cycleIndexOf, salaryCycleRange, type CycleOptions } from "./cycle";
 import type { BalanceEffect } from "./balance";
 
@@ -522,6 +526,7 @@ function addSideEffects(
     userId,
     type: activity.type,
     description: activity.description,
+    platform: PLATFORM,
     timestamp: Timestamp.now(),
   });
 }
@@ -758,6 +763,7 @@ export async function logActivity(
     userId,
     type,
     description,
+    platform: PLATFORM,
     timestamp: Timestamp.now(),
   });
 }
@@ -790,13 +796,7 @@ export async function getRecentActivities(n = 50): Promise<Activity[]> {
  * why this reads the log instead of adding a field nobody can populate for
  * the users who already exist.
  */
-export type EngagementStats = {
-  everLogged: Set<string>;
-  active: Set<string>;
-  lastAction: Record<string, ActivityType>;
-  scanned: number;
-  capped: boolean;
-};
+export type { EngagementStats } from "./engagement";
 
 /**
  * The scan is the single most expensive read in the app: up to 3000 documents,
@@ -824,38 +824,22 @@ export async function getEngagementStats(
     limit(max),
   );
   const snap = await getDocs(q);
-  const everLogged = new Set<string>();
-  const active = new Set<string>();
-  const lastAction: Record<string, ActivityType> = {};
-  const cutoff = activeSince.getTime();
-
-  snap.docs.forEach((d) => {
-    const a = d.data() as Omit<Activity, "id">;
-    if (!a.userId) return;
-    lastAction[a.userId] ??= a.type;
-    if (a.type === "transaction_add") everLogged.add(a.userId);
-    let ms = 0;
-    try {
-      ms = a.timestamp.toDate().getTime();
-    } catch {
-      return;
-    }
-    if (ms >= cutoff) active.add(a.userId);
-  });
-
-  const value: EngagementStats = {
-    everLogged,
-    active,
-    /**
-     * Each user's most recent action type. The scan is already ordered newest
-     * first, so the first row seen for a uid is their last one: "where did
-     * this person stop" falls out of the same documents, at no extra read.
-     * Users whose last action predates the window are simply absent.
-     */
-    lastAction,
-    scanned: snap.size,
-    capped: snap.size >= max,
-  };
+  // The scan is newest first, so the first row seen for a uid is their last
+  // action: "where did this person stop" falls out of the same documents.
+  const value = summariseEngagement(
+    snap.docs.map((d) => {
+      const a = d.data() as Omit<Activity, "id">;
+      let ms: number | null = null;
+      try {
+        ms = a.timestamp.toDate().getTime();
+      } catch {
+        // unreadable timestamp: counted as logged, never as active
+      }
+      return { userId: a.userId, type: a.type, platform: a.platform, ms };
+    }),
+    activeSince.getTime(),
+    max,
+  );
   engagementCache = { at: Date.now(), value };
   return value;
 }

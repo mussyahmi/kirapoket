@@ -190,9 +190,9 @@ final class FirestoreRepository: @unchecked Sendable {
     func setCategoryArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome {
         let batch = db.batch()
         batch.updateData(["archived": archived], forDocument: db.collection("categories").document(id))
-        batch.setData(["userId": uid, "type": "category_archive",
-                       "description": "\(archived ? "Archived" : "Unarchived") category \"\(name)\"",
-                       "timestamp": Timestamp(date: Date())],
+        batch.setData(activityFields(uid: uid, type: "category_archive",
+                                     description: "\(archived ? "Archived" : "Unarchived") category \"\(name)\"",
+                                     timestamp: Timestamp(date: Date())),
                       forDocument: db.collection("activities").document())
         return try await commit(batch, id: id)
     }
@@ -201,7 +201,7 @@ final class FirestoreRepository: @unchecked Sendable {
         for (accountId, delta) in effect {
             batch.updateData(["balance": FieldValue.increment(delta)], forDocument: db.collection("accounts").document(accountId))
         }
-        batch.setData(["userId": uid, "type": type, "description": activity, "timestamp": Timestamp(date: Date())],
+        batch.setData(activityFields(uid: uid, type: type, description: activity, timestamp: Timestamp(date: Date())),
                       forDocument: db.collection("activities").document())
     }
 
@@ -251,3 +251,9 @@ protocol CategoryStore: Sendable {
 }
 
 extension FirestoreRepository: CategoryStore {}
+
+/// One activity-log entry, as the website writes it, plus which client wrote
+/// it so the admin page can split active users by platform.
+func activityFields(uid: String, type: String, description: String, timestamp: Any) -> [String: Any] {
+    ["userId": uid, "type": type, "description": description, "platform": "ios", "timestamp": timestamp]
+}

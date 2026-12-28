@@ -36,6 +36,8 @@ export interface Activity {
   userId: string;
   type: ActivityType;
   description: string;
+  /** "web", "android" or "ios"; absent on entries from before 28 Dec 2026. */
+  platform?: string;
   timestamp: Timestamp;
 }
 

@@ -128,6 +128,18 @@ interface TransactionWriter {
     ): SaveOutcome
 }
 
+/**
+ * One activity-log entry, as the website writes it, plus which client wrote
+ * it so the admin page can split active users by platform.
+ */
+internal fun activityFields(uid: String, type: String, description: String, timestamp: Any): Map<String, Any> = mapOf(
+    "userId" to uid,
+    "type" to type,
+    "description" to description,
+    "platform" to "android",
+    "timestamp" to timestamp,
+)
+
 /** What Home reads and deletes, so its model can be tested without a server (iOS's CycleSource). */
 interface CycleSource {
     suspend fun loadProfile(uid: String): Profile
@@ -308,11 +320,11 @@ class FirestoreRepository(
         batch.update(db.collection("categories").document(id), "archived", archived)
         batch.set(
             db.collection("activities").document(),
-            mapOf(
-                "userId" to uid,
-                "type" to "category_archive",
-                "description" to "${if (archived) "Archived" else "Unarchived"} category \"$name\"",
-                "timestamp" to Timestamp.now(),
+            activityFields(
+                uid = uid,
+                type = "category_archive",
+                description = "${if (archived) "Archived" else "Unarchived"} category \"$name\"",
+                timestamp = Timestamp.now(),
             ),
         )
         return commit(batch, id)
@@ -363,12 +375,7 @@ class FirestoreRepository(
         }
         batch.set(
             db.collection("activities").document(),
-            mapOf(
-                "userId" to uid,
-                "type" to activityType,
-                "description" to description,
-                "timestamp" to Timestamp.now(),
-            ),
+            activityFields(uid = uid, type = activityType, description = description, timestamp = Timestamp.now()),
         )
     }
 

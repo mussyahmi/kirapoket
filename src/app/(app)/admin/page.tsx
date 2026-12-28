@@ -38,9 +38,9 @@ import {
 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import type { EngagementStats } from "@/lib/engagement";
 import type {
   Activity,
-  ActivityType,
   UserProfile,
   Feedback,
 } from "@/lib/types";
@@ -187,13 +187,7 @@ export default function AdminPage() {
   // Activity-derived engagement. Null until the log has been read, so the
   // funnel can say "loading" rather than render a row of zeroes that look
   // like a finding.
-  const [engagement, setEngagement] = useState<{
-    everLogged: Set<string>;
-    active: Set<string>;
-    lastAction: Record<string, ActivityType>;
-    scanned: number;
-    capped: boolean;
-  } | null>(null);
+  const [engagement, setEngagement] = useState<EngagementStats | null>(null);
 
   const isAdmin = user?.uid === ADMIN_UID;
 
@@ -569,6 +563,39 @@ export default function AdminPage() {
               {engagement?.capped &&
                 " Activity log hit the scan cap, so the funnel undercounts."}
             </p>
+
+            {/* MAU by platform: which client each active user's activity came from */}
+            {engagement && (
+              <div className="rounded-xl border border-border bg-card px-4 py-3">
+                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
+                  By platform
+                </p>
+                <div className="grid grid-cols-4 gap-2">
+                  {(
+                    [
+                      ["Web", engagement.activeByPlatform.web.size],
+                      ["Android", engagement.activeByPlatform.android.size],
+                      ["iPhone", engagement.activeByPlatform.ios.size],
+                      ["Not recorded", engagement.activeByPlatform.unknown.size],
+                    ] as const
+                  ).map(([label, n]) => (
+                    <div key={label}>
+                      <p className="text-lg font-bold leading-none tabular-nums">
+                        {n}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        {label}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed mt-2">
+                  Someone on two platforms counts in both. Not recorded is
+                  activity from before 28 Dec 2026, when the field was added; it
+                  empties as the 30 days move on.
+                </p>
+              </div>
+            )}
 
             {/* Conversion funnel */}
             <div className="rounded-xl border border-border bg-card px-4 py-3">
