@@ -128,9 +128,18 @@ interface TransactionWriter {
     ): SaveOutcome
 }
 
+/** What Home reads and deletes, so its model can be tested without a server (iOS's CycleSource). */
+interface CycleSource {
+    suspend fun loadProfile(uid: String): Profile
+    suspend fun loadCycle(uid: String, profile: Profile, startDate: String, endDate: String): CycleData
+    suspend fun loadTransactionsBetween(uid: String, startDate: String, endDate: String): List<Transaction>
+    suspend fun hasTransactionBefore(uid: String, date: String): Boolean
+    suspend fun deleteTransaction(uid: String, id: String, effect: BalanceEffect, activityDescription: String): SaveOutcome
+}
+
 class FirestoreRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
-) : TransactionWriter {
+) : TransactionWriter, CycleSource {
 
     /**
      * Everything for one cycle, in as few reads as the layout allows.
@@ -148,7 +157,7 @@ class FirestoreRepository(
      * an error the screen can name. Revisit once there are writes worth
      * showing offline; then read the cache on purpose and say it is stale.
      */
-    suspend fun loadCycle(
+    override suspend fun loadCycle(
         uid: String,
         profile: Profile,
         startDate: String,
@@ -183,7 +192,7 @@ class FirestoreRepository(
      * and the range decides which transactions to read. Hand the result back
      * to [loadCycle] rather than letting it read the document again.
      */
-    suspend fun loadProfile(uid: String): Profile = withContext(Dispatchers.IO) {
+    override suspend fun loadProfile(uid: String): Profile = withContext(Dispatchers.IO) {
         val doc = db.collection("users").document(uid).get(Source.SERVER).await()
 
         @Suppress("UNCHECKED_CAST")
@@ -249,7 +258,7 @@ class FirestoreRepository(
     }
 
     /** Deletes a transaction and reverses its balance change, in one batch. */
-    suspend fun deleteTransaction(
+    override suspend fun deleteTransaction(
         uid: String,
         id: String,
         effect: BalanceEffect,
@@ -259,6 +268,81 @@ class FirestoreRepository(
         batch.delete(db.collection("transactions").document(id))
         addSideEffects(batch, uid, effect, "transaction_delete", activityDescription)
         return commit(batch, id)
+    }
+
+    // ── Categories ───────────────────────────────────────────────────────
+    // The fields come from :core's categoryCreateFields / categoryEditFields,
+    // the same rules the website saves with, so both write one document.
+
+    /** Creates a category from [fields] (no nulls) and returns how the save went. */
+    suspend fun addCategory(uid: String, fields: Map<String, Any?>): SaveOutcome {
+        val ref = db.collection("categories").document()
+        val batch = db.batch()
+        batch.set(ref, fields.filterValues { it != null } + ("userId" to uid))
+        return commit(batch, ref.id)
+    }
+
+    /** Edits a category. A null value deletes that field, as the website's updateCategory. */
+    suspend fun updateCategory(id: String, fields: Map<String, Any?>): SaveOutcome {
+        val batch = db.batch()
+        batch.update(db.collection("categories").document(id), fields.mapValues { it.value ?: FieldValue.delete() })
+        return commit(batch, id)
+    }
+
+    suspend fun deleteCategory(id: String): SaveOutcome {
+        val batch = db.batch()
+        batch.delete(db.collection("categories").document(id))
+        return commit(batch, id)
+    }
+
+    /** Saves the order of one set of siblings: `sortOrder` is each one's index. */
+    suspend fun reorderCategories(ids: List<String>): SaveOutcome {
+        val batch = db.batch()
+        ids.forEachIndexed { i, id -> batch.update(db.collection("categories").document(id), "sortOrder", i) }
+        return commit(batch, ids.firstOrNull().orEmpty())
+    }
+
+    /** Archives or brings back a category, with the activity entry the website writes. */
+    suspend fun setCategoryArchived(uid: String, id: String, name: String, archived: Boolean): SaveOutcome {
+        val batch = db.batch()
+        batch.update(db.collection("categories").document(id), "archived", archived)
+        batch.set(
+            db.collection("activities").document(),
+            mapOf(
+                "userId" to uid,
+                "type" to "category_archive",
+                "description" to "${if (archived) "Archived" else "Unarchived"} category \"$name\"",
+                "timestamp" to Timestamp.now(),
+            ),
+        )
+        return commit(batch, id)
+    }
+
+    /**
+     * Every transaction on one category, all time, counted on the server.
+     * The delete check needs this: the loaded cycles miss older ones.
+     */
+    suspend fun countCategoryTransactions(uid: String, categoryId: String): Int = withContext(Dispatchers.IO) {
+        db.collection("transactions")
+            .whereEqualTo("userId", uid)
+            .whereEqualTo("categoryId", categoryId)
+            .count()
+            .get(com.google.firebase.firestore.AggregateSource.SERVER)
+            .await()
+            .count
+            .toInt()
+    }
+
+    /** One category's transactions from all time, newest first, as the website's category filter. */
+    suspend fun loadCategoryTransactions(uid: String, categoryId: String): List<Transaction> = withContext(Dispatchers.IO) {
+        db.collection("transactions")
+            .whereEqualTo("userId", uid)
+            .whereEqualTo("categoryId", categoryId)
+            .orderBy("date", Query.Direction.DESCENDING)
+            .get(Source.SERVER)
+            .await()
+            .documents
+            .map { it.toTransaction() }
     }
 
     /**
@@ -378,7 +462,7 @@ class FirestoreRepository(
      * One date range of transactions on its own: Home's comparison with last
      * cycle needs that cycle's rows and nothing else of it.
      */
-    suspend fun loadTransactionsBetween(uid: String, startDate: String, endDate: String): List<Transaction> =
+    override suspend fun loadTransactionsBetween(uid: String, startDate: String, endDate: String): List<Transaction> =
         withContext(Dispatchers.IO) { loadTransactions(uid, startDate, endDate) }
 
     /**
@@ -386,7 +470,7 @@ class FirestoreRepository(
      * when there is an earlier cycle to page to. One document at most, and
      * the same shape as [loadTransactions], so it rides the same index.
      */
-    suspend fun hasTransactionBefore(uid: String, date: String): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun hasTransactionBefore(uid: String, date: String): Boolean = withContext(Dispatchers.IO) {
         !db.collection("transactions")
             .whereEqualTo("userId", uid)
             .whereLessThan("date", date)
@@ -435,6 +519,10 @@ private fun DocumentSnapshot.toCategory(): Category = Category(
     dueDay = getLong("dueDay")?.toInt(),
     type = getString("type"),
     sortOrder = getLong("sortOrder")?.toInt(),
+    note = getString("note"),
+    links = (get("links") as? List<*>)?.mapNotNull { it as? String },
+    color = getString("color"),
+    archived = getBoolean("archived") == true,
 )
 
 private fun DocumentSnapshot.toTransaction(): Transaction = Transaction(

@@ -4,7 +4,7 @@ import KiraCore
 
 /// Made-up data for screenshots and layout checks, never real figures.
 /// Launch with -KiraDemo to skip sign-in and read from this instead.
-struct DemoSource: CycleSource, TransactionWriter {
+struct DemoSource: CycleSource, TransactionWriter, CategoryStore {
     static var enabled: Bool { CommandLine.arguments.contains("-KiraDemo") }
 
     private func tx(_ id: String, _ type: TxType, _ amount: Double, _ date: String, _ account: String, cat: String? = nil,
@@ -72,5 +72,18 @@ struct DemoSource: CycleSource, TransactionWriter {
     func deleteTransaction(uid: String, id: String, effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
         .saved(id: id)
     }
+    // Categories: the demo's own rows, and writes that go nowhere.
+    func loadCategoryTransactions(uid: String, categoryId: String) async throws -> [KiraCore.Transaction] {
+        let all = try await loadTransactionsBetween(uid: uid, start: "2026-10-25", end: "2026-11-24")
+        return all.filter { $0.categoryId == categoryId }
+    }
+    func countCategoryTransactions(uid: String, categoryId: String) async throws -> Int {
+        try await loadCategoryTransactions(uid: uid, categoryId: categoryId).count
+    }
+    func addCategory(uid: String, fields: [String: Any?]) async throws -> SaveOutcome { .saved(id: UUID().uuidString) }
+    func updateCategory(id: String, fields: [String: Any?]) async throws -> SaveOutcome { .saved(id: id) }
+    func deleteCategory(id: String) async throws -> SaveOutcome { .saved(id: id) }
+    func reorderCategories(_ ids: [String]) async throws -> SaveOutcome { .saved(id: ids.first ?? "") }
+    func setCategoryArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome { .saved(id: id) }
 }
 #endif

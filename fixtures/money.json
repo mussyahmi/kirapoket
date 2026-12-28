@@ -2694,6 +2694,695 @@
       "largestRoot": "needs"
     }
   },
+  "categoryRules": {
+    "why": "The Categories screen: actions per category (roots none; Debt Repayment and Money Lent cannot be renamed, archived or deleted; Money Lent has no Add item), the delete sheet's refusal (system group, a group with items, archived ones included, an item with transactions linked, counted all time), budget subtotals (a group sums its non-archived items, a root its non-archived groups), the form's checks in order, and the fields an edit writes (null = delete the field) and a create writes (no nulls). Uses the scenario's cycle.",
+    "categories": [
+      {
+        "userId": "u1",
+        "level": 1,
+        "parentId": null,
+        "id": "needs",
+        "name": "Needs",
+        "type": "needs"
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "needs",
+        "id": "debtrepay",
+        "name": "Debt Repayment"
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "needs",
+        "id": "lent",
+        "name": "Money Lent"
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "needs",
+        "id": "food",
+        "name": "Food",
+        "sortOrder": 0
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "food",
+        "id": "rice",
+        "name": "Rice",
+        "budget": 100,
+        "budgetType": "cycle"
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "food",
+        "id": "lunch",
+        "name": "Lunch",
+        "budget": 10,
+        "budgetType": "daily",
+        "budgetWeekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "food",
+        "id": "old",
+        "name": "Old",
+        "budget": 30,
+        "budgetType": "cycle",
+        "archived": true
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "needs",
+        "id": "gone",
+        "name": "Gone",
+        "archived": true
+      },
+      {
+        "userId": "u1",
+        "level": 3,
+        "parentId": "gone",
+        "id": "x",
+        "name": "X",
+        "budget": 50,
+        "budgetType": "cycle"
+      },
+      {
+        "userId": "u1",
+        "level": 2,
+        "parentId": "needs",
+        "id": "empty",
+        "name": "Empty"
+      }
+    ],
+    "actions": [
+      {
+        "id": "needs",
+        "expect": {
+          "addItem": false,
+          "rename": false,
+          "archive": false,
+          "delete": false
+        }
+      },
+      {
+        "id": "debtrepay",
+        "expect": {
+          "addItem": true,
+          "rename": false,
+          "archive": false,
+          "delete": false
+        }
+      },
+      {
+        "id": "lent",
+        "expect": {
+          "addItem": false,
+          "rename": false,
+          "archive": false,
+          "delete": false
+        }
+      },
+      {
+        "id": "food",
+        "expect": {
+          "addItem": true,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      },
+      {
+        "id": "rice",
+        "expect": {
+          "addItem": false,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      },
+      {
+        "id": "lunch",
+        "expect": {
+          "addItem": false,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      },
+      {
+        "id": "old",
+        "expect": {
+          "addItem": false,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      },
+      {
+        "id": "gone",
+        "expect": {
+          "addItem": true,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      },
+      {
+        "id": "x",
+        "expect": {
+          "addItem": false,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      },
+      {
+        "id": "empty",
+        "expect": {
+          "addItem": true,
+          "rename": true,
+          "archive": true,
+          "delete": true
+        }
+      }
+    ],
+    "deleteBlock": [
+      {
+        "id": "lent",
+        "linkedTxCount": 0,
+        "expect": "This is a system category and cannot be deleted."
+      },
+      {
+        "id": "food",
+        "linkedTxCount": 0,
+        "expect": "This subcategory has 3 items inside it. Delete all items first."
+      },
+      {
+        "id": "gone",
+        "linkedTxCount": 0,
+        "expect": "This subcategory has 1 item inside it. Delete all items first."
+      },
+      {
+        "id": "empty",
+        "linkedTxCount": 0,
+        "expect": null
+      },
+      {
+        "id": "rice",
+        "linkedTxCount": 0,
+        "expect": null
+      },
+      {
+        "id": "rice",
+        "linkedTxCount": 1,
+        "expect": "1 transaction is linked to this item. Reassign or delete them first."
+      },
+      {
+        "id": "rice",
+        "linkedTxCount": 3,
+        "expect": "3 transactions are linked to this item. Reassign or delete them first."
+      }
+    ],
+    "subtotals": {
+      "debtrepay": 0,
+      "lent": 0,
+      "food": 330,
+      "gone": 50,
+      "empty": 0,
+      "needs": 330
+    },
+    "forms": [
+      {
+        "name": "valid cycle budget",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "cycle",
+          "budget": "400",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": "needs"
+        },
+        "expect": {
+          "error": null,
+          "edit": {
+            "name": "Lunch",
+            "budget": 400,
+            "budgetType": "cycle",
+            "budgetDays": null,
+            "budgetWeekdays": null,
+            "budgetSelectedDates": null,
+            "dueDay": null,
+            "note": null,
+            "links": null,
+            "color": null
+          },
+          "create": {
+            "name": "Lunch",
+            "level": 3,
+            "parentId": "food",
+            "type": "needs",
+            "budget": 400,
+            "budgetType": "cycle"
+          }
+        }
+      },
+      {
+        "name": "group, name only",
+        "form": {
+          "name": "Fun",
+          "budgetType": "cycle",
+          "budget": "",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 2,
+          "parentId": "needs",
+          "type": "needs"
+        },
+        "expect": {
+          "error": null,
+          "edit": {
+            "name": "Fun",
+            "budget": null,
+            "budgetType": null,
+            "budgetDays": null,
+            "budgetWeekdays": null,
+            "budgetSelectedDates": null,
+            "dueDay": null,
+            "note": null,
+            "links": null,
+            "color": null
+          },
+          "create": {
+            "name": "Fun",
+            "level": 2,
+            "parentId": "needs",
+            "type": "needs"
+          }
+        }
+      },
+      {
+        "name": "per day picked out of order",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "daily",
+          "budget": "15",
+          "budgetWeekdays": [
+            5,
+            1,
+            3
+          ],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": "needs"
+        },
+        "expect": {
+          "error": null,
+          "edit": {
+            "name": "Lunch",
+            "budget": 15,
+            "budgetType": "daily",
+            "budgetDays": 14,
+            "budgetWeekdays": [
+              1,
+              3,
+              5
+            ],
+            "budgetSelectedDates": null,
+            "dueDay": null,
+            "note": null,
+            "links": null,
+            "color": null
+          },
+          "create": {
+            "name": "Lunch",
+            "level": 3,
+            "parentId": "food",
+            "type": "needs",
+            "budget": 15,
+            "budgetType": "daily",
+            "budgetDays": 14,
+            "budgetWeekdays": [
+              1,
+              3,
+              5
+            ]
+          }
+        }
+      },
+      {
+        "name": "cleared budget, kept due day, trimmed note and links",
+        "form": {
+          "name": " Rent ",
+          "budgetType": "daily",
+          "budget": "",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "7",
+          "note": " pay early ",
+          "links": [
+            " ",
+            "https://x.my"
+          ],
+          "color": "#fff"
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": "needs"
+        },
+        "expect": {
+          "error": null,
+          "edit": {
+            "name": "Rent",
+            "budget": null,
+            "budgetType": null,
+            "budgetDays": null,
+            "budgetWeekdays": null,
+            "budgetSelectedDates": null,
+            "dueDay": 7,
+            "note": "pay early",
+            "links": [
+              "https://x.my"
+            ],
+            "color": "#fff"
+          },
+          "create": {
+            "name": "Rent",
+            "level": 3,
+            "parentId": "food",
+            "type": "needs",
+            "dueDay": 7,
+            "note": "pay early",
+            "links": [
+              "https://x.my"
+            ],
+            "color": "#fff"
+          }
+        }
+      },
+      {
+        "name": "blank name",
+        "form": {
+          "name": "  ",
+          "budgetType": "cycle",
+          "budget": "",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Category name is required.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "comma decimal",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "cycle",
+          "budget": "12,50",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Please enter a valid budget amount.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "negative budget",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "cycle",
+          "budget": "-1",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Please enter a valid budget amount.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "due day 0",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "cycle",
+          "budget": "",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "0",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Due day must be a day of the month, 1 to 31.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "due day 32",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "cycle",
+          "budget": "",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "32",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Due day must be a day of the month, 1 to 31.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "due day 1.5",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "cycle",
+          "budget": "",
+          "budgetWeekdays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "dueDay": "1.5",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Due day must be a day of the month, 1 to 31.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "per day with no days",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "daily",
+          "budget": "10",
+          "budgetWeekdays": [],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": "Pick at least one day for this budget.",
+          "edit": null,
+          "create": null
+        }
+      },
+      {
+        "name": "per day, no amount, no days",
+        "form": {
+          "name": "Lunch",
+          "budgetType": "daily",
+          "budget": "",
+          "budgetWeekdays": [],
+          "dueDay": "",
+          "note": "",
+          "links": [],
+          "color": ""
+        },
+        "ctx": {
+          "level": 3,
+          "parentId": "food",
+          "type": null
+        },
+        "expect": {
+          "error": null,
+          "edit": {
+            "name": "Lunch",
+            "budget": null,
+            "budgetType": null,
+            "budgetDays": null,
+            "budgetWeekdays": null,
+            "budgetSelectedDates": null,
+            "dueDay": null,
+            "note": null,
+            "links": null,
+            "color": null
+          },
+          "create": {
+            "name": "Lunch",
+            "level": 3,
+            "parentId": "food"
+          }
+        }
+      }
+    ]
+  },
   "debts": [
     {
       "name": "debt with no instalment",

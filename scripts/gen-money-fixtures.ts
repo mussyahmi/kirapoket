@@ -24,6 +24,15 @@ import {
   summaryMoney,
 } from "../src/lib/cycleSummary.ts";
 import { dueBeforePayday, type DueDebt } from "../src/lib/dueBeforePayday.ts";
+import {
+  categoryActions,
+  categoryCreateFields,
+  categoryEditFields,
+  categorySubtotals,
+  deleteBlockReason,
+  validateCategoryForm,
+  type CategoryForm,
+} from "../src/lib/categoryRules.ts";
 import { spendingBreakdown } from "../src/lib/spendingBreakdown.ts";
 import { budgetHeadline, budgetItems } from "../src/lib/budgetHeadline.ts";
 import {
@@ -810,6 +819,62 @@ const out = {
         tree,
         largestRoot: largestRoot(tree),
       },
+    };
+  })(),
+
+  categoryRules: (() => {
+    // The Categories screen's rules: which actions each category offers, why
+    // a delete is refused, the subtotals beside groups and roots, the form's
+    // checks, and the fields a save writes (null = delete the field).
+    const cs: Category[] = [
+      cat({ id: "needs", name: "Needs", level: 1, type: "needs" }),
+      cat({ id: "debtrepay", name: "Debt Repayment", parentId: "needs" }),
+      cat({ id: "lent", name: "Money Lent", parentId: "needs" }),
+      cat({ id: "food", name: "Food", parentId: "needs", sortOrder: 0 }),
+      cat({ id: "rice", name: "Rice", level: 3, parentId: "food", budget: 100, budgetType: "cycle" }),
+      cat({ id: "lunch", name: "Lunch", level: 3, parentId: "food", budget: 10, budgetType: "daily", budgetWeekdays: [1, 2, 3, 4, 5] }),
+      cat({ id: "old", name: "Old", level: 3, parentId: "food", budget: 30, budgetType: "cycle", archived: true }),
+      cat({ id: "gone", name: "Gone", parentId: "needs", archived: true }),
+      cat({ id: "x", name: "X", level: 3, parentId: "gone", budget: 50, budgetType: "cycle" }),
+      cat({ id: "empty", name: "Empty", parentId: "needs" }),
+    ];
+    const by = (id: string) => cs.find((c) => c.id === id)!;
+    const base: CategoryForm = {
+      name: "Lunch", budgetType: "cycle", budget: "", budgetWeekdays: [0, 1, 2, 3, 4, 5, 6],
+      dueDay: "", note: "", links: [], color: "",
+    };
+    const forms: { name: string; form: CategoryForm; ctx: { level: 1 | 2 | 3; parentId: string | null; type?: string } }[] = [
+      { name: "valid cycle budget", form: { ...base, budget: "400" }, ctx: { level: 3, parentId: "food", type: "needs" } },
+      { name: "group, name only", form: { ...base, name: "Fun" }, ctx: { level: 2, parentId: "needs", type: "needs" } },
+      { name: "per day picked out of order", form: { ...base, budget: "15", budgetType: "daily", budgetWeekdays: [5, 1, 3] }, ctx: { level: 3, parentId: "food", type: "needs" } },
+      { name: "cleared budget, kept due day, trimmed note and links", form: { ...base, name: " Rent ", budgetType: "daily", dueDay: "7", note: " pay early ", links: [" ", "https://x.my"], color: "#fff" }, ctx: { level: 3, parentId: "food", type: "needs" } },
+      { name: "blank name", form: { ...base, name: "  " }, ctx: { level: 3, parentId: "food" } },
+      { name: "comma decimal", form: { ...base, budget: "12,50" }, ctx: { level: 3, parentId: "food" } },
+      { name: "negative budget", form: { ...base, budget: "-1" }, ctx: { level: 3, parentId: "food" } },
+      { name: "due day 0", form: { ...base, dueDay: "0" }, ctx: { level: 3, parentId: "food" } },
+      { name: "due day 32", form: { ...base, dueDay: "32" }, ctx: { level: 3, parentId: "food" } },
+      { name: "due day 1.5", form: { ...base, dueDay: "1.5" }, ctx: { level: 3, parentId: "food" } },
+      { name: "per day with no days", form: { ...base, budget: "10", budgetType: "daily", budgetWeekdays: [] }, ctx: { level: 3, parentId: "food" } },
+      { name: "per day, no amount, no days", form: { ...base, budgetType: "daily", budgetWeekdays: [] }, ctx: { level: 3, parentId: "food" } },
+    ];
+    return {
+      why: "The Categories screen: actions per category (roots none; Debt Repayment and Money Lent cannot be renamed, archived or deleted; Money Lent has no Add item), the delete sheet's refusal (system group, a group with items, archived ones included, an item with transactions linked, counted all time), budget subtotals (a group sums its non-archived items, a root its non-archived groups), the form's checks in order, and the fields an edit writes (null = delete the field) and a create writes (no nulls). Uses the scenario's cycle.",
+      categories: cs,
+      actions: cs.map((c) => ({ id: c.id, expect: categoryActions(c) })),
+      deleteBlock: [
+        ["lent", 0], ["food", 0], ["gone", 0], ["empty", 0], ["rice", 0], ["rice", 1], ["rice", 3],
+      ].map(([id, n]) => ({ id, linkedTxCount: n, expect: deleteBlockReason(by(id as string), cs, n as number) })),
+      subtotals: categorySubtotals(cs, range),
+      forms: forms.map((f) => ({
+        name: f.name,
+        form: f.form,
+        ctx: { level: f.ctx.level, parentId: f.ctx.parentId, type: f.ctx.type ?? null },
+        // A form that fails its checks is never saved, so only valid forms
+        // say what they write.
+        expect: validateCategoryForm(f.form)
+          ? { error: validateCategoryForm(f.form), edit: null, create: null }
+          : { error: null, edit: categoryEditFields(f.form, range), create: categoryCreateFields(f.form, f.ctx, range) },
+      })),
     };
   })(),
 

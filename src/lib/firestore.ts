@@ -685,6 +685,25 @@ export async function countAccountTransactions(
   return fromSnap.data().count + toSnap.data().count;
 }
 
+/**
+ * Every transaction on one category, all time, counted on the server. The
+ * delete check needs this rather than the loaded list, which holds only the
+ * newest few hundred: an item used only long ago would otherwise look unused.
+ */
+export async function countCategoryTransactions(
+  userId: string,
+  categoryId: string,
+): Promise<number> {
+  const snap = await getCountFromServer(
+    query(
+      collection(db, "transactions"),
+      where("userId", "==", userId),
+      where("categoryId", "==", categoryId),
+    ),
+  );
+  return snap.data().count;
+}
+
 export async function reorderCategories(ids: string[]): Promise<void> {
   await Promise.all(
     ids.map((id, index) =>

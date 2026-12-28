@@ -112,6 +112,32 @@ private val longDate = DateTimeFormatter.ofPattern("d MMMM yyyy")
 private val clock = DateTimeFormatter.ofPattern("h:mm a")
 private val dayMonth = DateTimeFormatter.ofPattern("d MMM")
 
+/**
+ * Opened from Categories: one category's transactions from all time, as the
+ * website's `/transactions?category=` shows them. Loaded by the caller, since
+ * Home only holds two cycles; [transactions] is null while that load runs.
+ */
+data class AllTimeScope(
+    val categoryId: String,
+    val transactions: List<Transaction>?,
+    val failed: Boolean = false,
+)
+
+/**
+ * Reads one category's all-time rows into a scope; a failure becomes
+ * [AllTimeScope.failed]. A cancelled read (the category changed, or an edit
+ * asked for a fresh one) is rethrown, never reported as failed.
+ */
+suspend fun loadAllTimeScope(categoryId: String, load: suspend () -> List<Transaction>): AllTimeScope =
+    try {
+        AllTimeScope(categoryId, load())
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e // superseded by a newer read, not a failure
+    } catch (e: Exception) {
+        android.util.Log.w("KiraPoket", "All-time list failed", e)
+        AllTimeScope(categoryId, null, failed = true)
+    }
+
 @Composable
 fun TransactionsScreen(
     data: CycleData,
@@ -127,6 +153,9 @@ fun TransactionsScreen(
     listState: LazyListState = rememberLazyListState(),
     /** Room for the bars that float over this screen, top and bottom. */
     contentPadding: PaddingValues = PaddingValues(),
+    allTime: AllTimeScope? = null,
+    /** Back to the normal list from [allTime]. */
+    onClearAllTime: () -> Unit = {},
 ) {
     val space = KiraTheme.spacing
     val layout = LocalLayoutDirection.current
@@ -139,9 +168,13 @@ fun TransactionsScreen(
     var filterId by rememberSaveable { mutableStateOf<String?>(null) }
     val showLast = lastCycle && prevCycle != null
     val shownCycle = prevCycle?.takeIf { lastCycle } ?: cycle
-    val cycleTxs = if (showLast) prevTransactions else data.transactions
+    val cycleTxs = when {
+        allTime != null -> allTime.transactions.orEmpty()
+        showLast -> prevTransactions
+        else -> data.transactions
+    }
     // A filter on a category no longer known (deleted on the web) is dropped.
-    val filter = filterId?.let { categories[it] }
+    val filter = (allTime?.categoryId ?: filterId)?.let { categories[it] }
     val shown = remember(cycleTxs, filter, data.categories) {
         if (filter == null) {
             cycleTxs
@@ -157,7 +190,11 @@ fun TransactionsScreen(
     val today = LocalDate.now()
     val todayKey = today.toString()
     val scope = rememberCoroutineScope()
-    val periodWord = if (showLast) "last cycle" else "this cycle"
+    val periodWord = when {
+        allTime != null -> "all time"
+        showLast -> "last cycle"
+        else -> "this cycle"
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -178,7 +215,7 @@ fun TransactionsScreen(
                 modifier = Modifier.padding(bottom = space.sm),
                 verticalArrangement = Arrangement.spacedBy(space.md),
             ) {
-                if (prevCycle != null) {
+                if (prevCycle != null && allTime == null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(space.sm)) {
                         CyclePill("This cycle", selected = !showLast) {
                             lastCycle = false
@@ -191,7 +228,8 @@ fun TransactionsScreen(
                     }
                 }
                 filter?.let { cat ->
-                    FilterTag(cat.name) { filterId = null }
+                    if (allTime != null) FilterTag("${cat.name} · All time") { onClearAllTime() }
+                    else FilterTag(cat.name) { filterId = null }
                 }
                 // Narrowed to one category, the answer is what it cost. With
                 // nothing narrowed the list itself is the answer: the newest
@@ -201,7 +239,7 @@ fun TransactionsScreen(
                 }
                 // Which dates, then the count: supporting text under the
                 // answer, as iOS has it. The bar above carries the title.
-                Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
+                if (allTime == null) Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
                     Text(
                         text = "${shownCycle.start.format(dayMonth)} to ${shownCycle.end.format(dayMonth)}",
                         style = MaterialTheme.typography.bodyMedium,
@@ -224,6 +262,8 @@ fun TransactionsScreen(
                 // Says why it is empty and what to do: the empty-state rule.
                 Text(
                     text = when {
+                        allTime?.failed == true -> "Couldn't load these transactions. Check your connection and try again."
+                        allTime != null && allTime.transactions == null -> "Loading…"
                         filter != null -> "Nothing on ${filter.name} $periodWord."
                         showLast -> "Nothing was logged last cycle."
                         else -> "Nothing logged this cycle yet. Tap + to log your first one."

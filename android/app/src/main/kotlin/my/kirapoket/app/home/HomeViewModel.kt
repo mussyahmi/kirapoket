@@ -11,6 +11,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import my.kirapoket.app.data.CycleData
+import my.kirapoket.app.data.CycleSource
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.core.BudgetHeadline
@@ -82,13 +83,16 @@ data class HomeState(
 )
 
 class HomeViewModel(
-    private val repository: FirestoreRepository = FirestoreRepository(),
+    private val repository: CycleSource = FirestoreRepository(),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeState())
     val state: StateFlow<HomeState> = _state.asStateFlow()
 
     private var loadedFor: String? = null
+
+    /** Set when a refresh is asked for while one runs; that one reads again. */
+    private var refreshAgain = false
 
     /**
      * Loads once per uid unless [force] is set.
@@ -126,13 +130,26 @@ class HomeViewModel(
      */
     fun refresh(uid: String, onFailed: (String) -> Unit) {
         val current = _state.value
-        if (current.refreshing || current.data == null) return
+        if (current.data == null) return
+        // A save during a running refresh (a reorder, then an edit): the
+        // running read may predate the edit, so read once more after it
+        // rather than drop the request. Dropping it left the old row on
+        // screen, and the next edit could write the old value back.
+        if (current.refreshing) {
+            refreshAgain = true
+            return
+        }
         _state.value = current.copy(refreshing = true)
         viewModelScope.launch {
             try {
-                _state.value = fetch(uid, LocalDate.now(), current.offset)
+                do {
+                    refreshAgain = false
+                    val next = fetch(uid, LocalDate.now(), _state.value.offset)
+                    _state.value = if (refreshAgain) next.copy(refreshing = true) else next
+                } while (refreshAgain)
                 loadedFor = uid
             } catch (e: Exception) {
+                refreshAgain = false
                 Log.w(TAG, "Refresh failed", e)
                 _state.value = _state.value.copy(refreshing = false)
                 onFailed("Couldn't refresh. ${e.friendlyMessage()}")

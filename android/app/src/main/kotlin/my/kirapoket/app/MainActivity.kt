@@ -58,12 +58,17 @@ import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.app.expense.AddExpenseScreen
 import my.kirapoket.app.expense.AddExpenseViewModel
 import my.kirapoket.app.transactions.TransactionsScreen
+import my.kirapoket.app.transactions.AllTimeScope
+import my.kirapoket.app.transactions.loadAllTimeScope
+import my.kirapoket.app.data.FirestoreRepository
+import my.kirapoket.core.Transaction
 import my.kirapoket.R
 import my.kirapoket.app.auth.AuthState
 import my.kirapoket.app.auth.AuthViewModel
 import my.kirapoket.app.auth.SignInScreen
 import my.kirapoket.app.accounts.AccountsScreen
 import my.kirapoket.app.budget.BudgetScreen
+import my.kirapoket.app.categories.CategoriesScreen
 import my.kirapoket.app.debts.DebtsScreen
 import my.kirapoket.app.home.HomeScreen
 import my.kirapoket.app.home.HomeViewModel
@@ -196,6 +201,20 @@ private fun SignedIn(
     val data = homeState.data
     val cycle = homeState.cycle
 
+    // One category's transactions from all time, opened from Categories. Home
+    // holds two cycles only, so this list is read on its own; `allTimeLoad`
+    // reads it again after an edit or delete from it.
+    val repository = remember { FirestoreRepository() }
+    var allTimeId by rememberSaveable { mutableStateOf<String?>(null) }
+    var allTimeLoad by remember { mutableIntStateOf(0) }
+    var allTime by remember { mutableStateOf<AllTimeScope?>(null) }
+    LaunchedEffect(allTimeId, allTimeLoad, uid) {
+        val id = allTimeId ?: run { allTime = null; return@LaunchedEffect }
+        allTime = AllTimeScope(id, allTime?.takeIf { it.categoryId == id }?.transactions)
+        val loaded = loadAllTimeScope(id) { repository.loadCategoryTransactions(uid, id) }
+        if (allTimeId == id) allTime = loaded
+    }
+
     // The widget's +, once there is something to add it to: the same three
     // steps as the bottom bar's +.
     LaunchedEffect(addRequested, data != null) {
@@ -225,7 +244,7 @@ private fun SignedIn(
     if (formOpen && data != null && cycle != null) {
         // Either cycle: Transactions can open a row from last cycle too.
         val before = editingId?.let { id ->
-            (data.transactions + homeState.prevTransactions).firstOrNull { it.id == id }
+            (data.transactions + homeState.prevTransactions + allTime?.transactions.orEmpty()).firstOrNull { it.id == id }
         }
         val form: AddExpenseViewModel = viewModel(
             key = "expense-form-$opened",
@@ -258,6 +277,7 @@ private fun SignedIn(
             }
             formOpen = false
             editingId = null
+            if (allTimeId != null) allTimeLoad += 1
         }
         AddExpenseScreen(
             viewModel = form,
@@ -274,12 +294,14 @@ private fun SignedIn(
         val debtsState = rememberLazyListState()
         val budgetState = rememberLazyListState()
         val accountsState = rememberLazyListState()
+        val categoriesState = rememberLazyListState()
         // Whether anything is under the header: it is glass only then.
         val scrolled by remember {
             derivedStateOf {
                 when {
                     page == Page.BUDGET -> budgetState.firstVisibleItemIndex > 0 || budgetState.firstVisibleItemScrollOffset > 0
                     page == Page.ACCOUNTS -> accountsState.firstVisibleItemIndex > 0 || accountsState.firstVisibleItemScrollOffset > 0
+                    page == Page.CATEGORIES -> categoriesState.firstVisibleItemIndex > 0 || categoriesState.firstVisibleItemScrollOffset > 0
                     else -> when (tab) {
                     Tab.HOME -> homeScroll.value > 0
                     Tab.TRANSACTIONS -> listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
@@ -328,6 +350,25 @@ private fun SignedIn(
                             listState = accountsState,
                             contentPadding = bars,
                         )
+                        page == Page.CATEGORIES && data != null && cycle != null -> CategoriesScreen(
+                            uid = uid,
+                            data = data,
+                            cycle = cycle,
+                            repository = repository,
+                            listState = categoriesState,
+                            contentPadding = bars,
+                            // Every write reads Home's data again: it is where
+                            // this screen's categories come from.
+                            onSaved = { message ->
+                                if (message.isNotBlank()) notice = message
+                                home.refresh(uid) { notice = it }
+                            },
+                            onOpenTransactions = { id ->
+                                page = null
+                                tab = Tab.TRANSACTIONS
+                                allTimeId = id
+                            },
+                        )
                         page == Page.BUDGET && data != null && cycle != null -> BudgetScreen(
                             data = data,
                             cycle = cycle,
@@ -346,8 +387,11 @@ private fun SignedIn(
                                 opened += 1
                                 formOpen = true
                             },
+                            allTime = allTime,
+                            onClearAllTime = { allTimeId = null },
                             onDelete = { tx ->
                                 home.delete(uid, tx) { outcome ->
+                                    if (allTimeId != null) allTimeLoad += 1
                                     notice = when (outcome) {
                                         is SaveOutcome.Saved -> "Transaction deleted."
                                         is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
@@ -380,6 +424,7 @@ private fun SignedIn(
                     selected = tab.ordinal,
                     onSelect = {
                         page = null
+                        allTimeId = null
                         tab = Tab.entries[it]
                     },
                     // The one primary action, on both tabs, once there is
@@ -402,6 +447,7 @@ private fun SignedIn(
                     title = when {
                         page == Page.BUDGET && data != null -> "Budget"
                         page == Page.ACCOUNTS && data != null -> "Accounts"
+                        page == Page.CATEGORIES && data != null -> "Categories"
                         tab == Tab.TRANSACTIONS && data != null && cycle != null -> "Transactions"
                         tab == Tab.DEBTS && data != null -> "Debts"
                         else -> "KiraPoket"
@@ -414,6 +460,7 @@ private fun SignedIn(
                     // Opened over Home, as from its cards, so Back lands there.
                     onAccounts = { tab = Tab.HOME; page = Page.ACCOUNTS },
                     onBudget = { tab = Tab.HOME; page = Page.BUDGET },
+                    onCategories = { tab = Tab.HOME; page = Page.CATEGORIES },
                     // Last, so its open menu sits over everything, bottom bar included.
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
@@ -438,4 +485,4 @@ private fun SplashScreen(modifier: Modifier = Modifier) {
 }
 
 /** A page opened over Home from one of its cards. */
-private enum class Page { BUDGET, ACCOUNTS }
+private enum class Page { BUDGET, ACCOUNTS, CATEGORIES }

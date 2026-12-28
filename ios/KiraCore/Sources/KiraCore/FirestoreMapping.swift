@@ -138,7 +138,11 @@ public func category(from d: [String: Any], id: String) -> Category {
         budgetDays: int(d["budgetDays"]),
         budgetWeekdays: (d["budgetWeekdays"] as? [Any])?.compactMap(int),
         budgetSelectedDates: strings(d["budgetSelectedDates"]),
-        dueDay: int(d["dueDay"]))
+        dueDay: int(d["dueDay"]),
+        note: string(d["note"]),
+        links: strings(d["links"]),
+        color: string(d["color"]),
+        archived: bool(d["archived"]) ?? false)
 }
 
 public func account(from d: [String: Any], id: String) -> Account {

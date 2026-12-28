@@ -111,6 +111,7 @@ fun GlassTopBar(
     /** The menu's pages, as on the web: Home's cards are not the only way in. */
     onAccounts: () -> Unit = {},
     onBudget: () -> Unit = {},
+    onCategories: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = scheme.background
@@ -215,6 +216,7 @@ fun GlassTopBar(
                 // cycles, so the menu is the way in that always works.
                 MenuRow("Accounts", R.drawable.ic_wallet, scheme.primary) { menuOpen = false; onAccounts() }
                 MenuRow("Budget", R.drawable.ic_chart_column, scheme.primary) { menuOpen = false; onBudget() }
+                MenuRow("Categories", R.drawable.ic_tag, scheme.primary) { menuOpen = false; onCategories() }
                 HorizontalDivider(
                     color = scheme.onSurface.copy(alpha = 0.08f),
                     modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.xs),

@@ -12,11 +12,25 @@ import SwiftUI
 /// Reads nothing: these are the rows Home already loaded for its figures and
 /// its comparison with last cycle. Until Home has loaded, this shows Home's
 /// own loading and error states, as Android does.
+/// Opened from Categories: one category's transactions from all time, as the
+/// website's `/transactions?category=` shows them. Loaded by the shell, since
+/// Home holds two cycles only; `transactions` is nil while that load runs.
+struct AllTimeScope: Equatable {
+    let categoryId: String
+    var transactions: [KiraCore.Transaction]?
+    var failed = false
+}
+
 struct TransactionsView: View {
     let home: HomeModel
     let uid: String
     let onEdit: (KiraCore.Transaction) -> Void
     let onMessage: (String) -> Void
+    var allTime: AllTimeScope? = nil
+    /// Back to the normal list from `allTime`.
+    var onClearAllTime: () -> Void = {}
+    /// A row was deleted here, so the shell reloads `allTime`.
+    var onDeleted: () -> Void = {}
 
     @State private var open: KiraCore.Transaction?
     @State private var confirmDelete: KiraCore.Transaction?
@@ -38,10 +52,11 @@ struct TransactionsView: View {
     private func list(_ data: CycleData, _ thisCycle: CycleRange) -> some View {
         let categories = Dictionary(data.categories.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let names = Dictionary(data.accounts.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
-        let last = showLast && home.state.prevCycle != nil
+        let last = showLast && home.state.prevCycle != nil && allTime == nil
         let cycle = last ? home.state.prevCycle! : thisCycle
-        let period = last ? "last cycle" : "this cycle"
-        let inCycle = last ? home.state.prevTransactions : data.transactions
+        let period = allTime != nil ? "all time" : last ? "last cycle" : "this cycle"
+        let inCycle = allTime.map { $0.transactions ?? [] } ?? (last ? home.state.prevTransactions : data.transactions)
+        let filter = allTime.flatMap { categories[$0.categoryId] } ?? self.filter
         let shown: [KiraCore.Transaction] = filter.map { f in
             // The category and everything under it, so an L2 takes its items.
             let ids = Set(categorySubtreeIds(data.categories, rootId: f.id))
@@ -53,8 +68,11 @@ struct TransactionsView: View {
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: space.sm) {
                 // The title is the navigation bar's.
-                cycleSwitch(last: last)
-                if let filter { filterChip(filter) }
+                if allTime == nil { cycleSwitch(last: last) }
+                if let filter {
+                    if allTime != nil { filterChip(filter, label: "\(filter.name) · All time", clear: onClearAllTime) }
+                    else { filterChip(filter) }
+                }
 
                 // Narrowed to one category, the answer is what it cost. With
                 // nothing narrowed the list is the answer: the newest row is
@@ -63,18 +81,21 @@ struct TransactionsView: View {
                     headline(summary, name: filter.name, period: period)
                 }
 
-                // Supporting: the cycle, then the count and totals.
-                VStack(alignment: .leading, spacing: space.xs) {
+                // Supporting: the cycle, then the count and totals. All time
+                // has no dates to name.
+                if allTime == nil { VStack(alignment: .leading, spacing: space.xs) {
                     Text("\(cycle.start.formatted("d MMM")) to \(cycle.end.formatted("d MMM"))")
                     // The headline already says the count and total.
                     if !shown.isEmpty && filter == nil { Text(listSummary(shown)) }
                 }
                 .font(KiraTheme.font("sm")).muted()
-                .padding(.top, space.xs).padding(.bottom, space.sm)
+                .padding(.top, space.xs).padding(.bottom, space.sm) }
 
                 if groups.isEmpty {
                     // Says why it is empty and what to do: the empty-state rule.
-                    Text(filter.map { "No \($0.name) \(period)." }
+                    Text(allTime?.failed == true ? "Couldn't load these transactions. Check your connection and try again."
+                         : allTime != nil && allTime?.transactions == nil ? "Loading…"
+                         : filter.map { "No \($0.name) \(period)." }
                          ?? (last ? "Nothing was logged last cycle." : "Nothing logged this cycle yet. Tap + to log your first one."))
                         .font(KiraTheme.font("sm")).muted()
                         .multilineTextAlignment(.center)
@@ -112,7 +133,7 @@ struct TransactionsView: View {
             // "See all" on the newest expense with a category, as a tap on it would.
             if CommandLine.arguments.contains("-KiraSeeAllFirst"),
                let tx = groups.flatMap(\.transactions).first(where: { seeAllTarget($0, categories) != nil }) {
-                filter = seeAllTarget(tx, categories)
+                self.filter = seeAllTarget(tx, categories)
             }
             // Deletes only the row a round trip added, never anything else.
             if CommandLine.arguments.contains("-KiraDeleteTest"),
@@ -129,7 +150,7 @@ struct TransactionsView: View {
                 seeAll: seeAllTarget(tx, categories).map { cat in
                     (name: cat.name, action: {
                         open = nil
-                        withAnimation(KiraTheme.quick) { filter = cat }
+                        withAnimation(KiraTheme.quick) { self.filter = cat }
                     })
                 })
         }
@@ -155,10 +176,10 @@ struct TransactionsView: View {
     }
 
     /// "Groceries ×": what the list is narrowed to, and the way back.
-    private func filterChip(_ category: KiraCore.Category) -> some View {
-        Button { withAnimation(KiraTheme.quick) { filter = nil } } label: {
+    private func filterChip(_ category: KiraCore.Category, label: String? = nil, clear: (() -> Void)? = nil) -> some View {
+        Button { withAnimation(KiraTheme.quick) { if let clear { clear() } else { filter = nil } } } label: {
             HStack(spacing: space.xs) {
-                Text(category.name).font(KiraTheme.font("sm", .medium)).lineLimit(1)
+                Text(label ?? category.name).font(KiraTheme.font("sm", .medium)).lineLimit(1)
                 Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
             }
             .foregroundStyle(KiraTheme.color("foreground"))
@@ -210,6 +231,7 @@ struct TransactionsView: View {
         case nil: "Could not delete it. Nothing was changed; try again."
         }
         onMessage(message)
+        if outcome != nil { onDeleted() }
     }
 }
 

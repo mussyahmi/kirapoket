@@ -64,7 +64,7 @@ public struct Transaction: Codable, Equatable, Sendable, Identifiable {
     }
 }
 
-public struct Category: Codable, Equatable, Sendable {
+public struct Category: Codable, Equatable, Sendable, Identifiable {
     public var id: String = ""
     public var name: String = ""
     public var level: Int = 2
@@ -80,17 +80,26 @@ public struct Category: Codable, Equatable, Sendable {
     public var budgetSelectedDates: [String]? = nil
     /// Day of the month a recurring bill falls due, 1 to 31.
     public var dueDay: Int? = nil
+    public var note: String? = nil
+    public var links: [String]? = nil
+    /// Carried, never edited on any client yet.
+    public var color: String? = nil
+    /// Out of the picker and the budgets; past transactions keep pointing at it.
+    public var archived: Bool = false
 
     public init(id: String = "", name: String = "", level: Int = 2, parentId: String? = nil, type: String? = nil,
                 sortOrder: Int? = nil, budget: Double? = nil, budgetType: BudgetType? = nil, budgetDays: Int? = nil,
-                budgetWeekdays: [Int]? = nil, budgetSelectedDates: [String]? = nil, dueDay: Int? = nil) {
+                budgetWeekdays: [Int]? = nil, budgetSelectedDates: [String]? = nil, dueDay: Int? = nil,
+                note: String? = nil, links: [String]? = nil, color: String? = nil, archived: Bool = false) {
         self.id = id; self.name = name; self.level = level; self.parentId = parentId; self.type = type
         self.sortOrder = sortOrder; self.budget = budget; self.budgetType = budgetType; self.budgetDays = budgetDays
         self.budgetWeekdays = budgetWeekdays; self.budgetSelectedDates = budgetSelectedDates; self.dueDay = dueDay
+        self.note = note; self.links = links; self.color = color; self.archived = archived
     }
 
     enum CodingKeys: String, CodingKey {
         case id, name, level, parentId, type, sortOrder, budget, budgetType, budgetDays, budgetWeekdays, budgetSelectedDates, dueDay
+        case note, links, color, archived
     }
 
     public init(from decoder: Decoder) throws {
@@ -107,6 +116,10 @@ public struct Category: Codable, Equatable, Sendable {
         budgetWeekdays = try c.decodeIfPresent([Int].self, forKey: .budgetWeekdays)
         budgetSelectedDates = try c.decodeIfPresent([String].self, forKey: .budgetSelectedDates)
         dueDay = try c.decodeIfPresent(Int.self, forKey: .dueDay)
+        note = try c.decodeIfPresent(String.self, forKey: .note)
+        links = try c.decodeIfPresent([String].self, forKey: .links)
+        color = try c.decodeIfPresent(String.self, forKey: .color)
+        archived = try c.decodeIfPresent(Bool.self, forKey: .archived) ?? false
     }
 }
 

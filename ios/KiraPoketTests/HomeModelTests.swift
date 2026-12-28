@@ -17,9 +17,15 @@ final class HomeModelTests: XCTestCase {
             if loads >= failFrom { throw Offline() }
             return Profile(salaryDay: 25, cycleStarts: [:])
         }
+        /// What the server holds, read when a load reads it; `hold` pauses
+        /// a read after that point, as a slow network would.
+        var serverName = "v1"
+        var hold = false
         func loadCycle(uid: String, profile: Profile, range: CycleRange) async throws -> CycleData {
-            CycleData(profile: profile, accounts: [Account(id: "bank", name: "Bank", type: "bank", balance: 100, archived: false, earmarked: false)],
-                      categories: [], transactions: [tx])
+            let name = serverName
+            while hold { await Task.yield() }
+            return CycleData(profile: profile, accounts: [Account(id: "bank", name: "Bank", type: "bank", balance: 100, archived: false, earmarked: false)],
+                      categories: [KiraCore.Category(id: "c", name: name, level: 3)], transactions: [tx])
         }
         func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] { [] }
         func hasTransactionBefore(uid: String, date: String) async throws -> Bool { false }
@@ -46,6 +52,24 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(m.state.data?.transactions.count, 1, "what was on screen stays")
         XCTAssertFalse(m.state.refreshing)
         XCTAssertNil(m.state.error, "not an error page")
+    }
+
+    /// A save during a running refresh (a reorder, then an edit) must not
+    /// leave what the running one read before the edit on screen.
+    func testARefreshAskedForDuringOneReadsAgainAfterIt() async {
+        let src = FakeSource()
+        let m = model(src)
+        await m.load(uid: "u")
+        src.hold = true
+        let first = Task { await m.refresh(uid: "u") }
+        while !m.state.refreshing { await Task.yield() }
+        for _ in 0..<50 { await Task.yield() }
+        src.serverName = "v2"
+        _ = await m.refresh(uid: "u")
+        src.hold = false
+        _ = await first.value
+        while m.state.refreshing { await Task.yield() }
+        XCTAssertEqual(m.state.data?.categories.first?.name, "v2", "the edit that landed mid-refresh is on screen")
     }
 
     func testAFailedFirstLoadIsAnErrorAndRetryReallyRetries() async {

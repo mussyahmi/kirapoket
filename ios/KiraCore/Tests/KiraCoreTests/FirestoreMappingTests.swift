@@ -84,6 +84,13 @@ final class FirestoreMappingTests: XCTestCase {
         XCTAssertEqual(c.dueDay, 28); XCTAssertEqual(c.type, "needs"); XCTAssertEqual(c.sortOrder, 2)
     }
 
+    func testACategoryCarriesNoteLinksColourAndArchived() {
+        let c = category(from: ["name": "Rent", "note": "pay early", "links": ["https://x.my"], "color": "#fff", "archived": true], id: "r")
+        XCTAssertEqual(c.note, "pay early"); XCTAssertEqual(c.links, ["https://x.my"])
+        XCTAssertEqual(c.color, "#fff"); XCTAssertTrue(c.archived)
+        XCTAssertFalse(category(from: ["name": "x"], id: "x").archived)
+    }
+
     func testACategoryWithoutALevelIsLevelTwoAndAnUnknownBudgetTypeIsNil() {
         let c = category(from: ["name": "x", "budgetType": "weekly"], id: "x")
         XCTAssertEqual(c.level, 2)

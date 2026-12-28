@@ -136,6 +136,69 @@ final class ScreenTour: XCTestCase {
         }
     }
 
+    /// Categories, from the account menu's -KiraCategories switch: the tree,
+    /// then an item's sheet, its edit form and the delete check, each opened
+    /// by the app's own switches. None of them saves anything.
+    func testCategories() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraCategories", theme.arg])
+            shot("\(theme)-categories-1", app)
+            app.swipeUp(velocity: .slow)
+            shot("\(theme)-categories-2", app)
+            for (flag, name) in [("-KiraCategoryItem", "item"), ("-KiraCategoryEdit", "edit"), ("-KiraCategoryDelete", "delete")] {
+                let app = launch(["-KiraCategories", flag, theme.arg])
+                sleep(2)
+                shot("\(theme)-categories-\(name)", app)
+            }
+        }
+    }
+
+    /// The sheet hand-offs by tapping, as a person does: item details to
+    /// Edit, Archive, Delete and Transactions. testCategories opens each sheet
+    /// by flag, which never proved one sheet can open another.
+    func testCategoryTapThrough() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraCategories", theme.arg])
+            // A row's label carries its subtotal: "Groceries, · RM 350.00".
+            func row(_ name: String) -> XCUIElement {
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "\(name),")).firstMatch
+            }
+            func openGroceries() {
+                if !row("Groceries").exists { row("Food & Drinks").tap() }
+                XCTAssertTrue(row("Groceries").waitForExistence(timeout: 5), "Food & Drinks did not open")
+                row("Groceries").tap()
+                XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 5), "Groceries' details did not open")
+            }
+
+            openGroceries()
+            shot("\(theme)-tap-item", app)
+            app.buttons["Edit"].tap()
+            XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "Edit did not open from the details")
+            sleep(1)
+            shot("\(theme)-tap-edit", app)
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 5), "Edit did not close")
+
+            openGroceries()
+            app.buttons["Archive"].tap()
+            XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "Archive did not open from the details")
+            sleep(1)
+            shot("\(theme)-tap-archive", app)
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 5), "Archive did not close")
+
+            openGroceries()
+            app.buttons["Delete"].tap()
+            // Groceries has transactions, so the sheet blocks it and offers them.
+            XCTAssertTrue(app.buttons["View linked transactions"].waitForExistence(timeout: 10), "Delete did not open from the details")
+            shot("\(theme)-tap-delete", app)
+            app.buttons["View linked transactions"].tap()
+            XCTAssertTrue(app.descendants(matching: .any)["Groceries · All time"].waitForExistence(timeout: 10), "linked transactions did not open")
+            sleep(2)
+            shot("\(theme)-tap-linked", app)
+        }
+    }
+
     func testConfirmStep() {
         for theme in Theme.allCases {
             let app = launch(["-KiraAdd", "-KiraReview", theme.arg])

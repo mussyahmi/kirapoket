@@ -66,6 +66,28 @@ final class FirestoreRepository: @unchecked Sendable {
         return !snap.isEmpty
     }
 
+    /// One category's transactions from all time, newest first, as the
+    /// website's /transactions?category=. Home holds two cycles only.
+    func loadCategoryTransactions(uid: String, categoryId: String) async throws -> [KiraCore.Transaction] {
+        try await db.collection("transactions")
+            .whereField("userId", isEqualTo: uid)
+            .whereField("categoryId", isEqualTo: categoryId)
+            .order(by: "date", descending: true)
+            .getDocuments(source: .server)
+            .documents.map { transaction(from: plain($0.data()), id: $0.documentID) }
+    }
+
+    /// Every transaction on one category, all time, counted on the server.
+    /// The delete check needs this: the loaded cycles miss older ones.
+    func countCategoryTransactions(uid: String, categoryId: String) async throws -> Int {
+        let snap = try await db.collection("transactions")
+            .whereField("userId", isEqualTo: uid)
+            .whereField("categoryId", isEqualTo: categoryId)
+            .count
+            .getAggregation(source: .server)
+        return snap.count.intValue
+    }
+
     private func loadTransactions(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] {
         // date is yyyy-MM-dd, which sorts as text, so a string range is a date range.
         try await db.collection("transactions")
@@ -129,6 +151,52 @@ final class FirestoreRepository: @unchecked Sendable {
         return try await commit(batch, id: id)
     }
 
+    // ── Categories ─────────────────────────────────────────────────────────
+    // The fields come from KiraCore's categoryCreateFields / categoryEditFields,
+    // the rules the website saves with, so both write one document.
+
+    func addCategory(uid: String, fields: [String: Any?]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        let ref = db.collection("categories").document()
+        var doc: [String: Any] = ["userId": uid]
+        for (k, v) in fields { if let v { doc[k] = v } }
+        batch.setData(doc, forDocument: ref)
+        return try await commit(batch, id: ref.documentID)
+    }
+
+    /// A nil value deletes that field, as the website's updateCategory.
+    func updateCategory(id: String, fields: [String: Any?]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.updateData(fields.mapValues { $0 ?? FieldValue.delete() }, forDocument: db.collection("categories").document(id))
+        return try await commit(batch, id: id)
+    }
+
+    func deleteCategory(id: String) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.deleteDocument(db.collection("categories").document(id))
+        return try await commit(batch, id: id)
+    }
+
+    /// One set of siblings in a new order: sortOrder is each one's index.
+    func reorderCategories(_ ids: [String]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        for (i, id) in ids.enumerated() {
+            batch.updateData(["sortOrder": i], forDocument: db.collection("categories").document(id))
+        }
+        return try await commit(batch, id: ids.first ?? "")
+    }
+
+    /// Archives or brings back a category, with the activity entry the website writes.
+    func setCategoryArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.updateData(["archived": archived], forDocument: db.collection("categories").document(id))
+        batch.setData(["userId": uid, "type": "category_archive",
+                       "description": "\(archived ? "Archived" : "Unarchived") category \"\(name)\"",
+                       "timestamp": Timestamp(date: Date())],
+                      forDocument: db.collection("activities").document())
+        return try await commit(batch, id: id)
+    }
+
     private func addSideEffects(_ batch: WriteBatch, uid: String, effect: BalanceEffect, type: String, activity: String) {
         for (accountId, delta) in effect {
             batch.updateData(["balance": FieldValue.increment(delta)], forDocument: db.collection("accounts").document(accountId))
@@ -169,3 +237,17 @@ final class FirestoreRepository: @unchecked Sendable {
         }
     }
 }
+
+/// What Categories and the all-time Transactions list read and write.
+/// FirestoreRepository adopts it; the demo answers without a server.
+protocol CategoryStore: Sendable {
+    func loadCategoryTransactions(uid: String, categoryId: String) async throws -> [KiraCore.Transaction]
+    func countCategoryTransactions(uid: String, categoryId: String) async throws -> Int
+    func addCategory(uid: String, fields: [String: Any?]) async throws -> SaveOutcome
+    func updateCategory(id: String, fields: [String: Any?]) async throws -> SaveOutcome
+    func deleteCategory(id: String) async throws -> SaveOutcome
+    func reorderCategories(_ ids: [String]) async throws -> SaveOutcome
+    func setCategoryArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome
+}
+
+extension FirestoreRepository: CategoryStore {}

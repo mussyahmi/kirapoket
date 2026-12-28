@@ -29,6 +29,16 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.26.0",
+    dateRange: "2026-12-28",
+    changes: [
+      {
+        type: "fix",
+        text: "Deleting a category item now checks every transaction ever logged on it, not only recent ones, so an item you used long ago can't be deleted while transactions still point at it",
+      },
+    ],
+  },
+  {
     version: "0.25.3",
     dateRange: "2026-12-27",
     changes: [

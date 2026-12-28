@@ -1,10 +1,11 @@
 import KiraCore
+import os
 import SwiftUI
 
 enum RootTab: Hashable { case home, transactions, debts }
 
 /// Pages opened from Home rather than tabs of their own.
-enum HomeRoute: Hashable { case budget, accounts }
+enum HomeRoute: Hashable { case budget, accounts, categories }
 
 /// The signed-in app: the system TabView, so iOS draws its own Liquid Glass
 /// rather than an imitation. Home and Transactions are tabs; Add sits in its
@@ -21,17 +22,21 @@ struct RootView: View {
     /// new row.
     @State private var form: FormRequest?
     @State private var message: String?
+    /// Categories' "View linked transactions": that category, all time.
+    @State private var allTime: AllTimeScope?
     /// The widget's + asked for the add form (kirapoket://add); answered once
     /// there is something to add it to, as this view's own + is.
     @Binding var wantsAdd: Bool
     private let uid: String
     private let writer: TransactionWriter
+    private let store: CategoryStore
 
     /// `widget` false keeps the figures off the home screen (demo data).
-    init(uid: String, source: CycleSource & TransactionWriter = FirestoreRepository(),
+    init(uid: String, source: CycleSource & TransactionWriter & CategoryStore = FirestoreRepository(),
          wantsAdd: Binding<Bool> = .constant(false), widget: Bool = true) {
         self.uid = uid
         writer = source
+        store = source
         _wantsAdd = wantsAdd
         _home = State(initialValue: HomeModel(source: source, onCurrentCycle: widget ? { left, cycle in
             WidgetStore.write(WidgetSnapshot(left: left, cycle: cycle, writtenAt: .now))
@@ -56,7 +61,7 @@ struct RootView: View {
                 // Symbols has no hand with coins.
                 .init(tab: .debts, label: "Debts", icon: Image("TabDebts")),
             ], selected: $tab, onAdd: home.state.data != nil ? { form = .add } : nil,
-               onReselect: { if $0 == .home { homePath = [] } })
+               onReselect: { if $0 == .home { homePath = [] }; if $0 == .transactions { allTime = nil } })
             .ignoresSafeArea(.keyboard)
         }
         .tint(KiraTheme.color("primary"))
@@ -69,6 +74,9 @@ struct RootView: View {
             }
         }
         .task(id: uid) { await home.load(uid: uid) }
+        .task(id: allTime?.categoryId) { await loadAllTime() }
+        // Any other tab leaves the all-time list behind, as on Android.
+        .onChange(of: tab) { _, now in if now != .transactions { allTime = nil } }
         .onChange(of: home.state.data != nil, initial: true) { openAddIfAsked() }
         .onChange(of: wantsAdd, initial: true) { openAddIfAsked() }
         #if DEBUG
@@ -77,6 +85,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("-KiraDebts") { tab = .debts }
             if CommandLine.arguments.contains("-KiraBudget") { homePath = [.budget] }
             if CommandLine.arguments.contains("-KiraAccounts") { homePath = [.accounts] }
+            if CommandLine.arguments.contains("-KiraCategories") { homePath = [.categories] }
         }
         .onChange(of: home.state.data != nil) { _, loaded in
             if loaded && CommandLine.arguments.contains("-KiraAdd") { form = .add }
@@ -112,6 +121,19 @@ struct RootView: View {
         case .queued: "Saved on this phone. It will sync when you're back online."
         }
         form = nil
+        if allTime != nil { Task { await loadAllTime() } }
+    }
+
+    /// Reads the scoped category's rows; Home's two cycles miss older ones.
+    private func loadAllTime() async {
+        guard let id = allTime?.categoryId else { return }
+        do {
+            let rows = try await store.loadCategoryTransactions(uid: uid, categoryId: id)
+            if allTime?.categoryId == id { allTime = AllTimeScope(categoryId: id, transactions: rows) }
+        } catch {
+            Logger(subsystem: "my.kirapoket", category: "transactions").warning("All-time list failed: \(error.localizedDescription, privacy: .public)")
+            if allTime?.categoryId == id { allTime = AllTimeScope(categoryId: id, transactions: nil, failed: true) }
+        }
     }
 
     /// The bar's height and margin, kept clear at the foot of every page so
@@ -142,6 +164,18 @@ struct RootView: View {
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { accountMenu }
                             .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                    case .categories:
+                        CategoriesView(home: home, uid: uid, store: store, onMessage: { message = $0 },
+                                       onOpenTransactions: { id in
+                                           // As Android: the page closes and Transactions opens on it.
+                                           allTime = AllTimeScope(categoryId: id)
+                                           tab = .transactions
+                                           homePath = []
+                                       })
+                            .navigationTitle("Categories")
+                            .navigationBarTitleDisplayMode(.inline)
+                            .toolbar { accountMenu }
+                            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
                     }
                 }
         }
@@ -150,7 +184,9 @@ struct RootView: View {
 
     private var transactionsTab: some View {
         NavigationStack {
-            TransactionsView(home: home, uid: uid, onEdit: { form = .edit($0) }, onMessage: { message = $0 })
+            TransactionsView(home: home, uid: uid, onEdit: { form = .edit($0) }, onMessage: { message = $0 },
+                             allTime: allTime, onClearAllTime: { allTime = nil },
+                             onDeleted: { if allTime != nil { Task { await loadAllTime() } } })
                 .navigationTitle("Transactions")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { accountMenu }
@@ -181,6 +217,7 @@ struct RootView: View {
                 Section("Signed in as \(auth.user?.email ?? "")") {
                     Button("Accounts", systemImage: "wallet.bifold") { tab = .home; homePath = [.accounts] }
                     Button("Budget", systemImage: "chart.bar") { tab = .home; homePath = [.budget] }
+                    Button("Categories", systemImage: "tag") { tab = .home; homePath = [.categories] }
                 }
                 Section {
                     Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { auth.signOut() }

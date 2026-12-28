@@ -1,7 +1,7 @@
 "use client";
 
 import { saveFailed } from "@/lib/saveError";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -42,7 +42,6 @@ import { format } from "date-fns";
 import { useCurrentCycle } from "@/hooks/useCurrentCycle";
 import {
   effectiveCatBudget,
-  countWeekdays,
   initialWeekdays,
   type CycleRange,
 } from "@/lib/budget";
@@ -68,27 +67,24 @@ import { cn } from "@/lib/utils";
 import { LoadError } from "@/components/common/Skeletons";
 import { L1_PILL, L1_DOT_CLASS, L1_TILE, l1Color, tint } from "@/lib/palette";
 import type { Category } from "@/lib/types";
+import {
+  categoryActions,
+  categoryCreateFields,
+  categoryEditFields,
+  categorySubtotals,
+  deleteBlockReason as blockReason,
+  validateCategoryForm,
+  type CategoryForm,
+} from "@/lib/categoryRules";
 
 type L1Type = "needs" | "wants" | "savings";
-
-const PROTECTED_L2_NAMES = ["Debt Repayment", "Money Lent"];
-// Items under these L2 categories are created automatically from the Debts flow,
-// so manual"Add item" is not offered.
-const AUTO_ITEM_L2_NAMES = ["Money Lent"];
 
 const L1_COLORS = L1_PILL;
 const L1_DOT = L1_DOT_CLASS;
 
-interface CategoryFormData {
-  name: string;
-  budgetType: "cycle" | "daily";
-  budget: string;
-  budgetWeekdays: number[];
-  dueDay: string;
-  note: string;
-  links: string[];
-  color: string;
-}
+// The form, its checks and what a save writes live in categoryRules, shared
+// with the phones, so all three write the same document.
+type CategoryFormData = CategoryForm;
 
 const DEFAULT_FORM: CategoryFormData = {
   name: "",
@@ -294,7 +290,6 @@ interface L2RowProps {
   spentOf: (id: string) => number;
   isOpen: boolean;
   subtotal: number;
-  isProtected: boolean;
   fmtBudget: (n: number) => string;
   toggleExpand: (id: string) => void;
   onDragEnd: (e: DragEndEvent, siblings: { id: string }[]) => void;
@@ -316,7 +311,6 @@ function L2Row({
   spentOf,
   isOpen,
   subtotal,
-  isProtected,
   fmtBudget,
   toggleExpand,
   onDragEnd,
@@ -335,7 +329,9 @@ function L2Row({
     isDragging,
   } = useSortable({ id: cat.id });
 
-  const canAddItem = !AUTO_ITEM_L2_NAMES.includes(cat.name);
+  const actions = categoryActions(cat);
+  const canAddItem = actions.addItem;
+  const isProtected = !actions.rename;
   const hasMenu = canAddItem || !isProtected;
 
   const sensors = useSensors(
@@ -489,6 +485,7 @@ export default function CategoriesPage() {
     removeCategory,
     reorderCategoryItems,
     setCategoryArchived,
+    countCategoryTransactions,
     isViewingPartner,
     isImpersonating,
     loadError,
@@ -559,7 +556,6 @@ export default function CategoriesPage() {
   };
 
   const cycle = useCurrentCycle();
-  const effectiveBudget = (c: Category): number => effectiveCatBudget(c, cycle);
 
   // This cycle's spend per level-3 category, so a category's detail panel can
   // show what has gone through it, the same as the Budget page does.
@@ -576,15 +572,10 @@ export default function CategoriesPage() {
   }, [transactions, cycle]);
   const spentOf = (id: string) => spentByL3[id] ?? 0;
 
-  const l2Subtotal = (l2Id: string): number =>
-    categories
-      .filter((c) => c.level === 3 && c.parentId === l2Id && !c.archived)
-      .reduce((sum, c) => sum + effectiveBudget(c), 0);
-
-  const l1Subtotal = (l1Id: string): number =>
-    categories
-      .filter((c) => c.level === 2 && c.parentId === l1Id && !c.archived)
-      .reduce((sum, c) => sum + l2Subtotal(c.id), 0);
+  const subtotals = useMemo(
+    () => categorySubtotals(categories, cycle),
+    [categories, cycle],
+  );
 
   const fmtBudget = (n: number) =>
     `· RM ${n.toLocaleString("ms-MY", { minimumFractionDigits: 2 })}`;
@@ -648,86 +639,38 @@ export default function CategoriesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      toast.error("Category name is required.");
-      return;
-    }
     if (!dialogContext) return;
-
-    const budget = form.budget.trim() ? parseFloat(form.budget) : undefined;
-    if (form.budget.trim() && (isNaN(budget!) || budget! < 0)) {
-      toast.error("Please enter a valid budget amount.");
+    const problem = validateCategoryForm(form);
+    if (problem) {
+      toast.error(problem);
       return;
     }
-
-    const dueDay = form.dueDay.trim() ? parseInt(form.dueDay, 10) : undefined;
-    if (form.dueDay.trim() && (isNaN(dueDay!) || dueDay! < 1 || dueDay! > 31)) {
-      toast.error("Due day must be a day of the month, 1 to 31.");
-      return;
-    }
-
-    const effectiveBudgetType = form.budget.trim()
-      ? form.budgetType
-      : undefined;
-    if (effectiveBudgetType === "daily" && form.budgetWeekdays.length === 0) {
-      toast.error("Pick at least one day for this budget.");
-      return;
-    }
-    const effectiveWeekdays =
-      effectiveBudgetType === "daily"
-        ? [...form.budgetWeekdays].sort()
-        : undefined;
-    // Still written so older app versions (which only read a day count) show
-    // this cycle's total; current code recounts from budgetWeekdays.
-    const effectiveBudgetDays = effectiveWeekdays
-      ? countWeekdays(effectiveWeekdays, cycle)
-      : undefined;
 
     setSaving(true);
     try {
-      const payload: Omit<Category, "id" | "userId"> = {
-        name: form.name.trim(),
-        level: dialogContext.level,
-        parentId: dialogContext.parentId,
-        type: dialogContext.type,
-        budget,
-        budgetType: effectiveBudgetType,
-        budgetDays: effectiveBudgetDays,
-        budgetWeekdays: effectiveWeekdays,
-        dueDay,
-        note: form.note.trim() || undefined,
-        links:
-          form.links.filter((l) => l.trim()).length > 0
-            ? form.links.filter((l) => l.trim())
-            : undefined,
-        color: form.color.trim() || undefined,
-      };
-
       if (editTarget) {
-        if (
-          editTarget.level === 2 &&
-          PROTECTED_L2_NAMES.includes(editTarget.name)
-        ) {
+        if (editTarget.level === 2 && !categoryActions(editTarget).rename) {
           toast.error("This category cannot be renamed.");
           setSaving(false);
           return;
         }
-        await editCategory(editTarget.id, {
-          name: payload.name,
-          budget: payload.budget,
-          budgetType: payload.budgetType,
-          budgetDays: payload.budgetDays,
-          budgetWeekdays: payload.budgetWeekdays,
-          // Legacy picked dates are superseded by weekdays; clear them on save
-          budgetSelectedDates: undefined,
-          dueDay: payload.dueDay,
-          note: payload.note,
-          links: payload.links,
-          color: payload.color,
-        });
+        // null means the user cleared it; updateCategory deletes a field it
+        // is handed as undefined.
+        const fields = Object.fromEntries(
+          Object.entries(categoryEditFields(form, cycle)).map(([k, v]) => [
+            k,
+            v ?? undefined,
+          ]),
+        ) as Partial<Omit<Category, "id" | "userId">>;
+        await editCategory(editTarget.id, fields);
         toast.success("Category updated.");
       } else {
-        await createCategory(payload);
+        await createCategory(
+          categoryCreateFields(form, dialogContext, cycle) as Omit<
+            Category,
+            "id" | "userId"
+          >,
+        );
         toast.success("Category created.");
       }
       setDialogOpen(false);
@@ -740,32 +683,39 @@ export default function CategoriesPage() {
     }
   };
 
+  // An item's transactions are counted on the server, all time: the loaded
+  // list holds only the newest few hundred, and an item used only long ago
+  // must not look free to delete.
+  const [linkedCount, setLinkedCount] = useState<
+    { id: string; n: number } | { id: string; failed: true } | null
+  >(null);
+  useEffect(() => {
+    if (!deleteTarget || deleteTarget.level !== 3) return;
+    let live = true;
+    countCategoryTransactions(deleteTarget.id)
+      .then((n) => live && setLinkedCount({ id: deleteTarget.id, n }))
+      .catch(
+        () => live && setLinkedCount({ id: deleteTarget.id, failed: true }),
+      );
+    return () => {
+      live = false;
+    };
+  }, [deleteTarget, countCategoryTransactions]);
+  const countFor =
+    deleteTarget && linkedCount?.id === deleteTarget.id ? linkedCount : null;
+  const countPending = deleteTarget?.level === 3 && !countFor;
+  const countFailed = !!countFor && "failed" in countFor;
+
   const deleteBlockReason = useMemo(() => {
     if (!deleteTarget) return null;
-    if (
-      deleteTarget.level === 2 &&
-      PROTECTED_L2_NAMES.includes(deleteTarget.name)
-    )
-      return "This is a system category and cannot be deleted.";
-    if (deleteTarget.level === 2) {
-      const childCount = categories.filter(
-        (c) => c.level === 3 && c.parentId === deleteTarget.id,
-      ).length;
-      if (childCount > 0)
-        return `This subcategory has ${childCount} item${childCount > 1 ? "s" : ""} inside it. Delete all items first.`;
-    }
-    if (deleteTarget.level === 3) {
-      const txCount = transactions.filter(
-        (t) => t.categoryId === deleteTarget.id,
-      ).length;
-      if (txCount > 0)
-        return `${txCount} transaction${txCount > 1 ? "s are" : " is"} linked to this item. Reassign or delete them first.`;
-    }
-    return null;
-  }, [deleteTarget, categories, transactions]);
+    if (countFailed)
+      return "Couldn't check this item's transactions. Check your connection and try again.";
+    const n = countFor && "n" in countFor ? countFor.n : 0;
+    return blockReason(deleteTarget, categories, n);
+  }, [deleteTarget, categories, countFor, countFailed]);
 
   const handleDelete = async () => {
-    if (!deleteTarget || deleteBlockReason) return;
+    if (!deleteTarget || deleteBlockReason || countPending) return;
     setDeleting(true);
     try {
       await removeCategory(deleteTarget.id);
@@ -861,7 +811,7 @@ export default function CategoriesPage() {
                         {l1.name}
                       </span>
                       {(() => {
-                        const s = l1Subtotal(l1.id);
+                        const s = subtotals[l1.id] ?? 0;
                         return s > 0 ? (
                           <span className="text-xs text-muted-foreground italic">
                             {fmtBudget(s)}
@@ -922,10 +872,7 @@ export default function CategoriesPage() {
                               l3={childrenOf(cat.id, 3)}
                               spentOf={spentOf}
                               isOpen={!!expanded[cat.id]}
-                              subtotal={l2Subtotal(cat.id)}
-                              isProtected={PROTECTED_L2_NAMES.includes(
-                                cat.name,
-                              )}
+                              subtotal={subtotals[cat.id] ?? 0}
                               fmtBudget={fmtBudget}
                               toggleExpand={toggleExpand}
                               onDragEnd={handleDragEnd}
@@ -1177,6 +1124,11 @@ export default function CategoriesPage() {
                 </Link>
               )}
             </div>
+          ) : countPending ? (
+            <p className="text-sm text-muted-foreground">
+              Checking whether any transactions use{" "}
+              <strong>{deleteTarget?.name}</strong>…
+            </p>
           ) : (
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
@@ -1200,9 +1152,13 @@ export default function CategoriesPage() {
               <Button
                 variant="destructive-solid"
                 onClick={handleDelete}
-                disabled={deleting}
+                disabled={deleting || countPending}
               >
-                {deleting ? "Deleting..." : "Delete"}
+                {countPending
+                  ? "Checking…"
+                  : deleting
+                    ? "Deleting..."
+                    : "Delete"}
               </Button>
             )}
           </DialogFooter>

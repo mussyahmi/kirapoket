@@ -29,6 +29,7 @@ import {
   updateCategory,
   deleteCategory,
   reorderCategories,
+  countCategoryTransactions,
   getTransactions,
   addTransaction,
   updateTransaction,
@@ -126,6 +127,8 @@ interface AppContextValue {
   ) => Promise<void>;
   removeCategory: (id: string) => Promise<void>;
   reorderCategoryItems: (ids: string[]) => Promise<void>;
+  /** Every transaction on a category, all time, counted on the server. */
+  countCategoryTransactions: (categoryId: string) => Promise<number>;
   setCategoryArchived: (id: string, archived: boolean) => Promise<void>;
 
   // Transactions
@@ -843,6 +846,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setCategories((prev) => prev.filter((c) => c.id !== id));
   }, []);
 
+  const countCategoryTransactionsFor = useCallback(
+    async (categoryId: string) => {
+      if (!uid) throw new Error("Not authenticated");
+      return countCategoryTransactions(uid, categoryId);
+    },
+    [uid],
+  );
+
   const reorderCategoryItems = useCallback(async (ids: string[]) => {
     setCategories((prev) =>
       prev.map((c) => {
@@ -1060,6 +1071,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         editCategory,
         removeCategory,
         reorderCategoryItems,
+        countCategoryTransactions: countCategoryTransactionsFor,
         refreshTransactions,
         createTransaction,
         editTransaction,

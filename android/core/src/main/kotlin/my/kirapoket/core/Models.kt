@@ -97,6 +97,12 @@ data class Category(
     val budgetSelectedDates: List<String>? = null,
     /** Day of the month a recurring bill falls due, 1 to 31. */
     val dueDay: Int? = null,
+    val note: String? = null,
+    val links: List<String>? = null,
+    /** Carried, never edited on any client yet. */
+    val color: String? = null,
+    /** Out of the picker and the budgets; past transactions keep pointing at it. */
+    val archived: Boolean = false,
 )
 
 /** Only the part of a debt that `amountDueNow` needs. */

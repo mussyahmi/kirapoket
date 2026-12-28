@@ -61,6 +61,8 @@ final class HomeModel {
     @ObservationIgnored private let onCurrentCycle: ((_ left: Double, _ cycle: CycleRange) -> Void)?
     @ObservationIgnored private let today: () -> LocalDate
     @ObservationIgnored private var loadedFor: String?
+    /// Set when a refresh is asked for while one runs; that one reads again.
+    @ObservationIgnored private var refreshAgain = false
     @ObservationIgnored private let log = Logger(subsystem: "my.kirapoket", category: "home")
 
     init(source: CycleSource, today: @escaping () -> LocalDate = { .today() },
@@ -95,13 +97,24 @@ final class HomeModel {
     /// the read fails; the failure is returned as a sentence for a message.
     @discardableResult
     func refresh(uid: String) async -> String? {
-        guard !state.refreshing, state.data != nil else { return nil }
+        guard state.data != nil else { return nil }
+        // A save during a running refresh (a reorder, then an edit): the
+        // running read may predate the edit, so read once more after it
+        // rather than drop the request. Dropping it left the old row on
+        // screen, and the next edit could write the old value back.
+        if state.refreshing { refreshAgain = true; return nil }
         state.refreshing = true
         do {
-            state = try await fetch(uid: uid, offset: state.offset)
+            repeat {
+                refreshAgain = false
+                let next = try await fetch(uid: uid, offset: state.offset)
+                state = next
+                if refreshAgain { state.refreshing = true }
+            } while refreshAgain
             loadedFor = uid
             return nil
         } catch {
+            refreshAgain = false
             log.error("refresh failed: \(error.localizedDescription, privacy: .public)")
             state.refreshing = false
             return "Couldn't refresh. \(friendlyMessage(error))"
