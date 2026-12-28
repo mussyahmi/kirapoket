@@ -117,8 +117,12 @@ private val dayMonth = DateTimeFormatter.ofPattern("d MMM")
  * website's `/transactions?category=` shows them. Loaded by the caller, since
  * Home only holds two cycles; [transactions] is null while that load runs.
  */
+/** What an all-time list is of: one category, or one account. */
+enum class ScopeKind { CATEGORY, ACCOUNT }
+
 data class AllTimeScope(
-    val categoryId: String,
+    val kind: ScopeKind,
+    val id: String,
     val transactions: List<Transaction>?,
     val failed: Boolean = false,
 )
@@ -128,14 +132,14 @@ data class AllTimeScope(
  * [AllTimeScope.failed]. A cancelled read (the category changed, or an edit
  * asked for a fresh one) is rethrown, never reported as failed.
  */
-suspend fun loadAllTimeScope(categoryId: String, load: suspend () -> List<Transaction>): AllTimeScope =
+suspend fun loadAllTimeScope(kind: ScopeKind, id: String, load: suspend () -> List<Transaction>): AllTimeScope =
     try {
-        AllTimeScope(categoryId, load())
+        AllTimeScope(kind, id, load())
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e // superseded by a newer read, not a failure
     } catch (e: Exception) {
         android.util.Log.w("KiraPoket", "All-time list failed", e)
-        AllTimeScope(categoryId, null, failed = true)
+        AllTimeScope(kind, id, null, failed = true)
     }
 
 @Composable
@@ -174,7 +178,14 @@ fun TransactionsScreen(
         else -> data.transactions
     }
     // A filter on a category no longer known (deleted on the web) is dropped.
-    val filter = (allTime?.categoryId ?: filterId)?.let { categories[it] }
+    // An account's list is shown whole: its rows mix money in, out and
+    // transfers, so there is no category to narrow to and no one total.
+    val filter = when (allTime?.kind) {
+        ScopeKind.CATEGORY -> allTime.id
+        ScopeKind.ACCOUNT -> null
+        null -> filterId
+    }?.let { categories[it] }
+    val scopedAccount = allTime?.takeIf { it.kind == ScopeKind.ACCOUNT }?.let { s -> data.accounts.firstOrNull { it.id == s.id } }
     val shown = remember(cycleTxs, filter, data.categories) {
         if (filter == null) {
             cycleTxs
@@ -227,6 +238,7 @@ fun TransactionsScreen(
                         }
                     }
                 }
+                scopedAccount?.let { FilterTag("${it.name} · All time") { onClearAllTime() } }
                 filter?.let { cat ->
                     if (allTime != null) FilterTag("${cat.name} · All time") { onClearAllTime() }
                     else FilterTag(cat.name) { filterId = null }
@@ -265,6 +277,7 @@ fun TransactionsScreen(
                         allTime?.failed == true -> "Couldn't load these transactions. Check your connection and try again."
                         allTime != null && allTime.transactions == null -> "Loading…"
                         filter != null -> "Nothing on ${filter.name} $periodWord."
+                        scopedAccount != null -> "Nothing on ${scopedAccount.name} $periodWord."
                         showLast -> "Nothing was logged last cycle."
                         else -> "Nothing logged this cycle yet. Tap + to log your first one."
                     },

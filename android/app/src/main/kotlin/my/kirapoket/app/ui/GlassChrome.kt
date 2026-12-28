@@ -112,6 +112,9 @@ fun GlassTopBar(
     onAccounts: () -> Unit = {},
     onBudget: () -> Unit = {},
     onCategories: () -> Unit = {},
+    /** The page's own add (Accounts' "Add account"): a + circle before the account button. */
+    onAdd: (() -> Unit)? = null,
+    addLabel: String = "Add",
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = scheme.background
@@ -162,6 +165,25 @@ fun GlassTopBar(
                         Icon(
                             painterResource(R.drawable.ic_arrow_left),
                             contentDescription = "Back",
+                            tint = scheme.primary,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+                if (onAdd != null) {
+                    Box(
+                        Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = AccountButtonSize + KiraTheme.spacing.sm)
+                            .size(AccountButtonSize)
+                            .webGlass(hazeState, CircleShape, capsuleGlass())
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = addLabel, onClick = onAdd),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painterResource(R.drawable.ic_plus),
+                            contentDescription = addLabel,
                             tint = scheme.primary,
                             modifier = Modifier.size(22.dp),
                         )

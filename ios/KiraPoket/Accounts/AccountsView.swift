@@ -4,16 +4,25 @@ import SwiftUI
 /// Accounts, answering "how much do I have, and where?" (DESIGN.md), as the
 /// web's Accounts page and Android's AccountsScreen read: the total and its
 /// split by type, then every active account, then the archived ones folded
-/// away. View only for now: accounts are added, edited and archived on the
-/// website. Opened from Home's Accounts card.
+/// away. Every account opens its sheet; add, edit, reorder, archive and
+/// delete as the website does (AccountSheets.swift). Opened from Home's
+/// Accounts card.
 ///
 /// The total and the split are KiraCore's (Balance.swift), held to
 /// fixtures/balance.json.
 struct AccountsView: View {
     let home: HomeModel
     let uid: String
+    let store: AccountStore
     let onMessage: (String) -> Void
+    /// An account's Transactions, all time, as the website's `/transactions?account=`.
+    let onOpenTransactions: (String) -> Void
+    @Binding var wantsAdd: Bool
     @State private var archivedOpen = false
+    @State private var detail: Account?
+    @State private var form: AccountFormRequest?
+    @State private var archiveTarget: Account?
+    @State private var deleteTarget: Account?
     private let space = KiraTheme.spacing
 
     var body: some View {
@@ -34,8 +43,8 @@ struct AccountsView: View {
             VStack(alignment: .leading, spacing: space.xl) {
                 answer(total, shares, showSplit: !active.isEmpty && total > 0)
                 if active.isEmpty {
-                    Text(archived.isEmpty ? "No accounts yet. Add one on the website."
-                                          : "Everything you have is archived. Unarchive one on the website.")
+                    Text(archived.isEmpty ? "No accounts yet. Add one with the + above."
+                                          : "Everything you have is archived. Add a new account, or unarchive one below.")
                         .font(KiraTheme.font("sm")).muted()
                 } else {
                     list(active, archived: false)
@@ -54,9 +63,85 @@ struct AccountsView: View {
         .foregroundStyle(KiraTheme.color("foreground"))
         .background(KiraTheme.color("background").ignoresSafeArea())
         .refreshable { if let m = await home.refresh(uid: uid) { onMessage(m) } }
+        // The shell's toolbar + asks for the add form, ahead of the account menu.
+        .onChange(of: wantsAdd, initial: true) { _, now in
+            if now { form = AccountFormRequest(); wantsAdd = false }
+        }
+        .sheet(item: $detail) { a in
+            AccountSheet(
+                account: a,
+                onTransactions: { detail = nil; onOpenTransactions(a.id) },
+                onEdit: { detail = nil; form = AccountFormRequest(editing: a) },
+                // As the web: archiving asks first, unarchiving just happens.
+                onArchive: { detail = nil; if a.archived { unarchive(a) } else { archiveTarget = a } },
+                onDelete: { detail = nil; deleteTarget = a })
+        }
+        .sheet(item: $form) { request in
+            AccountFormSheet(editing: request.editing, onCancel: { form = nil }) { fields in
+                if let editing = request.editing {
+                    let outcome = try await store.updateAccount(id: editing.id, fields: fields)
+                    form = nil
+                    await finish(outcome, "Account updated.")
+                } else {
+                    let outcome = try await store.addAccount(uid: uid, fields: fields)
+                    form = nil
+                    await finish(outcome, "Account created.")
+                }
+            }
+        }
+        .sheet(item: $archiveTarget) { a in
+            ArchiveAccountSheet(target: a, onCancel: { archiveTarget = nil }) {
+                let outcome = try await store.setAccountArchived(uid: uid, id: a.id, name: a.name, archived: true)
+                archiveTarget = nil
+                archivedOpen = true
+                await finish(outcome, "Account archived.")
+            }
+        }
+        .sheet(item: $deleteTarget) { a in
+            DeleteAccountSheet(
+                target: a,
+                count: { try await store.countAccountTransactions(uid: uid, accountId: a.id) },
+                onArchiveInstead: { deleteTarget = nil; archiveTarget = a },
+                onViewLinked: { deleteTarget = nil; onOpenTransactions(a.id) },
+                onCancel: { deleteTarget = nil }) {
+                let outcome = try await store.deleteAccount(uid: uid, id: a.id, name: a.name)
+                deleteTarget = nil
+                await finish(outcome, "Account deleted.")
+            }
+        }
         #if DEBUG
-        .task { if CommandLine.arguments.contains("-KiraArchivedOpen") { archivedOpen = true } }
+        .task {
+            if CommandLine.arguments.contains("-KiraArchivedOpen") { archivedOpen = true }
+            if CommandLine.arguments.contains("-KiraAccountDetail") { detail = active.first }
+        }
         #endif
+    }
+
+    /// Says what happened, then reads the accounts again.
+    private func finish(_ outcome: SaveOutcome, _ saved: String) async {
+        switch outcome {
+        case .saved: onMessage(saved)
+        case .queued: onMessage("Saved on this phone. It will sync when you're back online.")
+        }
+        if let m = await home.refresh(uid: uid) { onMessage(m) }
+    }
+
+    private func unarchive(_ a: Account) {
+        Task {
+            do { await finish(try await store.setAccountArchived(uid: uid, id: a.id, name: a.name, archived: false), "Account unarchived.") }
+            catch { onMessage("Couldn't unarchive the account. Nothing was changed. Try again.") }
+        }
+    }
+
+    private func reorder(_ ids: [String]) {
+        Task {
+            do {
+                _ = try await store.reorderAccounts(ids)
+                if let m = await home.refresh(uid: uid) { onMessage(m) }
+            } catch {
+                onMessage("Couldn't save the new order. Try again.")
+            }
+        }
     }
 
     // MARK: The answer
@@ -104,39 +189,53 @@ struct AccountsView: View {
 
     private func list(_ accounts: [Account], archived: Bool) -> some View {
         KiraCard(padding: 0) {
-            VStack(spacing: 0) {
-                ForEach(Array(accounts.enumerated()), id: \.element.id) { i, a in
-                    if i > 0 { Divider().padding(.horizontal, space.lg) }
-                    row(a, archived: archived)
+            if archived {
+                VStack(spacing: 0) {
+                    ForEach(Array(accounts.enumerated()), id: \.element.id) { i, a in
+                        if i > 0 { Divider().padding(.horizontal, space.lg) }
+                        row(a, archived: true, grip: nil)
+                    }
+                }
+            } else {
+                // Active rows carry the grip; archived rows have none, as the web.
+                Reorderable(items: accounts, onReorder: reorder) { a, grip in
+                    if a.id != accounts.first?.id { Divider().padding(.horizontal, space.lg) }
+                    row(a, archived: false, grip: grip)
                 }
             }
         }
     }
 
-    /// The web's account row: type medallion, name over type, balance.
-    private func row(_ a: Account, archived: Bool) -> some View {
-        HStack(spacing: space.md) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 8).fill(accountWash(a.type))
-                Image(systemName: typeSymbol(a.type)).font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(accountColor(a.type))
+    /// The web's account row: grip, type medallion, name over type, balance.
+    private func row(_ a: Account, archived: Bool, grip: Grip?) -> some View {
+        HStack(spacing: 0) {
+            if let grip { grip.padding(.leading, space.sm) }
+            Button { detail = a } label: {
+                HStack(spacing: space.md) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8).fill(accountWash(a.type))
+                        Image(systemName: typeSymbol(a.type)).font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(accountColor(a.type))
+                    }
+                    .frame(width: 36, height: 36)
+                    .opacity(archived ? 0.6 : 1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(a.name).font(KiraTheme.font("sm", .medium)).lineLimit(1)
+                        Text(typeLabel(a.type)).font(KiraTheme.font("xs")).muted()
+                    }
+                    Spacer(minLength: space.sm)
+                    Text(summaryMoney(a.balance)).font(KiraTheme.font("sm", .semibold))
+                }
+                .padding(.leading, grip == nil ? space.lg : space.xs)
+                .padding(.trailing, space.lg)
+                .padding(.vertical, space.sm)
+                .frame(minHeight: 56)
+                .contentShape(Rectangle())
             }
-            .frame(width: 36, height: 36)
-            .opacity(archived ? 0.6 : 1)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(a.name).font(KiraTheme.font("sm", .medium)).lineLimit(1)
-                // Set aside is on the web's detail sheet; with no sheet here
-                // yet, it rides on the type line so it isn't lost.
-                Text(a.earmarked ? "\(typeLabel(a.type)) · Set aside" : typeLabel(a.type))
-                    .font(KiraTheme.font("xs")).muted()
-            }
-            Spacer(minLength: space.sm)
-            Text(summaryMoney(a.balance)).font(KiraTheme.font("sm", .semibold))
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isButton)
         }
-        .padding(.horizontal, space.lg)
-        .padding(.vertical, space.sm)
-        .frame(minHeight: 56)
-        .accessibilityElement(children: .combine)
     }
 
     /// "Archived (2)" and a chevron, as the web's; folded by default.
@@ -163,7 +262,7 @@ struct AccountsView: View {
 private let knownTypes: Set<String> = ["bank", "cash", "ewallet", "credit", "savings", "other"]
 
 /// The web's ACCOUNT_TYPE_LABELS.
-private func typeLabel(_ type: String) -> String {
+func typeLabel(_ type: String) -> String {
     switch type {
     case "bank": "Bank"
     case "cash": "Cash"
@@ -176,7 +275,7 @@ private func typeLabel(_ type: String) -> String {
 
 /// The web's ACCOUNT_ICON, as SF Symbols. There is no piggy bank, so Savings
 /// takes the bank building with a dollar sign.
-private func typeSymbol(_ type: String) -> String {
+func typeSymbol(_ type: String) -> String {
     switch type {
     case "bank": "banknote"
     case "cash": "wallet.bifold"
@@ -187,12 +286,12 @@ private func typeSymbol(_ type: String) -> String {
     }
 }
 
-private func accountColor(_ type: String) -> Color {
+func accountColor(_ type: String) -> Color {
     KiraTheme.color("acct-\(knownTypes.contains(type) ? type : "other")")
 }
 
 /// The web's tint ramp for a medallion: /12 in light, /20 in dark.
-private func accountWash(_ type: String) -> Color {
+func accountWash(_ type: String) -> Color {
     let base = UIColor(accountColor(type))
     return Color(UIColor { t in base.resolvedColor(with: t).withAlphaComponent(t.userInterfaceStyle == .dark ? 0.2 : 0.12) })
 }

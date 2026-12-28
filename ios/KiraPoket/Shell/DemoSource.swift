@@ -4,7 +4,7 @@ import KiraCore
 
 /// Made-up data for screenshots and layout checks, never real figures.
 /// Launch with -KiraDemo to skip sign-in and read from this instead.
-struct DemoSource: CycleSource, TransactionWriter, CategoryStore {
+struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore {
     static var enabled: Bool { CommandLine.arguments.contains("-KiraDemo") }
 
     private func tx(_ id: String, _ type: TxType, _ amount: Double, _ date: String, _ account: String, cat: String? = nil,
@@ -85,5 +85,18 @@ struct DemoSource: CycleSource, TransactionWriter, CategoryStore {
     func deleteCategory(id: String) async throws -> SaveOutcome { .saved(id: id) }
     func reorderCategories(_ ids: [String]) async throws -> SaveOutcome { .saved(id: ids.first ?? "") }
     func setCategoryArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome { .saved(id: id) }
+    // Accounts: the demo's own rows, and writes that go nowhere.
+    func addAccount(uid: String, fields: [String: Any]) async throws -> SaveOutcome { .saved(id: UUID().uuidString) }
+    func updateAccount(id: String, fields: [String: Any]) async throws -> SaveOutcome { .saved(id: id) }
+    func deleteAccount(uid: String, id: String, name: String) async throws -> SaveOutcome { .saved(id: id) }
+    func setAccountArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome { .saved(id: id) }
+    func reorderAccounts(_ ids: [String]) async throws -> SaveOutcome { .saved(id: ids.first ?? "") }
+    func loadAccountTransactions(uid: String, accountId: String) async throws -> [KiraCore.Transaction] {
+        let all = try await loadTransactionsBetween(uid: uid, start: "2026-10-25", end: "2026-11-24")
+        return all.filter { $0.accountId == accountId || $0.toAccountId == accountId }
+    }
+    func countAccountTransactions(uid: String, accountId: String) async throws -> Int {
+        try await loadAccountTransactions(uid: uid, accountId: accountId).count
+    }
 }
 #endif

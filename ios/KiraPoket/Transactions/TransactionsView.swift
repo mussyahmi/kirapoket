@@ -15,8 +15,13 @@ import SwiftUI
 /// Opened from Categories: one category's transactions from all time, as the
 /// website's `/transactions?category=` shows them. Loaded by the shell, since
 /// Home holds two cycles only; `transactions` is nil while that load runs.
+/// Opened from Accounts the same way: one account's rows, out of it and
+/// transfers into it, as `/transactions?account=`.
+enum ScopeKind: String { case category, account }
+
 struct AllTimeScope: Equatable {
-    let categoryId: String
+    let kind: ScopeKind
+    let id: String
     var transactions: [KiraCore.Transaction]?
     var failed = false
 }
@@ -56,7 +61,9 @@ struct TransactionsView: View {
         let cycle = last ? home.state.prevCycle! : thisCycle
         let period = allTime != nil ? "all time" : last ? "last cycle" : "this cycle"
         let inCycle = allTime.map { $0.transactions ?? [] } ?? (last ? home.state.prevTransactions : data.transactions)
-        let filter = allTime.flatMap { categories[$0.categoryId] } ?? self.filter
+        let filter = allTime.map { $0.kind == .category ? categories[$0.id] : nil } ?? self.filter
+        // An account scope narrows nothing further: its rows are the list.
+        let scopedAccount = allTime.flatMap { scope in scope.kind == .account ? data.accounts.first { $0.id == scope.id } : nil }
         let shown: [KiraCore.Transaction] = filter.map { f in
             // The category and everything under it, so an L2 takes its items.
             let ids = Set(categorySubtreeIds(data.categories, rootId: f.id))
@@ -69,7 +76,9 @@ struct TransactionsView: View {
             LazyVStack(alignment: .leading, spacing: space.sm) {
                 // The title is the navigation bar's.
                 if allTime == nil { cycleSwitch(last: last) }
-                if let filter {
+                if let scopedAccount {
+                    chip("\(scopedAccount.name) · All time", accessibility: "Showing \(scopedAccount.name). Show everything", clear: onClearAllTime)
+                } else if let filter {
                     if allTime != nil { filterChip(filter, label: "\(filter.name) · All time", clear: onClearAllTime) }
                     else { filterChip(filter) }
                 }
@@ -95,7 +104,8 @@ struct TransactionsView: View {
                     // Says why it is empty and what to do: the empty-state rule.
                     Text(allTime?.failed == true ? "Couldn't load these transactions. Check your connection and try again."
                          : allTime != nil && allTime?.transactions == nil ? "Loading…"
-                         : filter.map { "No \($0.name) \(period)." }
+                         : scopedAccount.map { "Nothing on \($0.name) all time." }
+                         ?? filter.map { "No \($0.name) \(period)." }
                          ?? (last ? "Nothing was logged last cycle." : "Nothing logged this cycle yet. Tap + to log your first one."))
                         .font(KiraTheme.font("sm")).muted()
                         .multilineTextAlignment(.center)
@@ -177,9 +187,14 @@ struct TransactionsView: View {
 
     /// "Groceries ×": what the list is narrowed to, and the way back.
     private func filterChip(_ category: KiraCore.Category, label: String? = nil, clear: (() -> Void)? = nil) -> some View {
-        Button { withAnimation(KiraTheme.quick) { if let clear { clear() } else { filter = nil } } } label: {
+        chip(label ?? category.name, accessibility: "Showing \(category.name). Show everything",
+             clear: { if let clear { clear() } else { filter = nil } })
+    }
+
+    private func chip(_ label: String, accessibility: String, clear: @escaping () -> Void) -> some View {
+        Button { withAnimation(KiraTheme.quick) { clear() } } label: {
             HStack(spacing: space.xs) {
-                Text(label ?? category.name).font(KiraTheme.font("sm", .medium)).lineLimit(1)
+                Text(label).font(KiraTheme.font("sm", .medium)).lineLimit(1)
                 Image(systemName: "xmark").font(.system(size: 11, weight: .semibold))
             }
             .foregroundStyle(KiraTheme.color("foreground"))
@@ -191,7 +206,7 @@ struct TransactionsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Showing \(category.name). Show everything")
+        .accessibilityLabel(accessibility)
     }
 
     /// Narrowed to one thing: what it cost you, largest, then how often.

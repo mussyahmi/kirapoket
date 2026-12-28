@@ -728,7 +728,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!uid) throw new Error("Not authenticated");
       const account = await addAccount(uid, data);
       setAccounts((prev) => [...prev, account]);
-      void logActivity(uid, "account_add", `Added account"${data.name}"`);
+      void logActivity(uid, "account_add", `Added account "${data.name}"`);
       return account;
     },
     [uid],
@@ -753,7 +753,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await deleteAccount(id);
       setAccounts((prev) => prev.filter((a) => a.id !== id));
       if (acc && uid)
-        void logActivity(uid, "account_delete", `Deleted account"${acc.name}"`);
+        void logActivity(uid, "account_delete", `Deleted account "${acc.name}"`);
     },
     [accounts, uid],
   );

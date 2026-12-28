@@ -16,19 +16,25 @@ import kotlinx.coroutines.test.runTest
 class AllTimeScopeTest {
     @Test fun aCancelledReadIsNotReportedAsFailed() = runTest {
         assertFailsWith<CancellationException> {
-            loadAllTimeScope("food") { throw CancellationException("superseded") }
+            loadAllTimeScope(ScopeKind.CATEGORY, "food") { throw CancellationException("superseded") }
         }
     }
 
     @Test fun aFailedReadIsReportedAsFailed() = runTest {
-        val scope = loadAllTimeScope("food") { error("offline") }
-        assertEquals("food", scope.categoryId)
+        val scope = loadAllTimeScope(ScopeKind.CATEGORY, "food") { error("offline") }
+        assertEquals("food", scope.id)
         assertTrue(scope.failed)
     }
 
     @Test fun aReadThatLandsCarriesItsRows() = runTest {
-        val scope = loadAllTimeScope("food") { emptyList() }
+        val scope = loadAllTimeScope(ScopeKind.CATEGORY, "food") { emptyList() }
         assertEquals(emptyList(), scope.transactions)
         assertEquals(false, scope.failed)
+    }
+
+    @Test fun anAccountScopeKeepsItsKind() = runTest {
+        val scope = loadAllTimeScope(ScopeKind.ACCOUNT, "bank") { emptyList() }
+        assertEquals(ScopeKind.ACCOUNT, scope.kind)
+        assertEquals("bank", scope.id)
     }
 }

@@ -3383,6 +3383,288 @@
       }
     ]
   },
+  "accountRules": {
+    "why": "The Accounts screen: the form's checks in order (name, then a strictly parsed balance; negative allowed for credit cards) and the fields a save writes (name trimmed, balance rounded to the sen as Math.round(x*100)/100, half towards +infinity); the delete sheet's state (failed when the count can't reach the server, checking while the all-time count loads, blocked when any transaction links, Archive instead only for an active account); the edit form's balance prefill, as toFixed(2).",
+    "forms": [
+      {
+        "name": "valid bank",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "3100",
+          "earmarked": false
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Maybank",
+            "type": "bank",
+            "balance": 3100,
+            "earmarked": false
+          }
+        }
+      },
+      {
+        "name": "credit card, negative",
+        "form": {
+          "name": "Card",
+          "type": "credit",
+          "balance": "-150.25",
+          "earmarked": false
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Card",
+            "type": "credit",
+            "balance": -150.25,
+            "earmarked": false
+          }
+        }
+      },
+      {
+        "name": "half a sen rounds up",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "-150.255",
+          "earmarked": false
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Maybank",
+            "type": "bank",
+            "balance": -150.25,
+            "earmarked": false
+          }
+        }
+      },
+      {
+        "name": "float edge: 1.005 is 100.4999.. sen, rounds down",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "1.005",
+          "earmarked": false
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Maybank",
+            "type": "bank",
+            "balance": 1,
+            "earmarked": false
+          }
+        }
+      },
+      {
+        "name": "positive half rounds up",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "0.125",
+          "earmarked": false
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Maybank",
+            "type": "bank",
+            "balance": 0.13,
+            "earmarked": false
+          }
+        }
+      },
+      {
+        "name": "earmark only",
+        "form": {
+          "name": "Fuel",
+          "type": "ewallet",
+          "balance": "200",
+          "earmarked": true
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Fuel",
+            "type": "ewallet",
+            "balance": 200,
+            "earmarked": true
+          }
+        }
+      },
+      {
+        "name": "name trimmed",
+        "form": {
+          "name": " Maybank ",
+          "type": "bank",
+          "balance": "3100",
+          "earmarked": false
+        },
+        "expect": {
+          "error": null,
+          "fields": {
+            "name": "Maybank",
+            "type": "bank",
+            "balance": 3100,
+            "earmarked": false
+          }
+        }
+      },
+      {
+        "name": "blank name",
+        "form": {
+          "name": "  ",
+          "type": "bank",
+          "balance": "3100",
+          "earmarked": false
+        },
+        "expect": {
+          "error": "Account name is required.",
+          "fields": null
+        }
+      },
+      {
+        "name": "comma thousands",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "1,200.50",
+          "earmarked": false
+        },
+        "expect": {
+          "error": "Please enter a valid balance.",
+          "fields": null
+        }
+      },
+      {
+        "name": "currency prefix",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "RM50",
+          "earmarked": false
+        },
+        "expect": {
+          "error": "Please enter a valid balance.",
+          "fields": null
+        }
+      },
+      {
+        "name": "empty balance",
+        "form": {
+          "name": "Maybank",
+          "type": "bank",
+          "balance": "",
+          "earmarked": false
+        },
+        "expect": {
+          "error": "Please enter a valid balance.",
+          "fields": null
+        }
+      }
+    ],
+    "deleteState": [
+      {
+        "linkedTxCount": null,
+        "archived": false,
+        "countFailed": false,
+        "expect": {
+          "kind": "checking",
+          "offerArchive": false
+        }
+      },
+      {
+        "linkedTxCount": 0,
+        "archived": false,
+        "countFailed": false,
+        "expect": {
+          "kind": "free",
+          "offerArchive": false
+        }
+      },
+      {
+        "linkedTxCount": 0,
+        "archived": true,
+        "countFailed": false,
+        "expect": {
+          "kind": "free",
+          "offerArchive": false
+        }
+      },
+      {
+        "linkedTxCount": 1,
+        "archived": false,
+        "countFailed": false,
+        "expect": {
+          "kind": "blocked",
+          "offerArchive": true
+        }
+      },
+      {
+        "linkedTxCount": 3,
+        "archived": true,
+        "countFailed": false,
+        "expect": {
+          "kind": "blocked",
+          "offerArchive": false
+        }
+      },
+      {
+        "linkedTxCount": null,
+        "archived": false,
+        "countFailed": true,
+        "expect": {
+          "kind": "failed",
+          "offerArchive": false
+        }
+      },
+      {
+        "linkedTxCount": null,
+        "archived": true,
+        "countFailed": true,
+        "expect": {
+          "kind": "failed",
+          "offerArchive": false
+        }
+      }
+    ],
+    "balanceInput": [
+      {
+        "balance": 33.34000000000001,
+        "expect": "33.34"
+      },
+      {
+        "balance": 12345678.9,
+        "expect": "12345678.90"
+      },
+      {
+        "balance": 3100,
+        "expect": "3100.00"
+      },
+      {
+        "balance": 0,
+        "expect": "0.00"
+      },
+      {
+        "balance": -150.25,
+        "expect": "-150.25"
+      },
+      {
+        "balance": 0.125,
+        "expect": "0.13"
+      },
+      {
+        "balance": -0.125,
+        "expect": "-0.13"
+      },
+      {
+        "balance": 1.005,
+        "expect": "1.00"
+      }
+    ]
+  },
   "debts": [
     {
       "name": "debt with no instalment",

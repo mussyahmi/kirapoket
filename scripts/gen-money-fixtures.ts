@@ -33,6 +33,13 @@ import {
   validateCategoryForm,
   type CategoryForm,
 } from "../src/lib/categoryRules.ts";
+import {
+  accountBalanceInput,
+  accountDeleteState,
+  accountWriteFields,
+  validateAccountForm,
+  type AccountForm,
+} from "../src/lib/accountRules.ts";
 import { spendingBreakdown } from "../src/lib/spendingBreakdown.ts";
 import { budgetHeadline, budgetItems } from "../src/lib/budgetHeadline.ts";
 import {
@@ -874,6 +881,42 @@ const out = {
         expect: validateCategoryForm(f.form)
           ? { error: validateCategoryForm(f.form), edit: null, create: null }
           : { error: null, edit: categoryEditFields(f.form, range), create: categoryCreateFields(f.form, f.ctx, range) },
+      })),
+    };
+  })(),
+
+  accountRules: (() => {
+    // The Accounts form's checks and what a save writes, and the delete
+    // sheet's state from the all-time linked count.
+    const base: AccountForm = { name: "Maybank", type: "bank", balance: "3100", earmarked: false };
+    const forms: { name: string; form: AccountForm }[] = [
+      { name: "valid bank", form: base },
+      { name: "credit card, negative", form: { ...base, name: "Card", type: "credit", balance: "-150.25" } },
+      { name: "half a sen rounds up", form: { ...base, balance: "-150.255" } },
+      { name: "float edge: 1.005 is 100.4999.. sen, rounds down", form: { ...base, balance: "1.005" } },
+      { name: "positive half rounds up", form: { ...base, balance: "0.125" } },
+      { name: "earmark only", form: { name: "Fuel", type: "ewallet", balance: "200", earmarked: true } },
+      { name: "name trimmed", form: { ...base, name: " Maybank " } },
+      { name: "blank name", form: { ...base, name: "  " } },
+      { name: "comma thousands", form: { ...base, balance: "1,200.50" } },
+      { name: "currency prefix", form: { ...base, balance: "RM50" } },
+      { name: "empty balance", form: { ...base, balance: "" } },
+    ];
+    return {
+      why: "The Accounts screen: the form's checks in order (name, then a strictly parsed balance; negative allowed for credit cards) and the fields a save writes (name trimmed, balance rounded to the sen as Math.round(x*100)/100, half towards +infinity); the delete sheet's state (failed when the count can't reach the server, checking while the all-time count loads, blocked when any transaction links, Archive instead only for an active account); the edit form's balance prefill, as toFixed(2).",
+      forms: forms.map((f) => {
+        const error = validateAccountForm(f.form);
+        return { name: f.name, form: f.form, expect: { error, fields: error ? null : accountWriteFields(f.form) } };
+      }),
+      deleteState: ([
+        [null, false, false], [0, false, false], [0, true, false], [1, false, false], [3, true, false],
+        [null, false, true], [null, true, true],
+      ] as [number | null, boolean, boolean][]).map(([n, archived, countFailed]) => ({
+        linkedTxCount: n, archived, countFailed, expect: accountDeleteState(n, archived, countFailed),
+      })),
+      // The edit form's prefill: increment drift, big balances and the exact ties.
+      balanceInput: [33.34000000000001, 12345678.9, 3100, 0, -150.25, 0.125, -0.125, 1.005].map((balance) => ({
+        balance, expect: accountBalanceInput(balance),
       })),
     };
   })(),

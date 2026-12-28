@@ -199,6 +199,57 @@ final class ScreenTour: XCTestCase {
         }
     }
 
+    /// Accounts by tapping, as a person does: Maybank's details to Edit,
+    /// Archive, Delete and its linked transactions, then the + form.
+    /// Every sheet is cancelled: nothing is saved.
+    func testAccounts() {
+        for theme in Theme.allCases {
+            let app = launch(["-KiraAccounts", theme.arg])
+            // A row reads "Maybank, Bank, RM …" as one button.
+            let maybank = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Maybank")).firstMatch
+            func openMaybank() {
+                XCTAssertTrue(maybank.waitForExistence(timeout: 10), "Maybank is not listed")
+                maybank.tap()
+                XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 5), "Maybank's details did not open")
+                sleep(1)
+            }
+            func cancel(_ what: String) {
+                XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5), "\(what) did not open")
+                sleep(1)
+                shot("\(theme)-accounts-\(what)", app)
+                app.buttons["Cancel"].tap()
+                XCTAssertTrue(app.buttons["Cancel"].waitForNonExistence(timeout: 5), "\(what) did not close")
+            }
+
+            shot("\(theme)-accounts", app)
+            openMaybank()
+            shot("\(theme)-accounts-detail", app)
+            app.buttons["Edit"].tap()
+            XCTAssertTrue(app.staticTexts["Edit account"].waitForExistence(timeout: 5), "Edit did not open from the details")
+            cancel("edit")
+
+            openMaybank()
+            app.buttons["Archive"].tap()
+            XCTAssertTrue(app.staticTexts["Archive account"].waitForExistence(timeout: 5), "Archive did not open from the details")
+            cancel("archive")
+
+            app.buttons["Add account"].tap()
+            XCTAssertTrue(app.staticTexts["Add account"].waitForExistence(timeout: 5), "the + did not open the form")
+            cancel("add")
+
+            openMaybank()
+            app.buttons["Delete"].tap()
+            // Maybank has transactions, so the sheet blocks it and offers them.
+            XCTAssertTrue(app.buttons["View linked transactions"].waitForExistence(timeout: 10), "Delete did not open from the details")
+            XCTAssertTrue(app.staticTexts["Can't delete this account"].exists)
+            shot("\(theme)-accounts-delete", app)
+            app.buttons["View linked transactions"].tap()
+            XCTAssertTrue(app.descendants(matching: .any)["Maybank · All time"].waitForExistence(timeout: 10), "linked transactions did not open")
+            sleep(2)
+            shot("\(theme)-accounts-linked", app)
+        }
+    }
+
     func testConfirmStep() {
         for theme in Theme.allCases {
             let app = launch(["-KiraAdd", "-KiraReview", theme.arg])

@@ -82,7 +82,7 @@ struct CategoriesView: View {
                                      onArchive: { archiveTarget = group },
                                      onDelete: { deleteTarget = group })
                             if isOpen && !items.isEmpty {
-                                Reorderable(items: items, onReorder: reorder) { item, itemGrip in
+                                Reorderable(items: items, gripSize: { _ in 14 }, onReorder: reorder) { item, itemGrip in
                                     ItemRow(item: item, cycle: cycle, grip: itemGrip) { detail = item }
                                 }
                                 .padding(.leading, space.md)
@@ -415,12 +415,13 @@ struct Grip: View {
 /// Siblings that can be put in a new order by dragging their grip, as the
 /// website's grip handles do and Android's Reorderable. The list shuffles
 /// under the finger; the order is saved once, on release, as `sortOrder` 0..n.
-private struct Reorderable<Row: View>: View {
-    let items: [KiraCore.Category]
+struct Reorderable<Item: Identifiable & Equatable, Row: View>: View where Item.ID == String {
+    let items: [Item]
+    var gripSize: (Item) -> CGFloat = { _ in 16 }
     let onReorder: ([String]) -> Void
-    @ViewBuilder let row: (KiraCore.Category, Grip) -> Row
+    @ViewBuilder let row: (Item, Grip) -> Row
 
-    @State private var order: [KiraCore.Category]?
+    @State private var order: [Item]?
     @State private var dragging: String?
     @State private var offset: CGFloat = 0
     /// How far the rows have moved under the finger since the drag began.
@@ -432,7 +433,7 @@ private struct Reorderable<Row: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(shown) { c in
                 VStack(alignment: .leading, spacing: 0) {
-                    row(c, Grip(size: c.level == 3 ? 14 : 16, gesture: drag(c.id)))
+                    row(c, Grip(size: gripSize(c), gesture: drag(c.id)))
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights[c.id] = $0 }
                 .offset(y: dragging == c.id ? offset : 0)

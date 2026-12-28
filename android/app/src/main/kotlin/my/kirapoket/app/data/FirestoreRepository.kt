@@ -2,6 +2,7 @@ package my.kirapoket.app.data
 
 import android.util.Log
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -139,6 +140,14 @@ internal fun activityFields(uid: String, type: String, description: String, time
     "platform" to "android",
     "timestamp" to timestamp,
 )
+
+/**
+ * An account's rows from its two queries (money out of it, transfers into
+ * it): a transfer from the account to itself would be in both, so it is
+ * kept once. Newest first, then by id so the order is stable.
+ */
+internal fun mergeAccountRows(from: List<Transaction>, to: List<Transaction>): List<Transaction> =
+    (from + to).distinctBy { it.id }.sortedWith(compareByDescending<Transaction> { it.date }.thenBy { it.id })
 
 /** What Home reads and deletes, so its model can be tested without a server (iOS's CycleSource). */
 interface CycleSource {
@@ -355,6 +364,75 @@ class FirestoreRepository(
             .await()
             .documents
             .map { it.toTransaction() }
+    }
+
+    // ── Accounts ─────────────────────────────────────────────────────────
+    // The fields come from :core's accountWriteFields, the rule the website
+    // saves with. Add, delete and archive carry the website's activity entry
+    // in the same batch; edit and reorder log nothing, as on the website.
+
+    /** Creates an account, as the website's addAccount: the fields plus userId and createdAt. */
+    suspend fun addAccount(uid: String, fields: Map<String, Any>): SaveOutcome {
+        val ref = db.collection("accounts").document()
+        val batch = db.batch()
+        batch.set(ref, fields + mapOf("userId" to uid, "createdAt" to Timestamp.now()))
+        batch.set(
+            db.collection("activities").document(),
+            activityFields(uid, "account_add", "Added account \"${fields["name"]}\"", Timestamp.now()),
+        )
+        return commit(batch, ref.id)
+    }
+
+    /** Edits an account's name, type, balance and set-aside flag. */
+    suspend fun updateAccount(id: String, fields: Map<String, Any>): SaveOutcome {
+        val batch = db.batch()
+        batch.update(db.collection("accounts").document(id), fields)
+        return commit(batch, id)
+    }
+
+    /** Deletes an account; the caller has already checked nothing links to it. */
+    suspend fun deleteAccount(uid: String, id: String, name: String): SaveOutcome {
+        val batch = db.batch()
+        batch.delete(db.collection("accounts").document(id))
+        batch.set(db.collection("activities").document(), activityFields(uid, "account_delete", "Deleted account \"$name\"", Timestamp.now()))
+        return commit(batch, id)
+    }
+
+    /** Archives or brings back an account, with the activity entry the website writes. */
+    suspend fun setAccountArchived(uid: String, id: String, name: String, archived: Boolean): SaveOutcome {
+        val batch = db.batch()
+        batch.update(db.collection("accounts").document(id), "archived", archived)
+        batch.set(
+            db.collection("activities").document(),
+            activityFields(uid, "account_archive", "${if (archived) "Archived" else "Unarchived"} account \"$name\"", Timestamp.now()),
+        )
+        return commit(batch, id)
+    }
+
+    /** The active accounts' order, 0..n-1, as the website's reorderAccounts. */
+    suspend fun reorderAccounts(ids: List<String>): SaveOutcome {
+        val batch = db.batch()
+        ids.forEachIndexed { i, id -> batch.update(db.collection("accounts").document(id), "sortOrder", i) }
+        return commit(batch, ids.firstOrNull().orEmpty())
+    }
+
+    /** Every transaction on an account, all time, counted on the server: money out of it and transfers into it. */
+    suspend fun countAccountTransactions(uid: String, accountId: String): Int = withContext(Dispatchers.IO) {
+        val base = db.collection("transactions").whereEqualTo("userId", uid)
+        val from = base.whereEqualTo("accountId", accountId).count().get(AggregateSource.SERVER).await().count
+        val to = base.whereEqualTo("toAccountId", accountId).count().get(AggregateSource.SERVER).await().count
+        (from + to).toInt()
+    }
+
+    /** One account's transactions from all time, newest first. */
+    suspend fun loadAccountTransactions(uid: String, accountId: String): List<Transaction> = withContext(Dispatchers.IO) {
+        val base = db.collection("transactions").whereEqualTo("userId", uid)
+        fun read(field: String) = base.whereEqualTo(field, accountId)
+            .orderBy("date", Query.Direction.DESCENDING)
+            .get(Source.SERVER)
+        val from = read("accountId")
+        val to = read("toAccountId")
+        mergeAccountRows(from.await().documents.map { it.toTransaction() }, to.await().documents.map { it.toTransaction() })
     }
 
     /**

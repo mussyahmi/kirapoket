@@ -24,19 +24,23 @@ struct RootView: View {
     @State private var message: String?
     /// Categories' "View linked transactions": that category, all time.
     @State private var allTime: AllTimeScope?
+    /// The Accounts toolbar's +, answered by AccountsView's add form.
+    @State private var addAccount = false
     /// The widget's + asked for the add form (kirapoket://add); answered once
     /// there is something to add it to, as this view's own + is.
     @Binding var wantsAdd: Bool
     private let uid: String
     private let writer: TransactionWriter
     private let store: CategoryStore
+    private let accounts: AccountStore
 
     /// `widget` false keeps the figures off the home screen (demo data).
-    init(uid: String, source: CycleSource & TransactionWriter & CategoryStore = FirestoreRepository(),
+    init(uid: String, source: CycleSource & TransactionWriter & CategoryStore & AccountStore = FirestoreRepository(),
          wantsAdd: Binding<Bool> = .constant(false), widget: Bool = true) {
         self.uid = uid
         writer = source
         store = source
+        accounts = source
         _wantsAdd = wantsAdd
         _home = State(initialValue: HomeModel(source: source, onCurrentCycle: widget ? { left, cycle in
             WidgetStore.write(WidgetSnapshot(left: left, cycle: cycle, writtenAt: .now))
@@ -74,7 +78,7 @@ struct RootView: View {
             }
         }
         .task(id: uid) { await home.load(uid: uid) }
-        .task(id: allTime?.categoryId) { await loadAllTime() }
+        .task(id: allTime.map { "\($0.kind.rawValue):\($0.id)" }) { await loadAllTime() }
         // Any other tab leaves the all-time list behind, as on Android.
         .onChange(of: tab) { _, now in if now != .transactions { allTime = nil } }
         .onChange(of: home.state.data != nil, initial: true) { openAddIfAsked() }
@@ -124,15 +128,19 @@ struct RootView: View {
         if allTime != nil { Task { await loadAllTime() } }
     }
 
-    /// Reads the scoped category's rows; Home's two cycles miss older ones.
+    /// Reads the scoped category's or account's rows; Home's two cycles miss older ones.
     private func loadAllTime() async {
-        guard let id = allTime?.categoryId else { return }
+        guard let scope = allTime else { return }
+        let same = { (now: AllTimeScope?) in now?.kind == scope.kind && now?.id == scope.id }
         do {
-            let rows = try await store.loadCategoryTransactions(uid: uid, categoryId: id)
-            if allTime?.categoryId == id { allTime = AllTimeScope(categoryId: id, transactions: rows) }
+            let rows = switch scope.kind {
+            case .category: try await store.loadCategoryTransactions(uid: uid, categoryId: scope.id)
+            case .account: try await accounts.loadAccountTransactions(uid: uid, accountId: scope.id)
+            }
+            if same(allTime) { allTime = AllTimeScope(kind: scope.kind, id: scope.id, transactions: rows) }
         } catch {
             Logger(subsystem: "my.kirapoket", category: "transactions").warning("All-time list failed: \(error.localizedDescription, privacy: .public)")
-            if allTime?.categoryId == id { allTime = AllTimeScope(categoryId: id, transactions: nil, failed: true) }
+            if same(allTime) { allTime = AllTimeScope(kind: scope.kind, id: scope.id, transactions: nil, failed: true) }
         }
     }
 
@@ -159,16 +167,27 @@ struct RootView: View {
                             .toolbar { accountMenu }
                             .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
                     case .accounts:
-                        AccountsView(home: home, uid: uid, onMessage: { message = $0 })
+                        AccountsView(home: home, uid: uid, store: accounts, onMessage: { message = $0 },
+                                     onOpenTransactions: { id in
+                                         allTime = AllTimeScope(kind: .account, id: id)
+                                         tab = .transactions
+                                         homePath = []
+                                     }, wantsAdd: $addAccount)
                             .navigationTitle("Accounts")
                             .navigationBarTitleDisplayMode(.inline)
-                            .toolbar { accountMenu }
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button { addAccount = true } label: { Image(systemName: "plus") }
+                                        .accessibilityLabel("Add account")
+                                }
+                                accountMenu
+                            }
                             .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
                     case .categories:
                         CategoriesView(home: home, uid: uid, store: store, onMessage: { message = $0 },
                                        onOpenTransactions: { id in
                                            // As Android: the page closes and Transactions opens on it.
-                                           allTime = AllTimeScope(categoryId: id)
+                                           allTime = AllTimeScope(kind: .category, id: id)
                                            tab = .transactions
                                            homePath = []
                                        })

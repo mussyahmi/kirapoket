@@ -197,6 +197,77 @@ final class FirestoreRepository: @unchecked Sendable {
         return try await commit(batch, id: id)
     }
 
+    // ── Accounts ───────────────────────────────────────────────────────────
+    // The fields come from KiraCore's accountWriteFields, the rule the
+    // website saves with. Activity types and words are the website's.
+
+    func addAccount(uid: String, fields: [String: Any]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        let ref = db.collection("accounts").document()
+        let name = fields["name"] as? String ?? ""
+        batch.setData(fields.merging(["userId": uid, "createdAt": Timestamp(date: Date())]) { _, new in new }, forDocument: ref)
+        batch.setData(activityFields(uid: uid, type: "account_add", description: "Added account \"\(name)\"", timestamp: Timestamp(date: Date())),
+                      forDocument: db.collection("activities").document())
+        return try await commit(batch, id: ref.documentID)
+    }
+
+    /// Edit writes no activity, as the website.
+    func updateAccount(id: String, fields: [String: Any]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.updateData(fields, forDocument: db.collection("accounts").document(id))
+        return try await commit(batch, id: id)
+    }
+
+    func deleteAccount(uid: String, id: String, name: String) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.deleteDocument(db.collection("accounts").document(id))
+        batch.setData(activityFields(uid: uid, type: "account_delete", description: "Deleted account \"\(name)\"", timestamp: Timestamp(date: Date())),
+                      forDocument: db.collection("activities").document())
+        return try await commit(batch, id: id)
+    }
+
+    func setAccountArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.updateData(["archived": archived], forDocument: db.collection("accounts").document(id))
+        batch.setData(activityFields(uid: uid, type: "account_archive",
+                                     description: "\(archived ? "Archived" : "Unarchived") account \"\(name)\"",
+                                     timestamp: Timestamp(date: Date())),
+                      forDocument: db.collection("activities").document())
+        return try await commit(batch, id: id)
+    }
+
+    /// The active accounts in a new order: sortOrder is each one's index.
+    func reorderAccounts(_ ids: [String]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        for (i, id) in ids.enumerated() {
+            batch.updateData(["sortOrder": i], forDocument: db.collection("accounts").document(id))
+        }
+        return try await commit(batch, id: ids.first ?? "")
+    }
+
+    /// Every transaction on the account, all time, on the server: money out
+    /// of it plus transfers into it, as the website's countAccountTransactions.
+    func countAccountTransactions(uid: String, accountId: String) async throws -> Int {
+        let base = db.collection("transactions").whereField("userId", isEqualTo: uid)
+        let from = try await base.whereField("accountId", isEqualTo: accountId).count.getAggregation(source: .server)
+        let to = try await base.whereField("toAccountId", isEqualTo: accountId).count.getAggregation(source: .server)
+        return from.count.intValue + to.count.intValue
+    }
+
+    /// The account's transactions from all time, newest first, as the
+    /// website's /transactions?account=.
+    func loadAccountTransactions(uid: String, accountId: String) async throws -> [KiraCore.Transaction] {
+        func read(_ field: String) async throws -> [KiraCore.Transaction] {
+            try await db.collection("transactions")
+                .whereField("userId", isEqualTo: uid)
+                .whereField(field, isEqualTo: accountId)
+                .order(by: "date", descending: true)
+                .getDocuments(source: .server)
+                .documents.map { transaction(from: plain($0.data()), id: $0.documentID) }
+        }
+        return mergeAccountRows(try await read("accountId"), try await read("toAccountId"))
+    }
+
     private func addSideEffects(_ batch: WriteBatch, uid: String, effect: BalanceEffect, type: String, activity: String) {
         for (accountId, delta) in effect {
             batch.updateData(["balance": FieldValue.increment(delta)], forDocument: db.collection("accounts").document(accountId))
@@ -251,6 +322,28 @@ protocol CategoryStore: Sendable {
 }
 
 extension FirestoreRepository: CategoryStore {}
+
+/// The Accounts screen's reads and writes, so the demo can stand in.
+protocol AccountStore: Sendable {
+    func addAccount(uid: String, fields: [String: Any]) async throws -> SaveOutcome
+    func updateAccount(id: String, fields: [String: Any]) async throws -> SaveOutcome
+    func deleteAccount(uid: String, id: String, name: String) async throws -> SaveOutcome
+    func setAccountArchived(uid: String, id: String, name: String, archived: Bool) async throws -> SaveOutcome
+    func reorderAccounts(_ ids: [String]) async throws -> SaveOutcome
+    func countAccountTransactions(uid: String, accountId: String) async throws -> Int
+    func loadAccountTransactions(uid: String, accountId: String) async throws -> [KiraCore.Transaction]
+}
+
+extension FirestoreRepository: AccountStore {}
+
+/// An account's rows from its two queries, out of it and into it: a
+/// transfer to itself comes back from both and is listed once. Newest first,
+/// then by id, so the order is stable.
+func mergeAccountRows(_ from: [KiraCore.Transaction], _ to: [KiraCore.Transaction]) -> [KiraCore.Transaction] {
+    var seen = Set<String>()
+    return (from + to).filter { seen.insert($0.id).inserted }
+        .sorted { $0.date != $1.date ? $0.date > $1.date : $0.id < $1.id }
+}
 
 /// One activity-log entry, as the website writes it, plus which client wrote
 /// it so the admin page can split active users by platform.

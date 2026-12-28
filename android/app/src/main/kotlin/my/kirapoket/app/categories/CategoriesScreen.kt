@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.Reorderable
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.app.data.SaveOutcome
@@ -177,6 +178,7 @@ fun CategoriesScreen(
                     }
                     Reorderable(
                         items = groups,
+                        idOf = { it.id },
                         onReorder = { ids -> scope.launch { runCatching { repository.reorderCategories(ids) }
                             .onSuccess { onSaved("") }
                             .onFailure { onSaved("Couldn't save the new order. Try again.") } } },
@@ -204,6 +206,7 @@ fun CategoriesScreen(
                             ) {
                                 Reorderable(
                                     items = items,
+                                    idOf = { it.id },
                                     onReorder = { ids -> scope.launch { runCatching { repository.reorderCategories(ids) }
                                         .onSuccess { onSaved("") }
                                         .onFailure { onSaved("Couldn't save the new order. Try again.") } } },
@@ -469,7 +472,7 @@ private fun ArchivedTag() {
 }
 
 @Composable
-private fun Grip(modifier: Modifier, size: Int) {
+internal fun Grip(modifier: Modifier, size: Int) {
     Box(modifier.size(width = 28.dp, height = KiraTheme.touchTarget), contentAlignment = Alignment.Center) {
         Icon(painterResource(R.drawable.ic_grip_vertical), "Drag to reorder",
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f), modifier = Modifier.size(size.dp))
@@ -515,68 +518,6 @@ private fun EmptyState(onAdd: () -> Unit) {
             Icon(painterResource(R.drawable.ic_plus), null, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(space.sm))
             Text("Add categories")
-        }
-    }
-}
-
-/**
- * Siblings that can be put in a new order by dragging their grip, as the
- * website's grip handles do. The list shuffles under the finger; the order
- * is saved once, on release, as `sortOrder` 0..n.
- */
-@Composable
-private fun Reorderable(
-    items: List<Category>,
-    onReorder: (List<String>) -> Unit,
-    row: @Composable (Category, Modifier) -> Unit,
-) {
-    // One state for the whole life of the list, synced from [items] between
-    // drags. Keyed on items, a save's reload made a new state while the
-    // running gesture kept writing the old one: the next drag moved nothing
-    // on screen and could save a stale order.
-    var order by remember { mutableStateOf(items) }
-    var dragging by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(items) { if (dragging == null) order = items }
-    var offset by remember { mutableFloatStateOf(0f) }
-    val heights = remember { mutableStateMapOf<String, Int>() }
-    // The gesture outlives the swaps it causes, so it reads these afresh
-    // rather than restarting (a restart cancels it without onDragCancel and
-    // leaves the row stuck mid-drag).
-    val current by rememberUpdatedState(items)
-    val save by rememberUpdatedState(onReorder)
-    Column {
-        for (c in order) key(c.id) {
-            val isDragging = dragging == c.id
-            val grip = Modifier.pointerInput(c.id) {
-                detectDragGestures(
-                    onDragStart = { dragging = c.id; offset = 0f },
-                    onDragEnd = {
-                        dragging = null; offset = 0f
-                        if (order.map { it.id } != current.map { it.id }) save(order.map { it.id })
-                    },
-                    onDragCancel = { dragging = null; offset = 0f; order = current },
-                    onDrag = { change, amount ->
-                        change.consume()
-                        offset += amount.y
-                        val i = order.indexOfFirst { it.id == c.id }
-                        val down = order.getOrNull(i + 1)
-                        val up = order.getOrNull(i - 1)
-                        if (down != null && offset > (heights[down.id] ?: 0) / 2f) {
-                            offset -= heights[down.id] ?: 0
-                            order = order.toMutableList().also { it.add(i + 1, it.removeAt(i)) }
-                        } else if (up != null && offset < -(heights[up.id] ?: 0) / 2f) {
-                            offset += heights[up.id] ?: 0
-                            order = order.toMutableList().also { it.add(i - 1, it.removeAt(i)) }
-                        }
-                    },
-                )
-            }
-            Column(
-                Modifier
-                    .onSizeChanged { heights[c.id] = it.height }
-                    .offset { IntOffset(0, if (isDragging) offset.roundToInt() else 0) }
-                    .alpha(if (isDragging) 0.6f else 1f),
-            ) { row(c, grip) }
         }
     }
 }

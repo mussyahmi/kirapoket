@@ -1,5 +1,13 @@
 "use client";
 
+import {
+  ACCOUNT_TYPE_LABELS,
+  accountBalanceInput,
+  accountDeleteState,
+  accountWriteFields,
+  validateAccountForm,
+  type AccountType,
+} from "@/lib/accountRules";
 import { saveFailed } from "@/lib/saveError";
 import { useState, useMemo, useEffect, Suspense } from "react";
 import { countAccountTransactions } from "@/lib/firestore";
@@ -61,17 +69,6 @@ import { accountTypeBreakdown, accountsTotal } from "@/lib/balance";
 import { cn } from "@/lib/utils";
 import { HeaderAdd } from "@/components/layout/HeaderAction";
 import { ACCOUNT_TINT, ACCOUNT_ICON, accountColor } from "@/lib/palette";
-
-type AccountType = Account["type"];
-
-const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  bank: "Bank",
-  cash: "Cash",
-  ewallet: "E-wallet",
-  credit: "Credit card",
-  savings: "Savings",
-  other: "Other",
-};
 
 const ACCOUNT_TYPE_COLORS = ACCOUNT_TINT;
 const ACCOUNT_TYPE_ICONS = ACCOUNT_ICON;
@@ -372,7 +369,7 @@ function AccountsPage() {
     setForm({
       name: account.name,
       type: account.type,
-      balance: account.balance.toFixed(2),
+      balance: accountBalanceInput(account.balance),
       earmarked: account.earmarked ?? false,
     });
     setDialogOpen(true);
@@ -380,32 +377,19 @@ function AccountsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.name.trim()) {
-      toast.error("Account name is required.");
+    const problem = validateAccountForm(form);
+    if (problem) {
+      toast.error(problem);
       return;
     }
-    const balance = parseFloat(form.balance);
-    if (isNaN(balance)) {
-      toast.error("Please enter a valid balance.");
-      return;
-    }
+    const fields = accountWriteFields(form);
     setSaving(true);
     try {
       if (editTarget) {
-        await editAccount(editTarget.id, {
-          name: form.name.trim(),
-          type: form.type,
-          balance,
-          earmarked: form.earmarked,
-        });
+        await editAccount(editTarget.id, fields);
         toast.success("Account updated.");
       } else {
-        await createAccount({
-          name: form.name.trim(),
-          type: form.type,
-          balance,
-          earmarked: form.earmarked,
-        });
+        await createAccount(fields);
         if (
           activeAccounts.length === 0 &&
           searchParams.get("from") === "onboarding"
@@ -456,8 +440,11 @@ function AccountsPage() {
     };
   }, [deleteTarget, transactions]);
 
-  const checkingLinked = !!deleteTarget && linkedCount === null;
-  const deleteBlocked = !!deleteTarget && !!linkedCount && linkedCount > 0;
+  const deleteState = deleteTarget
+    ? accountDeleteState(linkedCount, !!deleteTarget.archived)
+    : null;
+  const checkingLinked = deleteState?.kind === "checking";
+  const deleteBlocked = deleteState?.kind === "blocked";
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
@@ -847,7 +834,7 @@ function AccountsPage() {
                 {deleteTarget?.name}. Reassign or delete{" "}
                 {linkedCount === 1 ? "it" : "them"} first.
               </p>
-              {!deleteTarget?.archived && (
+              {deleteState?.offerArchive && (
                 <p className="text-sm text-muted-foreground">
                   Archiving keeps all of it. The account drops out of your lists
                   and total balance, and every transaction stays where it is.
@@ -884,7 +871,7 @@ function AccountsPage() {
               Cancel
             </Button>
             {deleteBlocked ? (
-              !deleteTarget?.archived && (
+              deleteState?.offerArchive && (
                 <Button
                   className="gap-2"
                   onClick={() => {

@@ -59,6 +59,7 @@ import my.kirapoket.app.expense.AddExpenseScreen
 import my.kirapoket.app.expense.AddExpenseViewModel
 import my.kirapoket.app.transactions.TransactionsScreen
 import my.kirapoket.app.transactions.AllTimeScope
+import my.kirapoket.app.transactions.ScopeKind
 import my.kirapoket.app.transactions.loadAllTimeScope
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.core.Transaction
@@ -205,14 +206,21 @@ private fun SignedIn(
     // holds two cycles only, so this list is read on its own; `allTimeLoad`
     // reads it again after an edit or delete from it.
     val repository = remember { FirestoreRepository() }
-    var allTimeId by rememberSaveable { mutableStateOf<String?>(null) }
+    // "category:<id>" or "account:<id>", a string so it survives rotation.
+    var allTimeKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var addAccountRequested by remember { mutableStateOf(false) }
     var allTimeLoad by remember { mutableIntStateOf(0) }
     var allTime by remember { mutableStateOf<AllTimeScope?>(null) }
-    LaunchedEffect(allTimeId, allTimeLoad, uid) {
-        val id = allTimeId ?: run { allTime = null; return@LaunchedEffect }
-        allTime = AllTimeScope(id, allTime?.takeIf { it.categoryId == id }?.transactions)
-        val loaded = loadAllTimeScope(id) { repository.loadCategoryTransactions(uid, id) }
-        if (allTimeId == id) allTime = loaded
+    LaunchedEffect(allTimeKey, allTimeLoad, uid) {
+        val key = allTimeKey ?: run { allTime = null; return@LaunchedEffect }
+        val kind = if (key.startsWith("account:")) ScopeKind.ACCOUNT else ScopeKind.CATEGORY
+        val id = key.substringAfter(':')
+        allTime = AllTimeScope(kind, id, allTime?.takeIf { it.kind == kind && it.id == id }?.transactions)
+        val loaded = loadAllTimeScope(kind, id) {
+            if (kind == ScopeKind.ACCOUNT) repository.loadAccountTransactions(uid, id)
+            else repository.loadCategoryTransactions(uid, id)
+        }
+        if (allTimeKey == key) allTime = loaded
     }
 
     // The widget's +, once there is something to add it to: the same three
@@ -277,7 +285,7 @@ private fun SignedIn(
             }
             formOpen = false
             editingId = null
-            if (allTimeId != null) allTimeLoad += 1
+            if (allTimeKey != null) allTimeLoad += 1
         }
         AddExpenseScreen(
             viewModel = form,
@@ -345,8 +353,21 @@ private fun SignedIn(
                 ) {
                     when {
                         page == Page.ACCOUNTS && data != null -> AccountsScreen(
+                            uid = uid,
                             accounts = data.accounts,
                             activeAccounts = data.activeAccounts,
+                            repository = repository,
+                            addRequested = addAccountRequested,
+                            onAddHandled = { addAccountRequested = false },
+                            onSaved = { message ->
+                                if (message.isNotBlank()) notice = message
+                                home.refresh(uid) { notice = it }
+                            },
+                            onOpenTransactions = { id ->
+                                page = null
+                                tab = Tab.TRANSACTIONS
+                                allTimeKey = "account:$id"
+                            },
                             listState = accountsState,
                             contentPadding = bars,
                         )
@@ -366,7 +387,7 @@ private fun SignedIn(
                             onOpenTransactions = { id ->
                                 page = null
                                 tab = Tab.TRANSACTIONS
-                                allTimeId = id
+                                allTimeKey = "category:$id"
                             },
                         )
                         page == Page.BUDGET && data != null && cycle != null -> BudgetScreen(
@@ -388,10 +409,10 @@ private fun SignedIn(
                                 formOpen = true
                             },
                             allTime = allTime,
-                            onClearAllTime = { allTimeId = null },
+                            onClearAllTime = { allTimeKey = null },
                             onDelete = { tx ->
                                 home.delete(uid, tx) { outcome ->
-                                    if (allTimeId != null) allTimeLoad += 1
+                                    if (allTimeKey != null) allTimeLoad += 1
                                     notice = when (outcome) {
                                         is SaveOutcome.Saved -> "Transaction deleted."
                                         is SaveOutcome.Queued -> "Deleted on this phone. It will sync when you're back online."
@@ -424,7 +445,7 @@ private fun SignedIn(
                     selected = tab.ordinal,
                     onSelect = {
                         page = null
-                        allTimeId = null
+                        allTimeKey = null
                         tab = Tab.entries[it]
                     },
                     // The one primary action, on both tabs, once there is
@@ -461,6 +482,8 @@ private fun SignedIn(
                     onAccounts = { tab = Tab.HOME; page = Page.ACCOUNTS },
                     onBudget = { tab = Tab.HOME; page = Page.BUDGET },
                     onCategories = { tab = Tab.HOME; page = Page.CATEGORIES },
+                    onAdd = if (page == Page.ACCOUNTS && data != null) ({ addAccountRequested = true }) else null,
+                    addLabel = "Add account",
                     // Last, so its open menu sits over everything, bottom bar included.
                     modifier = Modifier.align(Alignment.TopCenter),
                 )

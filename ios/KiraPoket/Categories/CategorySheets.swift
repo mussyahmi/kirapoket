@@ -86,10 +86,10 @@ private struct CategoryDetailRows: View {
             : remaining < 0 ? .over
             : spent / total >= runningLow ? .low : .under
         VStack(alignment: .leading, spacing: space.md) {
-            Panel {
+            SheetPanel {
                 HStack(alignment: .bottom) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Caps(state == .none ? "Spent" : state == .over ? "Over by" : "Left")
+                        SheetCaps(state == .none ? "Spent" : state == .over ? "Over by" : "Left")
                         Text(formatRinggit(state == .none ? spent : state == .exact ? 0 : abs(remaining)))
                             .font(KiraTheme.font("2xl", .bold))
                             .foregroundStyle(state == .over ? KiraTheme.color("danger")
@@ -136,14 +136,14 @@ private struct CategoryDetailRows: View {
                 .padding(.horizontal, space.xs)
             }
             if let note = item.note, !note.trimmingCharacters(in: .whitespaces).isEmpty {
-                Panel(spacing: space.xs) {
-                    Caps("Note")
+                SheetPanel(spacing: space.xs) {
+                    SheetCaps("Note")
                     Text(note).font(KiraTheme.font("sm"))
                 }
             }
             if let links = item.links, !links.isEmpty {
-                Panel(spacing: space.sm) {
-                    Caps("Links")
+                SheetPanel(spacing: space.sm) {
+                    SheetCaps("Links")
                     ForEach(links, id: \.self) { link in
                         Button(link) { if let url = URL(string: link) { openURL(url) } }
                             .font(KiraTheme.font("sm")).lineLimit(1).truncationMode(.middle)
@@ -156,7 +156,7 @@ private struct CategoryDetailRows: View {
     }
 }
 
-private struct Panel<Content: View>: View {
+struct SheetPanel<Content: View>: View {
     var spacing: CGFloat = KiraTheme.spacing.md
     @ViewBuilder let content: Content
 
@@ -168,7 +168,7 @@ private struct Panel<Content: View>: View {
     }
 }
 
-private struct Caps: View {
+struct SheetCaps: View {
     let text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -176,7 +176,7 @@ private struct Caps: View {
     }
 }
 
-private struct OutlineButton: View {
+struct OutlineButton: View {
     let label: String
     var symbol: String? = nil
     var danger = false
@@ -197,7 +197,7 @@ private struct OutlineButton: View {
     }
 }
 
-private struct SolidButton: View {
+struct SolidButton: View {
     let label: String
     var destructive = false
     var enabled = true
@@ -352,11 +352,11 @@ struct CategoryFormSheet: View {
 }
 
 /// A typed amount shown back as the website shows it: 400, not 400.0.
-private func plainAmount(_ n: Double) -> String {
+func plainAmount(_ n: Double) -> String {
     n.rounded() == n && abs(n) < 1e15 ? String(Int64(n)) : String(n)
 }
 
-private struct Field<Content: View>: View {
+struct Field<Content: View>: View {
     let label: String
     @ViewBuilder let content: Content
     init(_ label: String, @ViewBuilder content: () -> Content) { self.label = label; self.content = content() }
@@ -443,7 +443,7 @@ private struct WeekdayPicker: View {
 // ── Archive and delete ─────────────────────────────────────────────────────
 
 /// `docs/ui-patterns.md`, Confirm dialogs: frosted, the action on top, Cancel under it.
-private struct ConfirmFrame<Content: View>: View {
+struct ConfirmFrame<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {

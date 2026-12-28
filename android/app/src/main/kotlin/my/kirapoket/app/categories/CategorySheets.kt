@@ -259,7 +259,7 @@ private fun DetailRows(item: Category, cycle: CycleRange, spent: Double) {
 }
 
 @Composable
-private fun Caps(text: String) {
+internal fun Caps(text: String) {
     Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
@@ -472,7 +472,7 @@ internal fun CategoryFormSheet(
 private fun plain(n: Double): String = if (n % 1.0 == 0.0) n.toLong().toString() else n.toString()
 
 @Composable
-private fun Field(label: String, content: @Composable () -> Unit) {
+internal fun Field(label: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         content()
@@ -480,12 +480,12 @@ private fun Field(label: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Hint(text: String) {
+internal fun Hint(text: String) {
     Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 @Composable
-private fun Choice(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Choice(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier
@@ -674,7 +674,7 @@ internal fun DeleteCategoryDialog(
 /** `docs/ui-patterns.md`, Confirm dialogs: frosted, the action on top, Cancel under it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ConfirmFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+internal fun ConfirmFrame(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         FrostBehind()
         Surface(shape = AlertDialogDefaults.shape, color = frostedContainer(), tonalElevation = AlertDialogDefaults.TonalElevation) {
@@ -684,24 +684,24 @@ private fun ConfirmFrame(onDismiss: () -> Unit, content: @Composable () -> Unit)
 }
 
 @Composable
-private fun Title(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+internal fun Title(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
 
 @Composable
-private fun Body(text: String, muted: Boolean = false) = Text(
+internal fun Body(text: String, muted: Boolean = false) = Text(
     text,
     style = MaterialTheme.typography.bodyMedium,
     color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
 )
 
 @Composable
-private fun Small(text: String, danger: Boolean = false) = Text(
+internal fun Small(text: String, danger: Boolean = false) = Text(
     text,
     style = MaterialTheme.typography.bodySmall,
     color = if (danger) KiraTheme.colors.danger else MaterialTheme.colorScheme.onSurfaceVariant,
 )
 
 @Composable
-private fun Buttons(
+internal fun Buttons(
     action: String,
     enabled: Boolean,
     onAction: () -> Unit,
