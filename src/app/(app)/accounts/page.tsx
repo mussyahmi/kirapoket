@@ -143,7 +143,7 @@ function SortableAccountRow({
           >
             <div
               className={cn(
-                "flex items-center justify-center size-9 rounded-lg shrink-0",
+                "flex items-center justify-center size-9 rounded-field shrink-0",
                 colors.bg,
                 account.archived && "opacity-60",
               )}
@@ -169,7 +169,7 @@ function SortableAccountRow({
             <DialogTitle className="flex items-center gap-3">
               <div
                 className={cn(
-                  "flex items-center justify-center size-8 rounded-lg shrink-0",
+                  "flex items-center justify-center size-8 rounded-field shrink-0",
                   colors.bg,
                 )}
               >
@@ -179,7 +179,7 @@ function SortableAccountRow({
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 px-4 py-3">
+            <div className="flex items-center justify-between rounded-field bg-muted/50 px-4 py-3">
               <span className="text-xs text-muted-foreground uppercase tracking-wide">
                 Balance
               </span>
@@ -197,13 +197,13 @@ function SortableAccountRow({
                 every ordinary account; the presence of the line is the
                 information. */}
             {account.earmarked && (
-              <p className="rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+              <p className="rounded-field bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
                 Set aside. Counted in your balance, but never counted as money
                 that&apos;s free to spend.
               </p>
             )}
             {account.archived && (
-              <p className="rounded-lg bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
+              <p className="rounded-field bg-muted/50 px-4 py-3 text-xs text-muted-foreground">
                 Archived. Hidden from pickers and left out of your total
                 balance. Its past transactions are untouched.
               </p>
@@ -731,7 +731,7 @@ function AccountsPage() {
               role="switch"
               aria-checked={form.earmarked}
               onClick={() => setForm({ ...form, earmarked: !form.earmarked })}
-              className="w-full flex items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+              className="w-full flex items-center justify-between rounded-field border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50"
             >
               <div className="pr-3">
                 <p className="text-sm font-medium">Money already set aside</p>

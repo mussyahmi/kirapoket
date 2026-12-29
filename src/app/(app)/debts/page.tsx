@@ -107,7 +107,7 @@ function DebtCard({
     <div
       className={cn(
         "flex items-start gap-3 p-3",
-        flat ? "" : "rounded-xl border",
+        flat ? "" : "rounded-card border",
         debt.settled
           ? flat
             ? "opacity-60"
@@ -192,7 +192,7 @@ function DebtCard({
           <button
             type="button"
             onClick={() => onPay(debt)}
-            className="size-7 pointer-coarse:size-10 rounded-lg flex items-center justify-center text-danger hover:bg-danger-soft transition-colors"
+            className="size-7 pointer-coarse:size-10 rounded-full flex items-center justify-center text-danger hover:bg-danger-soft transition-colors"
             title="Make payment"
           >
             <BanknoteIcon className="size-3.5" />
@@ -202,7 +202,7 @@ function DebtCard({
           <button
             type="button"
             onClick={() => onCollect(debt)}
-            className="size-7 pointer-coarse:size-10 rounded-lg flex items-center justify-center text-success hover:bg-success-soft transition-colors"
+            className="size-7 pointer-coarse:size-10 rounded-full flex items-center justify-center text-success hover:bg-success-soft transition-colors"
             title="Collect payment"
           >
             <HandCoinsIcon className="size-3.5" />
@@ -213,7 +213,7 @@ function DebtCard({
             type="button"
             onClick={() => onSettle(debt)}
             className={cn(
-              "size-7 pointer-coarse:size-10 rounded-lg flex items-center justify-center transition-colors",
+              "size-7 pointer-coarse:size-10 rounded-full flex items-center justify-center transition-colors",
               debt.settled
                 ? "text-muted-foreground hover:bg-muted"
                 : "text-success hover:bg-success-soft",
@@ -229,7 +229,7 @@ function DebtCard({
         )}
         {(onEdit || onDelete || onRecord) && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="size-7 pointer-coarse:size-10 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors">
+            <DropdownMenuTrigger className="size-7 pointer-coarse:size-10 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors">
               <MoreHorizontalIcon className="size-3.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
@@ -305,7 +305,7 @@ function DebtGroupCard({
   return (
     <div
       className={cn(
-        "rounded-xl border border-border bg-card overflow-hidden",
+        "rounded-card border border-border bg-card overflow-hidden",
         allSettled && "opacity-60",
       )}
     >
@@ -374,7 +374,7 @@ function DebtGroupCard({
               <button
                 type="button"
                 onClick={() => onPayAll(unsettledIOwe)}
-                className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                className="rounded-full border border-border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
               >
                 Pay all {fmt(iOweTotal)}
               </button>
@@ -1094,7 +1094,7 @@ function DebtsPage() {
           </DialogHeader>
           <form onSubmit={handleSave} className="space-y-4">
             {/* Direction toggle */}
-            <div className="flex rounded-lg border border-border overflow-hidden">
+            <div className="flex gap-1 rounded-full border border-border p-1">
               {(
                 [
                   ["i_owe", "I owe"],
@@ -1106,12 +1106,12 @@ function DebtsPage() {
                   type="button"
                   onClick={() => setForm((f) => ({ ...f, direction: val }))}
                   className={cn(
-                    "flex-1 py-2 text-sm font-medium transition-colors",
+                    "flex-1 rounded-full py-2 text-sm font-medium transition-colors",
                     form.direction === val
                       ? val === "i_owe"
                         ? "bg-danger text-white"
                         : "bg-success text-white"
-                      : "bg-background text-muted-foreground hover:bg-muted",
+                      : "text-muted-foreground hover:bg-muted",
                   )}
                 >
                   {label}
@@ -1266,7 +1266,7 @@ function DebtsPage() {
                         }))
                       }
                       className={cn(
-                        "px-3 py-2 rounded-lg text-sm border transition-colors",
+                        "px-3 py-2 rounded-full text-sm border transition-colors",
                         form.accountId === a.id
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background hover:bg-muted",
@@ -1347,7 +1347,7 @@ function DebtsPage() {
               const plan = payAllPlan(payAllTarget, payAllMode);
               const open = plan.updates.length - plan.settledIds.length;
               return (
-                <div className="rounded-lg bg-muted/50 px-4 py-3">
+                <div className="rounded-field bg-muted/50 px-4 py-3">
                   <p className="text-xs uppercase tracking-wide text-muted-foreground">
                     Total
                   </p>
@@ -1366,7 +1366,7 @@ function DebtsPage() {
                 id="payall-account"
                 value={payAccountId}
                 onChange={(e) => setPayAccountId(e.target.value)}
-                className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm"
+                className="w-full rounded-field border border-border bg-background px-3 py-2 text-sm"
                 required
               >
                 <option value="">Select account</option>
@@ -1410,7 +1410,7 @@ function DebtsPage() {
           </DialogHeader>
           {payTarget && (
             <form onSubmit={handlePayOrCollect} className="space-y-4">
-              <div className="rounded-lg bg-muted/50 px-3 py-2 text-sm flex justify-between">
+              <div className="rounded-field bg-muted/50 px-3 py-2 text-sm flex justify-between">
                 <span className="text-muted-foreground">
                   {isIOweDialog ? "Left to pay" : "Left to collect"}
                 </span>
@@ -1461,7 +1461,7 @@ function DebtsPage() {
                       type="button"
                       onClick={() => setPayAccountId(a.id)}
                       className={cn(
-                        "px-3 py-2 rounded-lg text-sm border transition-colors",
+                        "px-3 py-2 rounded-full text-sm border transition-colors",
                         payAccountId === a.id
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background hover:bg-muted",
@@ -1506,7 +1506,7 @@ function DebtsPage() {
           </DialogHeader>
           {recordTarget && (
             <form onSubmit={handleRecord} className="space-y-4">
-              <div className="rounded-lg bg-muted/50 px-3 py-2 text-sm space-y-1">
+              <div className="rounded-field bg-muted/50 px-3 py-2 text-sm space-y-1">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Person</span>
                   <span className="font-medium">{recordTarget.personName}</span>
@@ -1543,7 +1543,7 @@ function DebtsPage() {
                       type="button"
                       onClick={() => setRecordAccountId(a.id)}
                       className={cn(
-                        "px-3 py-2 rounded-lg text-sm border transition-colors",
+                        "px-3 py-2 rounded-full text-sm border transition-colors",
                         recordAccountId === a.id
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background hover:bg-muted",

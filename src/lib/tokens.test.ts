@@ -133,3 +133,12 @@ describe("tokens fixture", () => {
     }
   });
 });
+
+describe("role radii", () => {
+  test("field, card, panel and sheet ascend at MariSolat's sizes", () => {
+    assert.deepEqual(
+      ["field", "card", "panel", "sheet"].map((r) => tokens.radius[r]),
+      [16, 24, 28, 32],
+    );
+  });
+});

@@ -131,7 +131,7 @@ export function TransactionConfirmDialog({
             </div>
 
             {/* Details */}
-            <div className="rounded-xl border border-border bg-muted/30 px-3 divide-y divide-border/60">
+            <div className="rounded-field border border-border bg-muted/30 px-3 divide-y divide-border/60">
               <Row label="Date">
                 {summary.dateLabel}
                 {summary.timeLabel ? `, ${summary.timeLabel}` : ""}
@@ -175,7 +175,7 @@ export function TransactionConfirmDialog({
                     <div
                       key={acc.id}
                       className={cn(
-                        "rounded-xl border px-3 py-3",
+                        "rounded-field border px-3 py-3",
                         short
                           ? "border-destructive/40 bg-destructive/5"
                           : "border-border bg-muted/30",
@@ -236,7 +236,7 @@ export function TransactionConfirmDialog({
                     </p>
                     <div
                       className={cn(
-                        "rounded-xl border px-3 py-3",
+                        "rounded-field border px-3 py-3",
                         over
                           ? "border-destructive/40 bg-destructive/5"
                           : "border-border bg-muted/30",
@@ -297,7 +297,7 @@ export function TransactionConfirmDialog({
             {/* Saving this writes a second record. Saying so here is the only
                 chance to see it before it happens. */}
             {summary.alsoCreates && (
-              <div className="rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+              <div className="rounded-field border border-border bg-muted/40 px-3 py-2.5">
                 <p className="text-xs text-muted-foreground">
                   Also creates: {summary.alsoCreates}
                 </p>

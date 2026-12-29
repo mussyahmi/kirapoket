@@ -133,7 +133,7 @@ export default function FeedbackPulse() {
   };
 
   return (
-    <div className="rounded-xl border border-primary/25 bg-gradient-to-br from-primary/[0.06] to-primary/[0.02] p-4 relative">
+    <div className="rounded-card border border-primary/25 bg-gradient-to-br from-primary/[0.06] to-primary/[0.02] p-4 relative">
       <button
         type="button"
         onClick={dismiss}

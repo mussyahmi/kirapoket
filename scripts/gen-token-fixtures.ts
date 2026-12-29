@@ -156,9 +156,11 @@ const radiusBase =
 const themeBody = block("@theme inline");
 const radius: Record<string, number> = { none: 0 };
 for (const m of themeBody.matchAll(
-  /--radius-([a-z0-9]+):\s*(?:calc\(var\(--radius\)\s*\*\s*([\d.]+)\)|var\(--radius\))/gi,
+  /--radius-([a-z0-9]+):\s*(?:calc\(var\(--radius\)\s*\*\s*([\d.]+)\)|var\(--radius\)|([\d.]+)rem)/gi,
 )) {
-  radius[m[1]] = Number((radiusBase * (m[2] ? Number(m[2]) : 1)).toFixed(2));
+  // A plain rem value stands on its own; the rest scale --radius.
+  const px = m[3] ? Number(m[3]) * 16 : radiusBase * (m[2] ? Number(m[2]) : 1);
+  radius[m[1]] = Number(px.toFixed(2));
 }
 if (Object.keys(radius).length < 3) fail("the radius roles");
 

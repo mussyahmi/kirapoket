@@ -85,7 +85,7 @@ export function WeekdayPicker({
               aria-label={d.long}
               onClick={() => toggle(d.value)}
               className={cn(
-                "h-10 pointer-coarse:h-11 rounded-lg border text-xs font-medium transition-colors",
+                "h-10 pointer-coarse:h-11 rounded-field border text-xs font-medium transition-colors",
                 on
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-background text-muted-foreground hover:bg-muted",
@@ -99,7 +99,7 @@ export function WeekdayPicker({
       {value.length === 0 ? (
         <p className="text-xs text-danger">Pick at least one day.</p>
       ) : (
-        <div className="flex items-center justify-between gap-3 rounded-lg bg-muted px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-field bg-muted px-3 py-2">
           <span className="text-xs text-muted-foreground">
             {days} {days === 1 ? "day" : "days"} this cycle (
             {format(cycle.start, "d MMM")} – {format(cycle.end, "d MMM")})

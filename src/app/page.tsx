@@ -66,8 +66,8 @@ function FeatureCard({
   desc: string;
 }) {
   return (
-    <div className="flex h-full gap-3 items-start p-4 rounded-xl border border-border bg-card/60">
-      <div className="shrink-0 size-9 rounded-lg bg-primary/10 flex items-center justify-center">
+    <div className="flex h-full gap-3 items-start p-4 rounded-card border border-border bg-card/60">
+      <div className="shrink-0 size-9 rounded-field bg-primary/10 flex items-center justify-center">
         <Icon className="size-4 text-primary" />
       </div>
       <div>
@@ -130,10 +130,10 @@ function InstallBanner() {
 
   return (
     <div
-      className="flex gap-3 items-start p-4 rounded-xl border border-border bg-card/60 sm:col-span-2 anim-fade-up"
+      className="flex gap-3 items-start p-4 rounded-card border border-border bg-card/60 sm:col-span-2 anim-fade-up"
       style={{ animationDelay: "820ms" }}
     >
-      <div className="shrink-0 size-9 rounded-lg bg-primary/10 flex items-center justify-center">
+      <div className="shrink-0 size-9 rounded-field bg-primary/10 flex items-center justify-center">
         <Smartphone className="size-4 text-primary" />
       </div>
       <div className="flex-1 min-w-0">
@@ -144,7 +144,7 @@ function InstallBanner() {
           <div className="mt-2">
             <button
               onClick={handleAndroidInstall}
-              className="inline-flex items-center gap-2 h-8 pointer-coarse:h-11 rounded-lg bg-primary text-primary-foreground text-xs font-semibold px-3 hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center gap-2 h-8 pointer-coarse:h-11 rounded-full bg-primary text-primary-foreground text-xs font-semibold px-3 hover:bg-primary/90 transition-colors"
             >
               <Download className="size-3.5" />
               Install app
@@ -201,7 +201,7 @@ function InAppBrowserBanner() {
   };
 
   return (
-    <div className="rounded-xl border border-warning/35 bg-warning-soft p-4 flex flex-col gap-3">
+    <div className="rounded-card border border-warning/35 bg-warning-soft p-4 flex flex-col gap-3">
       <div className="flex items-start gap-3">
         <ExternalLink className="size-5 shrink-0 text-warning-strong mt-0.5" />
         <div className="space-y-1">
@@ -216,7 +216,7 @@ function InAppBrowserBanner() {
       </div>
       <button
         onClick={handleCopy}
-        className="inline-flex items-center justify-center gap-2 h-10 pointer-coarse:h-11 rounded-lg bg-warning text-warning-soft text-sm font-semibold px-4 hover:bg-warning-strong transition-colors w-full"
+        className="inline-flex items-center justify-center gap-2 h-10 pointer-coarse:h-11 rounded-full bg-warning text-warning-soft text-sm font-semibold px-4 hover:bg-warning-strong transition-colors w-full"
       >
         {copied ? "Copied!" : "Copy link"}
       </button>
@@ -349,7 +349,7 @@ export default function LandingPage() {
               >
                 <Link
                   href="/home"
-                  className="inline-flex items-center justify-center gap-2 h-12 rounded-xl text-base font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors px-6 w-full"
+                  className="inline-flex items-center justify-center gap-2 h-12 rounded-full text-base font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-colors px-6 w-full"
                 >
                   <LayoutDashboardIcon className="size-5" />
                   Go to Home
@@ -357,7 +357,7 @@ export default function LandingPage() {
                 <Button
                   variant="ghost"
                   size="lg"
-                  className="h-12 rounded-xl gap-2 text-muted-foreground"
+                  className="h-12 rounded-full gap-2 text-muted-foreground"
                   onClick={handleSignOut}
                 >
                   <LogOutIcon />
@@ -464,7 +464,7 @@ export default function LandingPage() {
                   <Button
                     onClick={handleSignIn}
                     size="lg"
-                    className="gap-3 h-12 rounded-xl text-base font-semibold shadow-e2 w-full md:w-fit md:px-8"
+                    className="gap-3 h-12 rounded-full text-base font-semibold shadow-e2 w-full md:w-fit md:px-8"
                   >
                     <GoogleIcon />
                     Continue with Google
@@ -591,7 +591,7 @@ export default function LandingPage() {
               <Button
                 onClick={handleSignIn}
                 size="lg"
-                className="h-12 w-full gap-3 rounded-xl text-base font-semibold shadow-e2 sm:w-fit sm:px-8"
+                className="h-12 w-full gap-3 rounded-full text-base font-semibold shadow-e2 sm:w-fit sm:px-8"
               >
                 <GoogleIcon />
                 Continue with Google

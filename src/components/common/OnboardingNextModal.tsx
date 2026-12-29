@@ -47,7 +47,7 @@ export function OnboardingNextModal({
           </div>
         </DialogHeader>
 
-        <div className="rounded-lg border border-border bg-muted/40 p-4 space-y-1">
+        <div className="rounded-field border border-border bg-muted/40 p-4 space-y-1">
           <p className="text-sm font-medium">Next up: {nextStep}</p>
           <p className="text-xs text-muted-foreground">{nextDescription}</p>
         </div>

@@ -106,6 +106,10 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-field: 1rem;
+  --radius-card: 1.5rem;
+  --radius-panel: 1.75rem;
+  --radius-sheet: 2rem;
 }
 
 :root {
@@ -478,13 +482,18 @@
      tab bar's labels only, as MariSolat sets them; nothing else uses it.
    Elevation: shadow-e1..e5, chosen by z-position, never by looks.
    Widths: max-w-content (pages), max-w-form (single-column forms).
-   Radius (roles, not a ramp — sm/md/lg sat within ~33% of each other):
-     rounded-full  circles, dots, pills, avatars
-     rounded-lg    controls: buttons, inputs, selects, menu items, cells
-     rounded-xl    cards and panels
-     rounded-2xl   overlays: dialogs, sheets, the glass surfaces
-     rounded-3xl   unused since the bottom bar became an iOS capsule
-                   (rounded-full, with its add circle)
+   Radius (roles, not a ramp; every corner is one, no one-off values):
+     rounded-full   buttons, chips, tabs, segmented controls, search fields,
+                    circles, dots, avatars, bars
+     rounded-field  16px: inputs, selects, textareas, inner tiles, cells and
+                    rows inside a card, menus and dropdown lists
+     rounded-card   24px: cards
+     rounded-panel  28px: centred dialogs, coloured highlight panels (the
+                    Left this cycle hero)
+     rounded-sheet  32px: bottom sheet top corners
+     Never mix square and rounded.
+   Card padding: 20px (p-5), the one step off the ramp, MariSolat's; dense
+     lists keep 16px (Card size="sm").
    Bars: every proportion bar is h-2.
    Touch: interactive controls get a 44px floor via pointer-coarse:.
    Opacity: 5 10 20 30 50 70 90. The codebase still contains older values

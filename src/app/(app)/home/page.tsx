@@ -540,7 +540,7 @@ function DashboardPage() {
                     ))}
                   </div>
                 )}
-                <div className="rounded-lg bg-background border border-border p-3 space-y-3">
+                <div className="rounded-field bg-background border border-border p-3 space-y-3">
                   <div className="flex items-start gap-3">
                     <CircleIcon className="size-4 text-primary shrink-0 mt-0.5" />
                     <div className="flex-1 min-w-0">
@@ -638,12 +638,12 @@ function DashboardPage() {
       </div>
 
       {!isReadOnly && loadingProfile && (
-        <Skeleton className="h-12 w-full rounded-xl" />
+        <Skeleton className="h-12 w-full rounded-card" />
       )}
 
       {/* Cycle start banner, hidden in read-only mode */}
       {!isReadOnly && userProfile?.salaryDay && (
-        <div className="flex items-center gap-2 rounded-xl border border-border bg-muted/50 pl-3 pr-4 py-3 border-l-2 border-l-primary">
+        <div className="flex items-center gap-2 rounded-card border border-border bg-muted/50 pl-3 pr-4 py-3">
           <BanknoteIcon className="size-4 text-primary shrink-0" />
           {editingStart ? (
             <>
@@ -658,7 +658,7 @@ function DashboardPage() {
                 type="button"
                 onClick={() => requestStartChange(editKey, editDate)}
                 disabled={markingReceived || !editDate}
-                className="size-7 pointer-coarse:size-10 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shrink-0 disabled:opacity-40 transition-opacity"
+                className="size-7 pointer-coarse:size-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center shrink-0 disabled:opacity-40 transition-opacity"
                 aria-label="Save"
               >
                 <CheckIcon className="size-3.5" />
@@ -712,7 +712,7 @@ function DashboardPage() {
                   setEditDate(nextCycleManualStart ?? autoNextStartKey);
                   setEditingStart(true);
                 }}
-                className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                className="size-7 pointer-coarse:size-10 rounded-full hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Pick the next cycle's start date"
                 title="Pick the next cycle's start date"
               >
@@ -722,7 +722,7 @@ function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => requestStartChange(autoNextStartKey, null)}
-                  className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                  className="size-7 pointer-coarse:size-10 rounded-full hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                   aria-label="Back to the usual start date"
                   title="Back to the usual start date"
                 >
@@ -748,7 +748,7 @@ function DashboardPage() {
                   setEditDate(currentCycleManualStart);
                   setEditingStart(true);
                 }}
-                className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                className="size-7 pointer-coarse:size-10 rounded-full hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Edit cycle start"
                 title="Edit cycle start"
               >
@@ -760,7 +760,7 @@ function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => requestStartChange(autoCycleStartKey, null)}
-                  className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                  className="size-7 pointer-coarse:size-10 rounded-full hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                   aria-label="Back to the usual start date"
                   title="Back to the usual start date"
                 >
@@ -794,7 +794,7 @@ function DashboardPage() {
                   setEditDate(autoCycleStartKey);
                   setEditingStart(true);
                 }}
-                className="size-7 pointer-coarse:size-10 rounded-lg hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
+                className="size-7 pointer-coarse:size-10 rounded-full hover:bg-muted flex items-center justify-center shrink-0 text-muted-foreground hover:text-foreground transition-colors"
                 aria-label="Pick a date"
                 title="Pick a date"
               >
@@ -871,7 +871,7 @@ function DashboardPage() {
                 <Link
                   key={b.key}
                   href={b.href}
-                  className="-mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
+                  className="-mx-2 flex items-center justify-between gap-3 rounded-field px-2 py-1 transition-colors hover:bg-muted"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm">{b.name}</p>
@@ -909,7 +909,7 @@ function DashboardPage() {
               <button
                 type="button"
                 onClick={() => setShowAllDue((v) => !v)}
-                className="tap-target -mx-2 flex w-full items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
+                className="tap-target -mx-2 flex w-full items-center gap-1 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
               >
                 <ChevronDownIcon
                   className={cn(
@@ -965,7 +965,7 @@ function DashboardPage() {
           <CardContent>
             <Link
               href="/budget"
-              className="-mx-2 block space-y-2 rounded-lg px-2 py-1 transition-colors hover:bg-muted"
+              className="-mx-2 block space-y-2 rounded-field px-2 py-1 transition-colors hover:bg-muted"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <p className="min-w-0 truncate text-sm">
@@ -1079,7 +1079,7 @@ function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setShowAllAccounts((v) => !v)}
-                    className="tap-target -mx-2 flex w-full items-center gap-1 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
+                    className="tap-target -mx-2 flex w-full items-center gap-1 rounded-full px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
                   >
                     <ChevronDownIcon
                       className={cn(
@@ -1174,7 +1174,7 @@ function DashboardPage() {
                             ? `Collapse ${l1.name}`
                             : `Expand ${l1.name}`
                         }
-                        className="shrink-0 p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                        className="shrink-0 p-1 rounded-field text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                       >
                         <ChevronDownIcon
                           className={cn(
@@ -1193,7 +1193,7 @@ function DashboardPage() {
                           `/transactions?category=${l1.id}&from=${startStr}&to=${endStr}`,
                         )
                       }
-                      className="flex flex-1 items-center justify-between gap-2 rounded-lg px-2 hover:bg-muted/50 transition-colors"
+                      className="flex flex-1 items-center justify-between gap-2 rounded-field px-2 hover:bg-muted/50 transition-colors"
                     >
                       <span className="flex items-center gap-2">
                         <span
@@ -1228,7 +1228,7 @@ function DashboardPage() {
                                 `/transactions?category=${l2.id}&from=${startStr}&to=${endStr}`,
                               )
                             }
-                            className="flex items-center justify-between text-xs gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground hover:text-foreground"
+                            className="flex items-center justify-between text-xs gap-2 rounded-field px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground hover:text-foreground"
                           >
                             <span className="truncate text-left">
                               {l2.name}
@@ -1255,7 +1255,7 @@ function DashboardPage() {
                                       `/transactions?category=${l3.id}&from=${startStr}&to=${endStr}`,
                                     )
                                   }
-                                  className="flex items-center justify-between text-xs gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground/70 hover:text-muted-foreground"
+                                  className="flex items-center justify-between text-xs gap-2 rounded-field px-1 -mx-1 hover:bg-muted/50 transition-colors w-[calc(100%+8px)] text-muted-foreground/70 hover:text-muted-foreground"
                                 >
                                   <span className="truncate text-left">
                                     {l3.name}

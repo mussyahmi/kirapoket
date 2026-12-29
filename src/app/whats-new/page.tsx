@@ -1332,7 +1332,7 @@ function WhatsNew() {
               <p className="mt-1 text-sm text-muted-foreground">
                 {fmtRange(release.dateRange)}
               </p>
-              <Card className="mt-3 gap-4 p-4">
+              <Card className="mt-3 gap-4 p-5">
                 {GROUPS.map(({ type, label }) => {
                   const items = release.changes.filter((c) => c.type === type);
                   if (items.length === 0) return null;
@@ -1378,7 +1378,7 @@ function WhatsNew() {
             type="button"
             onClick={() => go(page - 1)}
             disabled={page === 1}
-            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30"
+            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-full px-3 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30"
           >
             <ChevronLeftIcon className="size-4" />
             Newer
@@ -1390,7 +1390,7 @@ function WhatsNew() {
             type="button"
             onClick={() => go(page + 1)}
             disabled={page === pages}
-            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-lg px-3 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30"
+            className="inline-flex h-8 pointer-coarse:h-11 items-center gap-1 rounded-full px-3 text-sm font-medium transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-30"
           >
             Older
             <ChevronRightIcon className="size-4" />

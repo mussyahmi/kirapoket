@@ -46,7 +46,7 @@ export default function InstallNudge() {
   return (
     <Link
       href="/settings#install"
-      className="tap-target -mx-2 flex items-center gap-2 rounded-lg px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
+      className="tap-target -mx-2 flex items-center gap-2 rounded-field px-2 text-xs text-muted-foreground transition-colors hover:text-foreground active:bg-muted"
     >
       <SmartphoneIcon className="size-3.5 shrink-0" />
       <span className="flex-1">Add KiraPoket to your home screen</span>

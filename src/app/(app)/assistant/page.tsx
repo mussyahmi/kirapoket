@@ -100,7 +100,7 @@ export default function AssistantPage() {
 function ComingSoon({ paused = false }: { paused?: boolean }) {
   return (
     <div className="max-w-content mx-auto flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
-      <div className="size-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-6">
+      <div className="size-16 rounded-field bg-primary/10 flex items-center justify-center mb-6">
         <SparklesIcon className="size-8 text-primary" />
       </div>
       <h1 className="text-2xl font-semibold">AI Assistant</h1>
@@ -494,7 +494,7 @@ function AssistantChat() {
           type="button"
           onClick={() => router.back()}
           aria-label="Back"
-          className="md:hidden size-9 pointer-coarse:size-11 -ml-2 flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted"
+          className="md:hidden size-9 pointer-coarse:size-11 -ml-2 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted"
         >
           <ArrowLeftIcon className="size-5" />
         </button>
@@ -526,7 +526,7 @@ function AssistantChat() {
               }}
               aria-label="New chat"
               title="New chat"
-              className="size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="size-9 pointer-coarse:size-11 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <SquarePenIcon className="size-4" />
             </button>
@@ -547,7 +547,7 @@ function AssistantChat() {
               }
               aria-label="Delete this chat"
               title="Delete this chat"
-              className="size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="size-9 pointer-coarse:size-11 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <TrashIcon className="size-4" />
             </button>
@@ -557,7 +557,7 @@ function AssistantChat() {
             onClick={openHistory}
             aria-label="Previous chats"
             title="Previous chats"
-            className="size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="size-9 pointer-coarse:size-11 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <HistoryIcon className="size-4" />
           </button>
@@ -567,7 +567,7 @@ function AssistantChat() {
       {/* Messages */}
       <div className="flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain pb-4 md:overflow-visible">
         {messages.length === 0 && !loading && (
-          <div className="rounded-2xl border border-border bg-muted/30 p-4">
+          <div className="rounded-card border border-border bg-muted/30 p-4">
             <p className="text-sm text-foreground/80">
               Hi
               {userProfile?.displayName
@@ -606,7 +606,7 @@ function AssistantChat() {
             able to read, because a wrong answer is usually a wrong context
             rather than a wrong model. */}
         {user?.uid === ADMIN_UID && messages.length === 0 && (
-          <details className="rounded-2xl border border-border bg-muted/20 p-4">
+          <details className="rounded-card border border-border bg-muted/20 p-4">
             <summary className="cursor-pointer text-xs font-medium text-muted-foreground">
               Context sent with each message
             </summary>
@@ -644,7 +644,7 @@ function AssistantChat() {
                       Copy
                     </Button>
                   </div>
-                  <pre className="mt-2 max-h-96 overflow-auto rounded-lg bg-background p-3 text-[11px] leading-relaxed whitespace-pre-wrap">
+                  <pre className="mt-2 max-h-96 overflow-auto rounded-field bg-background p-3 text-[11px] leading-relaxed whitespace-pre-wrap">
                     {ctx}
                   </pre>
                 </>
@@ -668,10 +668,10 @@ function AssistantChat() {
             )}
             <div
               className={cn(
-                "max-w-[80%] rounded-2xl px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed",
+                "max-w-[80%] rounded-card px-4 py-3 text-sm whitespace-pre-wrap leading-relaxed",
                 m.role === "user"
-                  ? "bg-primary text-primary-foreground rounded-br-lg"
-                  : "bg-muted text-foreground rounded-bl-lg",
+                  ? "bg-primary text-primary-foreground rounded-br-field"
+                  : "bg-muted text-foreground rounded-bl-field",
               )}
             >
               {m.role === "assistant" ? (
@@ -721,7 +721,7 @@ function AssistantChat() {
                   </div>
                 )}
               {m.suggestedNote && m.noteState !== "dismissed" && (
-                <div className="mt-3 rounded-xl border border-border bg-background/60 p-3">
+                <div className="mt-3 rounded-field border border-border bg-background/60 p-3">
                   <p className="text-xs text-muted-foreground">
                     {m.noteState === "saved"
                       ? "Saved to your notes"
@@ -789,7 +789,7 @@ function AssistantChat() {
             <div className="size-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0 mt-0.5">
               <SparklesIcon className="size-4 text-primary animate-pulse" />
             </div>
-            <div className="bg-muted rounded-2xl rounded-bl-lg px-4 py-3 flex items-center gap-1">
+            <div className="bg-muted rounded-card rounded-bl-field px-4 py-3 flex items-center gap-1">
               <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse [animation-delay:-0.3s]" />
               <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse [animation-delay:-0.15s]" />
               <span className="size-1.5 rounded-full bg-muted-foreground/50 animate-pulse" />
@@ -824,7 +824,7 @@ function AssistantChat() {
                   <button
                     type="button"
                     onClick={() => openConversation(c)}
-                    className="min-w-0 flex-1 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted"
+                    className="min-w-0 flex-1 rounded-field px-2 py-1.5 text-left transition-colors hover:bg-muted"
                   >
                     <p className="truncate text-sm">{c.title}</p>
                     <p className="text-xs text-muted-foreground">
@@ -845,7 +845,7 @@ function AssistantChat() {
                       setConfirmDelete({ id: c.id, title: c.title })
                     }
                     aria-label={`Delete ${c.title}`}
-                    className="mt-1 size-8 shrink-0 flex items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                    className="mt-1 size-8 shrink-0 flex items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                   >
                     <TrashIcon className="size-4" />
                   </button>
@@ -857,7 +857,7 @@ function AssistantChat() {
             <button
               type="button"
               onClick={() => setConfirmClear(true)}
-              className="w-full rounded-lg py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              className="w-full rounded-full py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
             >
               Clear all chats
             </button>
@@ -942,7 +942,7 @@ function AssistantChat() {
             e.preventDefault();
             send(input);
           }}
-          className="flex items-end gap-2 rounded-2xl border border-border bg-card p-2 shadow-e1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+          className="flex items-end gap-2 rounded-field border border-border bg-card p-2 shadow-e1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
         >
           <textarea
             ref={inputRef}
@@ -961,7 +961,7 @@ function AssistantChat() {
           <Button
             type="submit"
             size="icon"
-            className="shrink-0 rounded-xl"
+            className="shrink-0 rounded-full"
             disabled={loading || !input.trim()}
           >
             <SendIcon />

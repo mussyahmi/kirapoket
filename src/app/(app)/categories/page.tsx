@@ -150,7 +150,7 @@ function L3Item({
           opacity: isDragging ? 0.4 : 1,
         }}
         className={cn(
-          "flex items-center gap-1 py-2 pr-2 hover:bg-muted/50 rounded-lg group",
+          "flex items-center gap-1 py-2 pr-2 hover:bg-muted/50 rounded-field group",
           item.archived && "opacity-60",
         )}
       >
@@ -198,7 +198,7 @@ function L3Item({
                   reads while the three headers carry the same weight. */}
               <span
                 className={cn(
-                  "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                  "flex size-8 shrink-0 items-center justify-center rounded-field",
                   L1_TILE[l1Type],
                 )}
               >
@@ -353,7 +353,7 @@ function L2Row({
     >
       <div
         className={cn(
-          "flex items-center gap-1 py-2 pl-2 pr-2 hover:bg-muted/50 rounded-lg group",
+          "flex items-center gap-1 py-2 pl-2 pr-2 hover:bg-muted/50 rounded-field group",
           cat.archived && "opacity-60",
         )}
       >
@@ -400,7 +400,7 @@ function L2Row({
         </button>
         {!readOnly && hasMenu && (
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center justify-center size-6 pointer-coarse:size-9 rounded-lg text-muted-foreground opacity-50 hover:opacity-100 hover:bg-accent transition-colors shrink-0">
+            <DropdownMenuTrigger className="inline-flex items-center justify-center size-6 pointer-coarse:size-9 rounded-full text-muted-foreground opacity-50 hover:opacity-100 hover:bg-accent transition-colors shrink-0">
               <MoreHorizontalIcon className="size-4" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-40">
@@ -751,7 +751,7 @@ export default function CategoriesPage() {
         <div className="space-y-3">
           {/* Needs, Wants, Savings: a header and a few rows each. */}
           {["h-64", "h-52", "h-40"].map((h) => (
-            <Skeleton key={h} className={cn(h, "rounded-xl")} />
+            <Skeleton key={h} className={cn(h, "rounded-card")} />
           ))}
         </div>
       ) : loadError.categories ? (
@@ -824,7 +824,7 @@ export default function CategoriesPage() {
                       <button
                         type="button"
                         onClick={() => openCreate(2, l1.id, l1Type)}
-                        className="inline-flex items-center justify-center size-6 pointer-coarse:size-9 rounded-lg text-muted-foreground hover:bg-accent transition-colors shrink-0"
+                        className="inline-flex items-center justify-center size-6 pointer-coarse:size-9 rounded-full text-muted-foreground hover:bg-accent transition-colors shrink-0"
                       >
                         <PlusIcon className="size-4" />
                       </button>
@@ -961,7 +961,7 @@ export default function CategoriesPage() {
                         )
                       }
                       className={cn(
-                        "flex-1 py-2 text-sm font-medium capitalize rounded-lg border transition-colors",
+                        "flex-1 py-2 text-sm font-medium capitalize rounded-full border transition-colors",
                         dialogContext?.type === t
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background hover:bg-muted",
@@ -1119,7 +1119,7 @@ export default function CategoriesPage() {
                 <Link
                   href={`/transactions?category=${deleteTarget.id}`}
                   onClick={() => setDeleteTarget(null)}
-                  className="inline-flex items-center justify-center w-full rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent transition-colors"
+                  className="inline-flex items-center justify-center w-full rounded-full border border-border px-4 py-2 text-sm font-medium hover:bg-accent transition-colors"
                 >
                   View linked transactions
                 </Link>

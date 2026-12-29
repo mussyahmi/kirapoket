@@ -92,7 +92,7 @@ export default function SupportButton({
                 width={320}
                 height={320}
                 sizes="(max-width: 640px) 80vw, 320px"
-                className="mx-auto mt-2 h-auto w-full max-w-[17rem] rounded-2xl"
+                className="mx-auto mt-2 h-auto w-full max-w-[17rem] rounded-field"
                 draggable={false}
               />
               <p className="mt-3 text-sm text-muted-foreground">{active.caption}</p>
@@ -151,7 +151,7 @@ export default function SupportButton({
                   width={320}
                   height={320}
                   sizes="(max-width: 640px) 80vw, 320px"
-                  className="mt-2 h-auto w-full rounded-2xl"
+                  className="mt-2 h-auto w-full rounded-field"
                   draggable={false}
                 />
                 <p className="mt-3 text-sm text-muted-foreground">{item.caption}</p>

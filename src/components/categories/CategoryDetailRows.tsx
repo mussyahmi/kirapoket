@@ -74,7 +74,7 @@ export function CategoryDetailRows({
       {/* Budget and spend are one fact, not two. What is left leads (DESIGN.md,
           Numbers); spent is the supporting line under the meter. */}
       {(hasBudget || spent !== undefined) && (
-        <div className="space-y-3 rounded-xl bg-muted/50 px-4 py-3">
+        <div className="space-y-3 rounded-field bg-muted/50 px-4 py-3">
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -159,7 +159,7 @@ export function CategoryDetailRows({
         </div>
       )}
       {category.note && (
-        <div className="space-y-1 rounded-xl bg-muted/50 px-4 py-3">
+        <div className="space-y-1 rounded-field bg-muted/50 px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Note
           </p>
@@ -169,7 +169,7 @@ export function CategoryDetailRows({
         </div>
       )}
       {category.links && category.links.length > 0 && (
-        <div className="space-y-2 rounded-xl bg-muted/50 px-4 py-3">
+        <div className="space-y-2 rounded-field bg-muted/50 px-4 py-3">
           <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Links
           </p>

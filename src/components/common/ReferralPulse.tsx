@@ -100,7 +100,7 @@ export default function ReferralPulse() {
   };
 
   return (
-    <div className="relative rounded-xl border border-primary/25 bg-gradient-to-br from-primary/[0.06] to-primary/[0.02] p-4">
+    <div className="relative rounded-card border border-primary/25 bg-gradient-to-br from-primary/[0.06] to-primary/[0.02] p-4">
       <button
         type="button"
         onClick={skip}

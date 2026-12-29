@@ -18,13 +18,13 @@ export default function NotFound() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <Link
           href="/home"
-          className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-e1 transition-colors hover:bg-primary/90"
+          className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-e1 transition-colors hover:bg-primary/90"
         >
           Go to dashboard
         </Link>
         <Link
           href="/"
-          className="inline-flex h-11 items-center justify-center rounded-lg border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
+          className="inline-flex h-11 items-center justify-center rounded-full border border-border px-6 text-sm font-medium transition-colors hover:bg-muted"
         >
           Back to home
         </Link>

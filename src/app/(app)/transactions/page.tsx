@@ -943,7 +943,7 @@ function TransactionsPage() {
             <button
               type="button"
               onClick={() => setVisibleGroups((v) => v + GROUPS_PAGE)}
-              className="tap-target w-full text-sm text-muted-foreground py-2 link-underline active:bg-muted rounded-lg"
+              className="tap-target w-full text-sm text-muted-foreground py-2 link-underline active:bg-muted rounded-full"
             >
               Load more ({grouped.length - visibleGroups} more days)
             </button>
@@ -1008,7 +1008,7 @@ function TransactionsPage() {
                 <DialogTitle className="flex items-center gap-3">
                   <div
                     className={cn(
-                      "flex items-center justify-center size-8 rounded-lg shrink-0",
+                      "flex items-center justify-center size-8 rounded-field shrink-0",
                       iconBg,
                     )}
                   >
@@ -1022,7 +1022,7 @@ function TransactionsPage() {
                     "AMOUNT" caption, a formatted date needs no "Date", and an
                     account name sits under an account-coloured icon. Folding
                     them away lets the figure own the dialog. */}
-                <div className={cn("rounded-lg px-4 py-4 text-center", iconBg)}>
+                <div className={cn("rounded-field px-4 py-4 text-center", iconBg)}>
                   <p
                     className={cn(
                       "text-3xl leading-none font-bold tabular-nums",
@@ -1089,7 +1089,7 @@ function TransactionsPage() {
                     </p>
                   )}
                   {settledDebts.length > 0 && (
-                    <div className="rounded-lg border">
+                    <div className="rounded-field border">
                       <p className="flex items-center gap-2 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
                         <CheckCheckIcon className="size-4 shrink-0" />
                         Settled {settledDebts.length}{" "}

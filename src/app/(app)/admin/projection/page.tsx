@@ -258,7 +258,7 @@ export default function ProjectionPage() {
 
       {/* Countdown */}
       {mau !== null && (
-        <section className="rounded-xl border border-primary/20 bg-primary/8 dark:bg-primary/12 p-5 space-y-4">
+        <section className="rounded-panel border border-primary/20 bg-primary/8 dark:bg-primary/12 p-5 space-y-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               Countdown
@@ -385,7 +385,7 @@ export default function ProjectionPage() {
 
         <div className="grid grid-cols-2 gap-3">
           {/* Free */}
-          <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+          <div className="rounded-card border border-border bg-card p-4 space-y-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                 Free
@@ -408,8 +408,8 @@ export default function ProjectionPage() {
           </div>
 
           {/* Pro */}
-          <div className="rounded-xl border-2 border-primary bg-primary/5 dark:bg-primary/10 p-4 space-y-3 relative overflow-hidden">
-            <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-bl-lg">
+          <div className="rounded-card border-2 border-primary bg-primary/5 dark:bg-primary/10 p-4 space-y-3 relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-bl-field">
               Recommended
             </div>
             <div>
@@ -455,7 +455,7 @@ export default function ProjectionPage() {
           Revenue Projection · 5% Conversion
         </p>
 
-        <div className="rounded-xl border border-border overflow-hidden">
+        <div className="rounded-card border border-border overflow-hidden">
           <table className="w-full text-xs">
             <thead>
               <tr className="bg-muted/50 border-b border-border">
@@ -538,7 +538,7 @@ export default function ProjectionPage() {
           {MOATS.map((m) => (
             <div
               key={m.n}
-              className="rounded-xl border border-border bg-card p-4 space-y-2"
+              className="rounded-card border border-border bg-card p-4 space-y-2"
             >
               <p className="text-2xl font-bold text-primary/20 leading-none">
                 {m.n}
@@ -553,7 +553,7 @@ export default function ProjectionPage() {
       </section>
 
       {/* Growth callout */}
-      <section className="rounded-xl bg-primary/8 dark:bg-primary/12 border border-primary/20 p-6 space-y-2">
+      <section className="rounded-panel bg-primary/8 dark:bg-primary/12 border border-primary/20 p-6 space-y-2">
         <p className="text-base font-bold leading-snug">
           &ldquo;The biggest lever isn&apos;t pricing, it&apos;s MAU
           growth.&rdquo;

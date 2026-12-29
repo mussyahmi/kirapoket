@@ -1,5 +1,11 @@
 import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { extendTailwindMerge } from "tailwind-merge";
+
+// The radius roles from globals.css. Without them tailwind-merge does not see
+// rounded-field as a corner, and keeps both it and the class it should replace.
+const twMerge = extendTailwindMerge({
+  extend: { theme: { radius: ["field", "card", "panel", "sheet"] } },
+});
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

@@ -468,11 +468,11 @@ export default function AdminPage() {
       >
         <DialogContent className="p-0 border-0 bg-transparent shadow-none max-w-xs">
           {lightboxUrl && (
-            <div className="relative overflow-hidden rounded-2xl">
+            <div className="relative overflow-hidden rounded-panel">
               <img src={lightboxUrl} alt="" className="w-full object-cover" />
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgb(0_0_0/0.10)]"
+                className="pointer-events-none absolute inset-0 rounded-panel shadow-[inset_0_0_0_1px_rgb(0_0_0/0.10)]"
               />
             </div>
           )}
@@ -503,15 +503,15 @@ export default function AdminPage() {
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="rounded-xl border border-border bg-card px-3 py-3"
+                  className="rounded-card border border-border bg-card px-3 py-3"
                 >
                   <Skeleton className="h-2.5 w-8 mb-2" />
                   <Skeleton className="h-7 w-10" />
                 </div>
               ))}
             </div>
-            <Skeleton className="h-8 w-full rounded-lg" />
-            <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-3">
+            <Skeleton className="h-8 w-full rounded-full" />
+            <div className="rounded-card border border-border bg-card px-4 py-3 space-y-3">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-2.5 w-32" />
                 <Skeleton className="h-2.5 w-16" />
@@ -523,7 +523,7 @@ export default function AdminPage() {
         ) : (
           <div className="space-y-3">
             <div className="grid grid-cols-3 gap-2">
-              <div className="rounded-xl border border-border bg-card px-3 py-3">
+              <div className="rounded-card border border-border bg-card px-3 py-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Total
                 </p>
@@ -531,7 +531,7 @@ export default function AdminPage() {
                   {users.length}
                 </p>
               </div>
-              <div className="rounded-xl border border-primary/30 bg-primary/5 px-3 py-3">
+              <div className="rounded-card border border-primary/30 bg-primary/5 px-3 py-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-primary/70">
                   MAU
                 </p>
@@ -539,7 +539,7 @@ export default function AdminPage() {
                   {mau}
                 </p>
               </div>
-              <div className="rounded-xl border border-border bg-card px-3 py-3">
+              <div className="rounded-card border border-border bg-card px-3 py-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Active
                 </p>
@@ -566,7 +566,7 @@ export default function AdminPage() {
 
             {/* MAU by platform: which client each active user's activity came from */}
             {engagement && (
-              <div className="rounded-xl border border-border bg-card px-4 py-3">
+              <div className="rounded-card border border-border bg-card px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
                   By platform
                 </p>
@@ -598,7 +598,7 @@ export default function AdminPage() {
             )}
 
             {/* Conversion funnel */}
-            <div className="rounded-xl border border-border bg-card px-4 py-3">
+            <div className="rounded-card border border-border bg-card px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
                 Funnel
               </p>
@@ -641,7 +641,7 @@ export default function AdminPage() {
             </div>
 
             {/* Progress to 500 MAU */}
-            <div className="rounded-xl border border-border bg-card px-4 py-3 space-y-2">
+            <div className="rounded-card border border-border bg-card px-4 py-3 space-y-2">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Path to monetization
@@ -668,7 +668,7 @@ export default function AdminPage() {
             </div>
 
             {/* Where users came from */}
-            <div className="rounded-xl border border-border bg-card px-4 py-3">
+            <div className="rounded-card border border-border bg-card px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
                 How they found us
               </p>
@@ -695,7 +695,7 @@ export default function AdminPage() {
             </div>
 
             {/* App-version distribution */}
-            <div className="rounded-xl border border-border bg-card px-4 py-3">
+            <div className="rounded-card border border-border bg-card px-4 py-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">
                 App versions
               </p>
@@ -710,7 +710,7 @@ export default function AdminPage() {
                         ? "Has not opened the app since versions were recorded"
                         : undefined
                     }
-                    className="text-xs tabular-nums rounded-lg bg-muted px-2 py-1"
+                    className="text-xs tabular-nums rounded-full bg-muted px-2 py-1"
                   >
                     <span className="font-medium">
                       {v === "unknown" ? "Not seen since tracking" : `v${v}`}
@@ -722,7 +722,7 @@ export default function AdminPage() {
             </div>
 
             {/* Last signup, time since the acquisition funnel last produced a user */}
-            <div className="rounded-xl border border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-card border border-border bg-card px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Last new user
@@ -749,9 +749,9 @@ export default function AdminPage() {
         {/* Growth & Monetization link */}
         <button
           onClick={() => router.push("/admin/projection")}
-          className="w-full flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left hover:bg-muted/40 transition-colors group"
+          className="w-full flex items-center gap-3 rounded-card border border-border bg-card px-4 py-3 text-left hover:bg-muted/40 transition-colors group"
         >
-          <div className="flex items-center justify-center size-8 rounded-lg bg-warning-soft shrink-0">
+          <div className="flex items-center justify-center size-8 rounded-field bg-warning-soft shrink-0">
             <TrendingUpIcon className="size-4 text-warning-strong" />
           </div>
           <div className="flex-1 min-w-0">
@@ -764,7 +764,7 @@ export default function AdminPage() {
         </button>
 
         {/* Feedback */}
-        <div className="rounded-xl border border-border overflow-hidden">
+        <div className="rounded-card border border-border overflow-hidden">
           <button
             onClick={() => {
               setFeedbackOpen((v) => !v);
@@ -778,7 +778,7 @@ export default function AdminPage() {
             }}
             className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/40 transition-colors"
           >
-            <div className="flex items-center justify-center size-8 rounded-lg bg-primary/10 shrink-0">
+            <div className="flex items-center justify-center size-8 rounded-field bg-primary/10 shrink-0">
               <MessageSquareTextIcon className="size-4 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
@@ -857,7 +857,7 @@ export default function AdminPage() {
         </div>
 
         {/* User list */}
-        <div className="rounded-xl border border-border overflow-hidden">
+        <div className="rounded-card border border-border overflow-hidden">
           {/* Toolbar */}
           <div className="flex items-center gap-2 px-3 pt-3 pb-2 border-b border-border bg-muted/20">
             <div className="relative flex-1">
@@ -868,7 +868,7 @@ export default function AdminPage() {
                   narrowUsers(() => setSearch(e.target.value))
                 }
                 placeholder="Search users…"
-                className="h-8 pl-8 text-xs bg-background"
+                className="h-8 rounded-full pl-8 text-xs bg-background"
               />
             </div>
             <Button
@@ -970,8 +970,8 @@ export default function AdminPage() {
                     <Skeleton className="h-2 w-16" />
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <Skeleton className="size-7 rounded-lg" />
-                    <Skeleton className="h-7 w-12 rounded-lg" />
+                    <Skeleton className="size-7 rounded-full" />
+                    <Skeleton className="h-7 w-12 rounded-full" />
                   </div>
                 </div>
               ))}
