@@ -21,15 +21,19 @@ export function AccountAvatar({
   const [failed, setFailed] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
   const show = !!photo && failed !== photo;
+  const ready = show && loaded === photo;
   return (
     <span
       aria-hidden
       className={cn(
-        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary font-semibold text-primary-foreground",
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold text-primary-foreground",
+        // The brand circle is only for the initial. Under a loaded photo it
+        // showed as an orange ring round its anti-aliased edge.
+        ready ? "bg-transparent" : "bg-primary",
         className,
       )}
     >
-      {initial ?? <UserRoundIcon className="size-1/2" />}
+      {!ready && (initial ?? <UserRoundIcon className="size-1/2" />)}
       {show && (
         // eslint-disable-next-line @next/next/no-img-element -- a small external photo; next/image does not fit the static export
         <img

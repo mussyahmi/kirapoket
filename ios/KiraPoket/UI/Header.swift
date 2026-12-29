@@ -188,6 +188,9 @@ struct KiraScroll<Content: View>: View {
     @ViewBuilder var content: () -> Content
     @State private var scrolled = false
     @State private var frames = Frames()
+    /// How far the page has scrolled, read only by the wash, so a scroll
+    /// redraws the wash and not the page.
+    @State private var wash = WashOffset()
 
     /// iOS 17's measurements, kept out of SwiftUI's state so a scroll does
     /// not rebuild the page every frame; only `scrolled` does.
@@ -206,6 +209,11 @@ struct KiraScroll<Content: View>: View {
                     } action: { _, now in
                         scrolled = now
                     }
+                    .onScrollGeometryChange(for: CGFloat.self) { g in
+                        max(0, g.contentOffset.y + g.contentInsets.top)
+                    } action: { _, y in
+                        wash.y = y
+                    }
             } else {
                 ScrollView {
                     content().background {
@@ -223,12 +231,46 @@ struct KiraScroll<Content: View>: View {
                 .onPreferenceChange(ScrollTop.self) { frames.scrollTop = $0; update() }
             }
         }
+        .background { PageWash(offset: wash).ignoresSafeArea() }
         .preference(key: TopBarScrolled.self, value: scrolled)
     }
 
     private func update() {
         let now = frames.contentTop < frames.scrollTop - 0.5
         if now != scrolled { scrolled = now }
+        wash.y = max(0, frames.scrollTop - frames.contentTop)
+    }
+}
+
+@Observable final class WashOffset { var y: CGFloat = 0 }
+
+/// The page wash, as the web's `--page-wash` (globals.css): MariSolat's glow
+/// behind the top of the page, in KiraPoket's brand colour. An ellipse 130%
+/// of the width and 95% of the height across, centred at 50%, -10%, the brand
+/// at 22% (26% dark) fading out by 78%. Moved up as the page scrolls, so it
+/// scrolls away with the content.
+struct PageWash: View {
+    let offset: WashOffset
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            // A circle's gradient squashed to the ellipse's height.
+            RadialGradient(
+                stops: [
+                    .init(color: KiraTheme.color("primary").opacity(scheme == .dark ? 0.26 : 0.22), location: 0),
+                    .init(color: .clear, location: 0.78),
+                ],
+                center: .center, startRadius: 0, endRadius: w * 1.3
+            )
+            .frame(width: w * 2.6, height: w * 2.6)
+            .scaleEffect(x: 1, y: (h * 0.95) / (w * 1.3))
+            .position(x: w / 2, y: -0.1 * h - offset.y)
+        }
+        .clipped()
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

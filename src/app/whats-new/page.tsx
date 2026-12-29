@@ -34,7 +34,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "A new header on your phone: the KiraPoket logo on the left, a light and dark switch and your Google photo on the right. Every page now opens with a clear title, with a ‹ Home link on pages you reach from Home.",
+        text: "A new header on your phone: the KiraPoket logo on the left, a light and dark switch and your Google photo on the right. Every page now opens with a clear title, with a ‹ Home link on pages you reach from Home, and a soft warm glow behind the top of every page.",
       },
       {
         type: "feat",

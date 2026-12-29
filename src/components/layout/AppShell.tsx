@@ -387,8 +387,17 @@ export function AppShell({
       {/* ── Main Content Area ── */}
       <div
         id={APP_SCROLLER_ID}
-        className="flex flex-1 flex-col min-w-0 overflow-y-auto overscroll-y-contain"
+        className="relative isolate flex flex-1 flex-col min-w-0 overflow-y-auto overscroll-y-contain"
       >
+        {/* MariSolat's wash, in KiraPoket's own colour: a faint warm glow
+            behind the top of the page. In the scroll area, so it scrolls
+            away with the content and a card never seems to change colour as
+            it passes through it. A fixed colour, not MariSolat's time of
+            day: KiraPoket has no clock for it to mean. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-screen bg-[image:var(--page-wash)]"
+        />
         {/* Mobile Header, as MariSolat's: the logo and wordmark on the
             left (Home), the theme switch and the account photo on the
             right. No screen title: each page names itself under it. */}

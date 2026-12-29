@@ -52,6 +52,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import my.kirapoket.app.ui.drawPageWash
+import my.kirapoket.app.ui.pageWash
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -351,6 +354,25 @@ private fun SignedIn(
         val budgetState = rememberLazyListState()
         val accountsState = rememberLazyListState()
         val categoriesState = rememberLazyListState()
+        // How far the page has scrolled, for the wash, which scrolls away with
+        // it. A lazy list past its first item is far enough to hide it.
+        val washShift by remember {
+            derivedStateOf {
+                fun lazy(s: androidx.compose.foundation.lazy.LazyListState) =
+                    if (s.firstVisibleItemIndex == 0) s.firstVisibleItemScrollOffset else Int.MAX_VALUE / 2
+                when {
+                    page == Page.BUDGET -> lazy(budgetState)
+                    page == Page.ACCOUNTS -> lazy(accountsState)
+                    page == Page.CATEGORIES -> lazy(categoriesState)
+                    else -> when (tab) {
+                        Tab.HOME -> homeScroll.value
+                        Tab.TRANSACTIONS -> lazy(listState)
+                        Tab.DEBTS -> lazy(debtsState)
+                    }
+                }
+            }
+        }
+        val wash = pageWash()
         // Whether anything is under the header: it is glass only then.
         val scrolled by remember {
             derivedStateOf {
@@ -390,7 +412,9 @@ private fun SignedIn(
                     isRefreshing = homeState.refreshing,
                     onRefresh = { home.refresh(uid) { notice = it } },
                     state = pullState,
-                    modifier = Modifier.fillMaxSize().hazeSource(hazeState).glassSource(glassBackdrop),
+                    modifier = Modifier.fillMaxSize().hazeSource(hazeState).glassSource(glassBackdrop)
+                        // Inside the glass source, so the header's frost carries it too.
+                        .drawBehind { drawPageWash(wash, washShift.toFloat()) },
                     indicator = {
                         PullToRefreshDefaults.Indicator(
                             state = pullState,

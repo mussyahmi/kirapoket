@@ -61,13 +61,21 @@ data class AccountLook(val name: String?, val email: String?, val photo: String?
 fun AccountAvatar(look: AccountLook, size: Dp, fontSize: TextUnit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val image by produceState(look.photo?.let { CACHE.get(it) }, look.photo) { value = look.photo?.let { fetch(it) } }
-    Box(modifier.size(size).clip(CircleShape).background(scheme.primary), contentAlignment = Alignment.Center) {
-        val initial = look.initial
-        if (initial != null) {
-            Text(initial.toString(), color = scheme.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = fontSize)
+    // The brand circle is only for the initial: under a loaded photo it
+    // showed as an orange ring round the photo's edge.
+    val photo = image
+    Box(modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
+        if (photo != null) {
+            Image(photo.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            Icon(painterResource(R.drawable.ic_account), null, tint = scheme.onPrimary, modifier = Modifier.size(size * 0.5f))
+            Box(Modifier.fillMaxSize().background(scheme.primary), contentAlignment = Alignment.Center) {
+                val initial = look.initial
+                if (initial != null) {
+                    Text(initial.toString(), color = scheme.onPrimary, fontWeight = FontWeight.SemiBold, fontSize = fontSize)
+                } else {
+                    Icon(painterResource(R.drawable.ic_account), null, tint = scheme.onPrimary, modifier = Modifier.size(size * 0.5f))
+                }
+            }
         }
-        image?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }

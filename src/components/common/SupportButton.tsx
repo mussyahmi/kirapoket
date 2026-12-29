@@ -3,7 +3,7 @@
 import Image from "next/image";
 
 import { useState } from "react";
-import { CoffeeIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
+import { CoffeeIcon, ChevronLeftIcon, ChevronRightIcon, ExternalLinkIcon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -30,18 +30,17 @@ const QR_ITEMS = [
     label: "Buy Me a Coffee",
     src: "/buymeacoffee-qr.png",
     alt: "Buy Me a Coffee QR",
+    // MariSolat's caption (Footer.tsx): the link itself, not "click here".
     caption: (
-      <span>
-        Scan or click{" "}
-        <a
-          href="https://buymeacoffee.com/mustafasyahmi"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary link-underline"
-        >
-          here
-        </a>
-      </span>
+      <a
+        href="https://buymeacoffee.com/mustafasyahmi"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-11 items-center gap-1.5 text-primary transition-opacity hover:opacity-80"
+      >
+        Open link
+        <ExternalLinkIcon className="size-3.5" aria-hidden />
+      </a>
     ),
   },
 ];

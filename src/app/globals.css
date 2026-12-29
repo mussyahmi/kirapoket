@@ -118,6 +118,9 @@
   --popover-foreground: oklch(0.15 0.02 55);
   /* Warm coral primary */
   --primary: oklch(0.58 0.207 35);
+  /* The page wash (MariSolat's, in the brand colour): ellipse 130% 95% at
+     50% -10%, fading out by 78%. Faint enough never to tint the text. */
+  --page-wash: radial-gradient(ellipse 130% 95% at 50% -10%, color-mix(in oklab, var(--primary) 22%, transparent) 0%, transparent 78%);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.96 0.012 55);
   --secondary-foreground: oklch(0.3 0.06 35);
@@ -199,6 +202,9 @@
   --popover-foreground: oklch(0.96 0.008 75);
   /* Brighter coral for dark mode */
   --primary: oklch(0.7 0.18 35);
+  /* The page wash (MariSolat's, in the brand colour): ellipse 130% 95% at
+     50% -10%, fading out by 78%. Faint enough never to tint the text. */
+  --page-wash: radial-gradient(ellipse 130% 95% at 50% -10%, color-mix(in oklab, var(--primary) 26%, transparent) 0%, transparent 78%);
   --primary-foreground: oklch(0.12 0.015 55);
   --secondary: oklch(0.23 0.03 55);
   --secondary-foreground: oklch(0.96 0.008 75);

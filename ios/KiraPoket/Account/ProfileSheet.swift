@@ -20,6 +20,23 @@ struct AccountAvatar: View {
     let size: CGFloat
 
     var body: some View {
+        // The brand circle is only for the initial: under a loaded photo it
+        // showed as an orange ring round the photo's edge.
+        ZStack {
+            if let url = look.photo {
+                AsyncImage(url: url) { phase in
+                    if case .success(let image) = phase { image.resizable().scaledToFill() } else { initialCircle }
+                }
+            } else {
+                initialCircle
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+
+    private var initialCircle: some View {
         ZStack {
             Circle().fill(KiraTheme.color("primary"))
             if let initial = look.initial {
@@ -31,15 +48,7 @@ struct AccountAvatar: View {
                     .font(.system(size: size * 0.45))
                     .foregroundStyle(KiraTheme.color("primary-foreground"))
             }
-            if let url = look.photo {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase { image.resizable().scaledToFill() }
-                }
-            }
         }
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-        .accessibilityHidden(true)
     }
 }
 
