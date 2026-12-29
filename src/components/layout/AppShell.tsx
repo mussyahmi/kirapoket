@@ -492,19 +492,21 @@ export function AppShell({
                     </li>
                   )}
                   <li>
-                    <button type="button" onClick={() => { setMenuOpen(false); setFeedbackOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                    <button type="button" onClick={() => setFeedbackOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <MessageSquareIcon className="size-[18px]" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">Give feedback</span>
+                      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     </button>
                   </li>
                   <li>
-                    <button type="button" onClick={() => { setMenuOpen(false); setSupportOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                    <button type="button" onClick={() => setSupportOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
                       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <CoffeeIcon className="size-[18px]" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">Buy me a coffee</span>
+                      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     </button>
                   </li>
                 </ul>
@@ -519,22 +521,15 @@ export function AppShell({
                   </button>
                 )}
                 <p className="text-center text-xs text-muted-foreground">v{pkg.version}</p>
+                {/* Opened on top of the sheet and nested in it, as MariSolat's: a tap
+                    inside them is not "outside" the sheet, so it stays behind. */}
+                <FeedbackButton dialogOnly open={feedbackOpen} onOpenChange={setFeedbackOpen} />
+                <SupportButton dialogOnly open={supportOpen} onOpenChange={setSupportOpen} />
               </DialogContent>
             </Dialog>
           </div>
         </header>
 
-        {/* Dialogs rendered outside menu conditional so they survive menu close */}
-        <FeedbackButton
-          dialogOnly
-          open={feedbackOpen}
-          onOpenChange={setFeedbackOpen}
-        />
-        <SupportButton
-          dialogOnly
-          open={supportOpen}
-          onOpenChange={setSupportOpen}
-        />
 
         {/* Page Content */}
         {banner}

@@ -9,6 +9,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from "@/components/ui/dialog";
 
 interface SupportButtonProps {
@@ -69,40 +70,45 @@ export default function SupportButton({
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:!max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Buy Me a Coffee</DialogTitle>
+        {/* MariSolat's layout (Footer.tsx): centred on a phone, the code
+            straight on the dialog with no box around it. */}
+        <DialogContent className="max-w-sm sm:!max-w-2xl">
+          <DialogHeader className="text-center sm:text-left">
+            <DialogTitle className="text-2xl font-bold leading-tight">
+              Buy me a coffee
+            </DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              KiraPoket is free and has no ads. If it&apos;s useful to you, scan
+              either code below.
+            </DialogDescription>
           </DialogHeader>
 
-          <p className="text-sm text-muted-foreground">
-            Thank you for supporting KiraPoket. Scan any QR code below.
-          </p>
-
-          {/* Mobile: single slide with nav dots */}
-          <div className="sm:hidden flex flex-col items-center gap-3">
-            <div className="w-full flex flex-col items-center gap-2 border rounded-xl p-3">
-              <p className="text-xs font-semibold">{active.label}</p>
+          {/* Phone: one code at a time, so it is big enough to scan */}
+          <div className="sm:hidden flex flex-col items-center gap-4 pt-2">
+            <div className="w-full text-center">
+              <p className="text-sm font-semibold text-muted-foreground">{active.label}</p>
               <Image
                 src={active.src}
                 alt={active.alt}
                 width={320}
                 height={320}
                 sizes="(max-width: 640px) 80vw, 320px"
-                className="h-auto w-full rounded-lg"
+                className="mx-auto mt-2 h-auto w-full max-w-[17rem] rounded-2xl"
                 draggable={false}
               />
-              <p className="text-xs text-muted-foreground text-center">
-                {active.caption}
-              </p>
+              <p className="mt-3 text-sm text-muted-foreground">{active.caption}</p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setActiveIndex((i) => Math.max(0, i - 1))}
                 disabled={activeIndex === 0}
-                className="p-1 rounded-full border disabled:opacity-30"
+                aria-label="Previous code"
+                className="grid size-11 place-items-center rounded-full disabled:opacity-30"
               >
-                <ChevronLeftIcon className="size-4" />
+                <span aria-hidden className="grid size-7 place-items-center rounded-full bg-muted">
+                  <ChevronLeftIcon className="size-4" />
+                </span>
               </button>
               <div className="flex gap-2">
                 {QR_ITEMS.map((_, i) => (
@@ -115,7 +121,7 @@ export default function SupportButton({
                     {/* the dot stays small; the hit area around it does not */}
                     <span
                       aria-hidden
-                      className={`size-2 rounded-full transition-colors ${i === activeIndex ? "bg-foreground" : "bg-muted-foreground/30"}`}
+                      className={`size-2 rounded-full transition-colors ${i === activeIndex ? "bg-primary" : "bg-muted-foreground/30"}`}
                     />
                   </button>
                 ))}
@@ -125,33 +131,31 @@ export default function SupportButton({
                   setActiveIndex((i) => Math.min(QR_ITEMS.length - 1, i + 1))
                 }
                 disabled={activeIndex === QR_ITEMS.length - 1}
-                className="p-1 rounded-full border disabled:opacity-30"
+                aria-label="Next code"
+                className="grid size-11 place-items-center rounded-full disabled:opacity-30"
               >
-                <ChevronRightIcon className="size-4" />
+                <span aria-hidden className="grid size-7 place-items-center rounded-full bg-muted">
+                  <ChevronRightIcon className="size-4" />
+                </span>
               </button>
             </div>
           </div>
 
           {/* sm+: 2-col grid */}
-          <div className="hidden sm:grid grid-cols-2 gap-3">
+          <div className="hidden sm:grid grid-cols-2 gap-8 pt-2">
             {QR_ITEMS.map((item) => (
-              <div
-                key={item.label}
-                className="flex flex-col items-center gap-2 border rounded-xl p-3"
-              >
-                <p className="text-xs font-semibold">{item.label}</p>
+              <div key={item.label} className="text-center">
+                <p className="text-sm font-semibold text-muted-foreground">{item.label}</p>
                 <Image
                   src={item.src}
                   alt={item.alt}
                   width={320}
                   height={320}
                   sizes="(max-width: 640px) 80vw, 320px"
-                  className="h-auto w-full rounded-lg"
+                  className="mt-2 h-auto w-full rounded-2xl"
                   draggable={false}
                 />
-                <p className="text-xs text-muted-foreground text-center">
-                  {item.caption}
-                </p>
+                <p className="mt-3 text-sm text-muted-foreground">{item.caption}</p>
               </div>
             ))}
           </div>

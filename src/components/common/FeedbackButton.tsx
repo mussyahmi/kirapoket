@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { MessageSquareIcon } from "lucide-react";
+import { ExternalLinkIcon, MessageSquareIcon } from "lucide-react";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
+  DialogDescription,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -50,19 +50,31 @@ export default function FeedbackButton({
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Give feedback</DialogTitle>
+        {/* MariSolat's layout (MaklumBalas.tsx): centred on a phone, and two
+            full-width pills stacked, as the iOS and Android apps do it. */}
+        <DialogContent className="max-w-sm">
+          <DialogHeader className="text-center sm:text-left">
+            <DialogTitle className="text-2xl font-bold leading-tight">
+              Give feedback
+            </DialogTitle>
+            <DialogDescription className="leading-relaxed">
+              Help us improve KiraPoket. Share your thoughts, report issues, or
+              suggest new features on our feedback board.
+            </DialogDescription>
           </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Help us improve KiraPoket. Share your thoughts, report issues, or
-            suggest new features on our feedback board.
-          </p>
-          <DialogFooter>
-            <Button onClick={openFeedbackBoard} className="w-full sm:w-auto">
-              Open Feedback Board
+          <div className="flex flex-col gap-2">
+            <Button onClick={openFeedbackBoard} className="h-11 w-full rounded-full">
+              Open feedback board
+              <ExternalLinkIcon aria-hidden />
             </Button>
-          </DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="h-11 w-full rounded-full border-ring dark:border-ring"
+            >
+              Cancel
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </>

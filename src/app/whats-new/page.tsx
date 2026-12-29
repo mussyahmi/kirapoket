@@ -38,7 +38,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "Tap your photo for a sheet with your name, your pages, feedback and Sign out.",
+        text: "Tap your photo for a sheet with your name, your pages, feedback and Sign out. Give feedback and Buy me a coffee open on top of it with a cleaner look, and the sheet is still there when you close them.",
       },
       {
         type: "feat",
