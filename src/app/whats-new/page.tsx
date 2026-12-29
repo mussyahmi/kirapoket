@@ -50,6 +50,10 @@ const releases: Release[] = [
       },
       {
         type: "fix",
+        text: "Switching tabs on the website no longer reloads the whole app. Only the page changes, so the header and your data stay put and it feels much quicker.",
+      },
+      {
+        type: "fix",
         text: "Moving or spending exactly what an account holds no longer warns \"Short by RM0.00\". It now reads as empty, and the warning only shows when you would actually go below zero.",
       },
     ],

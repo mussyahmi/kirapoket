@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 
+// Built once at build time: the site is a static export (next.config.ts).
+export const dynamic = "force-static";
+
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "KiraPoket – Expense Tracker",

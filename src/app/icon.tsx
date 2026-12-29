@@ -1,6 +1,9 @@
 import { ImageResponse } from "next/og";
 import { LogoMark } from "@/components/common/LogoMark";
 
+// Built once at build time: the site is a static export (next.config.ts).
+export const dynamic = "force-static";
+
 export const size = { width: 512, height: 512 };
 export const contentType = "image/png";
 

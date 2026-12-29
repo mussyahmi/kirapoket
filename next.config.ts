@@ -1,8 +1,18 @@
 import type { NextConfig } from "next";
 import { version } from "./package.json";
 
+const isDev = process.env.NODE_ENV === "development";
+
 const nextConfig: NextConfig = {
   turbopack: {},
+  // Plain files, with each page's data beside it (the __next.*.txt files).
+  // Without them Firebase Hosting answered the router's page-data requests
+  // with the page's HTML, and Next fell back to a full reload on every tab:
+  // the header, sign-in and data all started over. MariSolat avoids it with a
+  // server; a static export does it with no server at all. Production only:
+  // export allows no rewrites or headers, which the dev server needs below
+  // (Hosting sets the same COOP header itself, in firebase.json).
+  output: isDev ? undefined : "export",
   // Firebase Hosting serves this app statically, so there is no /_next/image
   // optimizer behind it — every optimized <Image> 404s in production.
   images: {
@@ -19,28 +29,29 @@ const nextConfig: NextConfig = {
   // Cloud Function. The dev server has no such rewrite, so without this the
   // path 404s locally and the assistant looks broken. Points at the deployed
   // function, which is also what the emulator alternative would replace.
-  async rewrites() {
-    if (process.env.NODE_ENV !== "development") return [];
-    return [
-      {
-        source: "/api/chat",
-        destination: "https://us-central1-kira-poket.cloudfunctions.net/chat",
-      },
-    ];
-  },
-  async headers() {
-    return [
-      {
-        source: "/(.*)",
-        headers: [
-          {
-            key: "Cross-Origin-Opener-Policy",
-            value: "same-origin-allow-popups",
-          },
-        ],
-      },
-    ];
-  },
+  ...(isDev && {
+    async rewrites() {
+      return [
+        {
+          source: "/api/chat",
+          destination: "https://us-central1-kira-poket.cloudfunctions.net/chat",
+        },
+      ];
+    },
+    async headers() {
+      return [
+        {
+          source: "/(.*)",
+          headers: [
+            {
+              key: "Cross-Origin-Opener-Policy",
+              value: "same-origin-allow-popups",
+            },
+          ],
+        },
+      ];
+    },
+  }),
 };
 
 export default nextConfig;
