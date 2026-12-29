@@ -146,7 +146,7 @@ public func category(from d: [String: Any], id: String) -> Category {
 }
 
 public func account(from d: [String: Any], id: String) -> Account {
-    Account(id: id, name: string(d["name"]) ?? "", type: string(d["type"]) ?? "other", balance: double(d["balance"]) ?? 0,
+    Account(id: id, name: string(d["name"]) ?? "", type: string(d["type"]) ?? "other", balance: roundToSen(double(d["balance"]) ?? 0),
             archived: bool(d["archived"]) ?? false, earmarked: bool(d["earmarked"]) ?? false, sortOrder: int(d["sortOrder"]),
             createdAt: millis(d["createdAt"]))
 }

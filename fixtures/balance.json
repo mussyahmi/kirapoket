@@ -678,9 +678,58 @@
         "current": 50,
         "projected": 20,
         "short": false
+      },
+      {
+        "current": 49.99999999999999,
+        "projected": -7.105427357601002e-15,
+        "short": false
+      },
+      {
+        "current": -5,
+        "projected": -5.0000000001,
+        "short": false
+      },
+      {
+        "current": 10,
+        "projected": -0.01,
+        "short": true
       }
     ]
   },
+  "roundToSen": [
+    {
+      "n": 49.99999999999999,
+      "expect": 50
+    },
+    {
+      "n": -1e-7,
+      "expect": 0
+    },
+    {
+      "n": 12.344999,
+      "expect": 12.34
+    },
+    {
+      "n": -3.3300000000000005,
+      "expect": -3.33
+    },
+    {
+      "n": 0.125,
+      "expect": 0.13
+    },
+    {
+      "n": -0.125,
+      "expect": -0.12
+    },
+    {
+      "n": 1911.6,
+      "expect": 1911.6
+    },
+    {
+      "n": 0,
+      "expect": 0
+    }
+  ],
   "money": [
     {
       "n": 1911.6,

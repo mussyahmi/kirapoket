@@ -1,5 +1,6 @@
 "use client";
 
+import { leavesShort } from "@/lib/balance";
 import { saveFailed } from "@/lib/saveError";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { format, parseISO, startOfDay, subDays, isSameDay } from "date-fns";
@@ -529,7 +530,7 @@ export function TransactionForm({
       const delta = editBalanceChanges[accId] ?? 0;
       const changed = delta !== 0;
       const projected = acc.balance + delta;
-      const short = changed && projected < 0;
+      const short = changed && leavesShort(acc.balance, projected);
       return (
         <div
           className={cn(
@@ -592,7 +593,7 @@ export function TransactionForm({
             : 1
           : -1;
     const projected = acc.balance + (hasAmt ? sign * amt : 0);
-    const short = hasAmt && sign < 0 && projected < 0;
+    const short = hasAmt && sign < 0 && leavesShort(acc.balance, projected);
     const verb =
       txType === "income"
         ? "After this income"

@@ -144,9 +144,6 @@ public struct ItemSummary: Equatable, Sendable {
     public let label: String
 }
 
-/// JavaScript's Math.round(x * 100) / 100, for the positive sums it is given.
-private func roundToSen(_ x: Double) -> Double { (x * 100).rounded(.toNearestOrAwayFromZero) / 100 }
-
 /// What a filtered list cost you: your share of its expenses, so it agrees
 /// with the budget for the same item. An expense paid entirely with someone
 /// else's money is left out of the count too; income and transfers are not

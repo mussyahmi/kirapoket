@@ -15,6 +15,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import my.kirapoket.core.roundToSen
 import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.BudgetType
 import my.kirapoket.core.Category
@@ -492,7 +493,7 @@ class FirestoreRepository(
                     id = d.id,
                     name = d.getString("name").orEmpty(),
                     type = d.getString("type") ?: "other",
-                    balance = d.getDouble("balance") ?: 0.0,
+                    balance = roundToSen(d.getDouble("balance") ?: 0.0),
                     archived = d.getBoolean("archived") ?: false,
                     earmarked = d.getBoolean("earmarked") ?: false,
                     sortOrder = d.getLong("sortOrder")?.toInt(),

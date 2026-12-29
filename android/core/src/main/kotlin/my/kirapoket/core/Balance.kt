@@ -17,20 +17,13 @@ import java.math.RoundingMode
 /** Account id to signed change in ringgit. Accounts that do not move are absent. */
 typealias BalanceEffect = Map<String, Double>
 
-/**
- * To the sen with `java.lang.Math.round`, which is floor(x + 0.5) exactly as
- * JavaScript's `Math.round` is. Kotlin's `round` goes half away from zero and
- * would disagree with the web client on a negative tie.
- */
-private fun roundSen(n: Double): Double = Math.round(n * 100.0) / 100.0
-
 private fun MutableMap<String, Double>.add(accountId: String, delta: Double) {
     this[accountId] = (this[accountId] ?: 0.0) + delta
 }
 
 /** Drops zero entries (including -0.0) and rounds what is left. */
 private fun Map<String, Double>.tidy(): BalanceEffect =
-    mapValues { roundSen(it.value) }.filterValues { it != 0.0 }
+    mapValues { roundToSen(it.value) }.filterValues { it != 0.0 }
 
 /** What saving [tx] does to balances. */
 fun balanceEffect(tx: Transaction): BalanceEffect {
@@ -64,7 +57,7 @@ fun editBalanceEffect(before: Transaction, after: Transaction): BalanceEffect {
  * to this.
  */
 fun projectedBalance(current: Double, effect: BalanceEffect, accountId: String): Double =
-    roundSen(current + (effect[accountId] ?: 0.0))
+    roundToSen(current + (effect[accountId] ?: 0.0))
 
 /**
  * Keeps only accounts that exist. An update to a missing document fails a
@@ -131,7 +124,18 @@ fun deletedActivity(tx: Transaction, categories: List<Category>): String =
  * Money arriving in an account that is already overdrawn makes it less
  * short, not more. The web's `leavesShort`, pinned by the fixture's `short`.
  */
-fun leavesShort(current: Double, projected: Double): Boolean = projected < 0 && projected < current
+fun leavesShort(current: Double, projected: Double): Boolean {
+    val after = roundToSen(projected)
+    return after < 0 && after < roundToSen(current)
+}
+
+/**
+ * A balance to the sen. Stored balances move by increment, so decimal amounts
+ * leave float drift (RM50 stored as 49.99999999999999). Every read and every
+ * "short" check goes through this. Half a sen rounds up, as the web's
+ * `roundToSen`, pinned by the fixture's `roundToSen`.
+ */
+fun roundToSen(n: Double): Double = kotlin.math.floor(n * 100 + 0.5) / 100 + 0.0
 
 /**
  * What every account holds together: the Total under Home's Accounts card.

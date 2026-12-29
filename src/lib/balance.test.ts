@@ -24,6 +24,7 @@ import {
   editedActivity,
   leavesShort,
   onlyKnownAccounts,
+  roundToSen,
   type BalanceEffect,
   type BalanceTx,
 } from "./balance.ts";
@@ -104,6 +105,21 @@ test("an account is short only when this save pushes it below zero", () => {
   for (const c of fixture.short.cases) {
     assert.equal(leavesShort(c.current, c.projected), c.short, `${c.current} -> ${c.projected}`);
   }
+});
+
+test("float drift below half a sen is not a shortfall", () => {
+  // Groceries held RM50 stored as 49.99999999999999 after many increments;
+  // spending RM50 must read as exactly empty, not "Short by RM0.00".
+  assert.equal(leavesShort(49.99999999999999, 49.99999999999999 - 50), false);
+  assert.equal(leavesShort(-5, -5.0000000001), false);
+  assert.equal(leavesShort(10, -0.01), true);
+});
+
+test("a stored balance is read to the sen", () => {
+  assert.equal(roundToSen(49.99999999999999), 50);
+  assert.equal(roundToSen(-0.0000001), 0);
+  assert.equal(roundToSen(12.344999), 12.34);
+  assert.equal(roundToSen(-3.3300000000000005), -3.33);
 });
 
 test("ringgit are printed as the fixture says", () => {

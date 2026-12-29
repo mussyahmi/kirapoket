@@ -29,6 +29,16 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.26.1",
+    dateRange: "2026-12-29",
+    changes: [
+      {
+        type: "fix",
+        text: "Moving or spending exactly what an account holds no longer warns \"Short by RM0.00\". It now reads as empty, and the warning only shows when you would actually go below zero.",
+      },
+    ],
+  },
+  {
     version: "0.26.0",
     dateRange: "2026-12-28",
     changes: [

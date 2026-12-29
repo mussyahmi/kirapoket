@@ -62,6 +62,7 @@ import { sortTransactions } from "@/lib/txList";
 import {
   addedActivity,
   balanceEffect,
+  roundToSen,
   deleteBalanceEffect,
   deletedActivity,
   editBalanceEffect,
@@ -72,7 +73,6 @@ import {
 
 export { ADMIN_UID };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
 
 
 interface AppContextValue {
@@ -871,7 +871,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAccounts((prev) =>
       prev.map((acc) =>
         effect[acc.id] !== undefined
-          ? { ...acc, balance: round2(acc.balance + effect[acc.id]) }
+          ? { ...acc, balance: roundToSen(acc.balance + effect[acc.id]) }
           : acc,
       ),
     );

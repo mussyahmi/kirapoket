@@ -155,7 +155,19 @@ export function deletedActivity(tx: ActivityTx, categories: Category[]): string 
  * short, not more, and warning there reads as if the transfer were refused.
  */
 export function leavesShort(current: number, projected: number): boolean {
-  return projected < 0 && projected < current;
+  const after = roundToSen(projected);
+  return after < 0 && after < roundToSen(current);
+}
+
+/**
+ * A balance to the sen. Stored balances move by `increment`, so a run of
+ * decimal amounts leaves float drift (RM50 stored as 49.99999999999999), and
+ * spending that RM50 lands a hair below zero. Every read and every "short"
+ * check goes through this, so drift is never seen as money. Half a sen
+ * rounds up (toward plus infinity), the same on every client.
+ */
+export function roundToSen(n: number): number {
+  return Math.floor(n * 100 + 0.5) / 100 + 0;
 }
 
 /**

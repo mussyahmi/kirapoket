@@ -56,9 +56,10 @@ final class BalanceFixtureTests: XCTestCase {
     struct DebtCase: Decodable { let debts: [DueDebt]; let summary: DebtSummaryCase?; let open: [GroupCase]; let settled: [GroupCase] }
     struct PaymentsLeftCase: Decodable { let amount: Double; let installmentAmount: Double?; let expect: Int? }
     struct DebtsFixture: Decodable { let cases: [DebtCase]; let paymentsLeft: [PaymentsLeftCase] }
+    struct SenCase: Decodable { let n: Double; let expect: Double }
     struct Fixture: Decodable {
         let save: [SaveCase]; let edit: [EditCase]; let onlyKnownAccounts: KnownCase
-        let validation: [ValidationCase]; let amountInput: [AmountCase]; let short: Short
+        let validation: [ValidationCase]; let amountInput: [AmountCase]; let short: Short; let roundToSen: [SenCase]
         let money: [MoneyCase]; let list: ListCase; let accountsTotal: AccountsTotal; let typeBreakdown: TypeBreakdown; let debts: DebtsFixture
         let categories: [KiraCore.Category]; let categoryPath: [PathCase]; let activity: Activity
     }
@@ -110,6 +111,10 @@ final class BalanceFixtureTests: XCTestCase {
 
     func testTheAmountFieldAcceptsWhatTheWebAccepts() {
         for c in fixture.amountInput { XCTAssertEqual(isAmountInput(c.value), c.accepted, "\"\(c.value)\"") }
+    }
+
+    func testStoredBalanceReadToTheSen() {
+        for c in fixture.roundToSen { XCTAssertEqual(roundToSen(c.n), c.expect, "\(c.n)") }
     }
 
     func testAnAccountIsShortOnlyWhenThisSavePushesItBelowZero() {

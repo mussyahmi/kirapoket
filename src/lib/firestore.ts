@@ -26,7 +26,7 @@ import { summariseEngagement, type EngagementStats, type Platform } from "./enga
 /** Stamped on every activity, so the admin page can split users by client. */
 const PLATFORM: Platform = "web";
 import { cycleIndexOf, salaryCycleRange, type CycleOptions } from "./cycle";
-import type { BalanceEffect } from "./balance";
+import { roundToSen, type BalanceEffect } from "./balance";
 
 import type {
   Account,
@@ -415,7 +415,11 @@ export async function getAccounts(userId: string): Promise<Account[]> {
     orderBy("createdAt", "asc"),
   );
   const snap = await getDocs(q);
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Account);
+  // Balances move by increment, which drifts; read them to the sen.
+  return snap.docs.map((d) => {
+    const a = { id: d.id, ...d.data() } as Account;
+    return { ...a, balance: roundToSen(a.balance ?? 0) };
+  });
 }
 
 export async function addAccount(

@@ -115,6 +115,8 @@ class BalanceFixtureTest {
     @Serializable data class PaymentsLeftCase(val amount: Double, val installmentAmount: Double?, val expect: Int?)
     @Serializable data class DebtsFixture(val cases: List<DebtCase>, val paymentsLeft: List<PaymentsLeftCase>)
 
+    @Serializable data class SenCase(val n: Double, val expect: Double)
+
     @Serializable data class Fixture(
         val save: List<SaveCase>,
         val edit: List<EditCase>,
@@ -122,6 +124,7 @@ class BalanceFixtureTest {
         val validation: List<ValidationCase>,
         val amountInput: List<AmountCase>,
         val short: Short,
+        val roundToSen: List<SenCase>,
         val money: List<MoneyCase>,
         val list: ListCase,
         val debts: DebtsFixture,
@@ -187,6 +190,11 @@ class BalanceFixtureTest {
     @Test
     fun `the amount field accepts what the web accepts`() {
         for (c in fixture.amountInput) assertEquals(c.accepted, isAmountInput(c.value), "\"${c.value}\"")
+    }
+
+    @Test
+    fun `a stored balance is read to the sen`() {
+        for (c in fixture.roundToSen) assertEquals(c.expect, roundToSen(c.n), "${c.n}")
     }
 
     @Test

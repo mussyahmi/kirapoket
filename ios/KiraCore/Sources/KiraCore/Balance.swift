@@ -12,9 +12,6 @@ import Foundation
 /// that do not move are absent; no account appears twice.
 public typealias BalanceEffect = [(String, Double)]
 
-/// To the sen, halves up as JavaScript's Math.round.
-func roundSen(_ n: Double) -> Double { javaRound(n * 100.0) / 100.0 }
-
 private struct EffectBuilder {
     var order: [String] = []
     var sums: [String: Double] = [:]
@@ -25,7 +22,7 @@ private struct EffectBuilder {
     /// Drops zero entries (including -0.0) and rounds what is left.
     var tidy: BalanceEffect {
         order.compactMap { id in
-            let v = roundSen(sums[id]!)
+            let v = roundToSen(sums[id]!)
             return v == 0 ? nil : (id, v)
         }
     }
@@ -61,7 +58,7 @@ public func editBalanceEffect(_ before: Transaction, _ after: Transaction) -> Ba
 /// What an account will read after the effect, to the sen. For the confirm
 /// sheet only: the stored balance is moved by increment, never set to this.
 public func projectedBalance(_ current: Double, _ effect: BalanceEffect, _ accountId: String) -> Double {
-    roundSen(current + (effect.first { $0.0 == accountId }?.1 ?? 0))
+    roundToSen(current + (effect.first { $0.0 == accountId }?.1 ?? 0))
 }
 
 /// Keeps only accounts that exist: an update to a missing document fails the
@@ -130,7 +127,16 @@ public func deletedActivity(_ tx: Transaction, _ categories: [Category]) -> Stri
 }
 
 /// "Short by" only when this save pushes the account below zero.
-public func leavesShort(_ current: Double, _ projected: Double) -> Bool { projected < 0 && projected < current }
+public func leavesShort(_ current: Double, _ projected: Double) -> Bool {
+    let after = roundToSen(projected)
+    return after < 0 && after < roundToSen(current)
+}
+
+/// A balance to the sen. Stored balances move by increment, so decimal
+/// amounts leave float drift (RM50 stored as 49.99999999999999). Every read
+/// and every "short" check goes through this. Half a sen rounds up, as the
+/// web's `roundToSen`, pinned by the fixture's `roundToSen`.
+public func roundToSen(_ n: Double) -> Double { (n * 100 + 0.5).rounded(.down) / 100 + 0 }
 
 /// Home's Accounts total. Summed in list order, as the web's reduce does.
 public func accountsTotal(_ balances: [Double]) -> Double { balances.reduce(0, +) }

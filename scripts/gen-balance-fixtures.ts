@@ -21,6 +21,7 @@ import {
   accountsTotal,
   accountTypeBreakdown,
   leavesShort,
+  roundToSen,
   onlyKnownAccounts,
   type BalanceTx,
 } from "../src/lib/balance.ts";
@@ -249,9 +250,14 @@ const out = {
         [10, 0], // exactly empty is not short
         [-5, -5], // an edit that leaves it where it was
         [50, 20], // nowhere near
+        [49.99999999999999, 49.99999999999999 - 50], // increment drift: exactly empty, not short
+        [-5, -5.0000000001], // drift on an overdrawn account the edit leaves alone
+        [10, -0.01], // one sen past zero is short
       ] as const
     ).map(([current, projected]) => ({ current, projected, short: leavesShort(current, projected) })),
   },
+
+  roundToSen: [49.99999999999999, -0.0000001, 12.344999, -3.3300000000000005, 0.125, -0.125, 1911.6, 0].map((n) => ({ n, expect: roundToSen(n) })),
 
   money: [1911.6, -12, 0, 1234567.891, 0.005, 12.345, 2.675, 0.125, 1.005, 99.995].map((n) => ({
     n,
