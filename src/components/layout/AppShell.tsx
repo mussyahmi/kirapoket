@@ -78,7 +78,10 @@ const assistantItem = {
 // The phone's account menu: the less-visited pages, with Budget among the
 // money pages. Its Home card is hidden until a budget exists and on past
 // cycles, so without this a phone could not reach Budget at all then.
-const phoneMenuItems = [menuItems[0], budgetItem, ...menuItems.slice(1)];
+// Two groups, as MariSolat's sheet: your pages first, then the app's own
+// rows (Settings before What's new, as MariSolat orders them).
+const phonePageItems = [menuItems[0], budgetItem, menuItems[1]];
+const phoneAppItems = [menuItems[3], menuItems[2]];
 
 // Desktop sidebar — all pages, with the assistant up with the main nav rather
 // than buried among the settings-ish links. While the assistant is switched
@@ -469,7 +472,20 @@ export function AppShell({
                   </div>
                 )}
                 <ul className="rounded-2xl bg-muted/60 p-1">
-                  {phoneMenuItems.map(({ href, label, icon: Icon }) => (
+                  {phonePageItems.map(({ href, label, icon: Icon }) => (
+                    <li key={href}>
+                      <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                          <Icon className="size-[18px]" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">{label}</span>
+                        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <ul className="rounded-2xl bg-muted/60 p-1">
+                  {phoneAppItems.map(({ href, label, icon: Icon }) => (
                     <li key={href}>
                       <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
