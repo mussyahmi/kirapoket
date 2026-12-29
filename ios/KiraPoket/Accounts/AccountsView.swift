@@ -17,7 +17,8 @@ struct AccountsView: View {
     let onMessage: (String) -> Void
     /// An account's Transactions, all time, as the website's `/transactions?account=`.
     let onOpenTransactions: (String) -> Void
-    @Binding var wantsAdd: Bool
+    /// The "‹ Home" link above the title.
+    var back: BackLink?
     @State private var archivedOpen = false
     @State private var detail: Account?
     @State private var form: AccountFormRequest?
@@ -39,8 +40,13 @@ struct AccountsView: View {
         let total = accountsTotal(active.map(\.balance))
         let shares = accountTypeBreakdown(active.map { ($0.type, $0.balance) })
 
-        return ScrollView {
+        return KiraScroll {
             VStack(alignment: .leading, spacing: space.xl) {
+                // The page's own add, on the right of its title.
+                PageTitle(title: "Accounts", back: back) {
+                    TitleAddButton(label: "Add account") { form = AccountFormRequest() }
+                }
+                .padding(.bottom, -space.md)
                 answer(total, shares, showSplit: !active.isEmpty && total > 0)
                 if active.isEmpty {
                     Text(archived.isEmpty ? "No accounts yet. Add one with the + above."
@@ -57,16 +63,13 @@ struct AccountsView: View {
                 }
             }
             .padding(.horizontal, space.lg)
-            .padding(.vertical, space.lg)
+            .padding(.top, space.sm)
+            .padding(.bottom, space.lg)
             .opacity(home.state.refreshing ? 0.6 : 1)
         }
         .foregroundStyle(KiraTheme.color("foreground"))
         .background(KiraTheme.color("background").ignoresSafeArea())
         .refreshable { if let m = await home.refresh(uid: uid) { onMessage(m) } }
-        // The shell's toolbar + asks for the add form, ahead of the account menu.
-        .onChange(of: wantsAdd, initial: true) { _, now in
-            if now { form = AccountFormRequest(); wantsAdd = false }
-        }
         .sheet(item: $detail) { a in
             AccountSheet(
                 account: a,

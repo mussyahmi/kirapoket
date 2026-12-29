@@ -67,7 +67,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Account } from "@/lib/types";
 import { accountTypeBreakdown, accountsTotal } from "@/lib/balance";
 import { cn } from "@/lib/utils";
-import { HeaderAdd } from "@/components/layout/HeaderAction";
+import { BACK_HOME, PageTitle, TitleAdd } from "@/components/layout/PageTitle";
 import { ACCOUNT_TINT, ACCOUNT_ICON, accountColor } from "@/lib/palette";
 
 const ACCOUNT_TYPE_COLORS = ACCOUNT_TINT;
@@ -488,17 +488,22 @@ function AccountsPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
-      {/* On a phone the title is in the top bar, so this row would be a lone
-          Add pushing the total down; there, Add sits in the top bar. */}
-      {!isReadOnly && <HeaderAdd label="Add account" onClick={openCreate} />}
-      <div className="hidden items-center justify-between md:flex">
-        <h1 className="text-xl font-semibold">Accounts</h1>
-        {!isReadOnly && (
-          <Button size="sm" onClick={openCreate} className="ml-auto gap-2">
-            <PlusIcon /> Add
-          </Button>
-        )}
-      </div>
+      {/* Add sits beside the title: the glass circle on a phone, the
+          button on desktop. */}
+      <PageTitle
+        title="Accounts"
+        back={BACK_HOME}
+        action={
+          !isReadOnly && <TitleAdd label="Add account" onClick={openCreate} />
+        }
+        desktopAction={
+          !isReadOnly && (
+            <Button size="sm" onClick={openCreate} className="gap-2">
+              <PlusIcon /> Add
+            </Button>
+          )
+        }
+      />
 
       {/* Total Balance */}
       <Card>

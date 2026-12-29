@@ -1,18 +1,24 @@
 package my.kirapoket.app.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +31,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
@@ -42,7 +47,6 @@ import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.innerShadow
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -52,10 +56,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import my.kirapoket.app.account.AccountAvatar
+import my.kirapoket.app.account.AccountLook
+import my.kirapoket.app.account.ProfileSheet
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.blur.HazeBlurStyle
-import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
@@ -73,17 +78,14 @@ import my.kirapoket.app.KiraTheme
  * The web's `AppShell` draws the same two bars.
  */
 
-/** The header's height below the status bar. Content pads by this to start clear of it. */
-val TopBarHeight: Dp = 48.dp
+/**
+ * The header's height below the status bar: MariSolat's 40dp logo with 12dp
+ * above and below it. Content pads by this to start clear of it.
+ */
+val TopBarHeight: Dp = 64.dp
 
 /** Open, the bar is this tall; content pads its foot by this plus the gap below it. */
 val BottomBarHeight: Dp = 56.dp
-
-/**
- * The account button: iOS's toolbar glass circle (45pt in a 44pt bar),
- * scaled to the narrower Android screen as the bottom bar is.
- */
-private val AccountButtonSize: Dp = 40.dp
 
 /**
  * Each tab's share of the capsule. iOS's two-tab bar is 208 by 62pt on a
@@ -98,206 +100,142 @@ private val AddSize: Dp = 52.dp
 /** Space under the bar and at its sides, as iOS floats its tab bar. */
 val BottomBarInset: Dp = 16.dp
 
+/**
+ * MariSolat's header (`Kepala` in its Kerangka.kt, the web's `Header.tsx`):
+ * the logo and wordmark on the left, which go Home; the light/dark switch
+ * and the account photo on the right. No screen title, no back and no add
+ * here: each screen names itself in its own big title ([PageTitle]), with
+ * its back link and its own action beside that.
+ *
+ * Plain page at the top; once content scrolls under it, frosted glass with
+ * a hairline under it, fading over 300ms (at once with animations removed).
+ */
 @Composable
 fun GlassTopBar(
-    title: String,
     scrolled: Boolean,
     hazeState: HazeState,
-    signedInAs: String,
+    look: AccountLook,
+    /** The app's light or dark now, which the switch flips. */
+    dark: Boolean,
+    /** Sets light (false) or dark (true) explicitly, as MariSolat's switch does. */
+    onTheme: (dark: Boolean) -> Unit,
+    /** The logo and wordmark: Home. */
+    onLogo: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
-    /** A page opened from a tab (Budget from Home): a back circle on the left. */
-    onBack: (() -> Unit)? = null,
-    /** The menu's pages, as on the web: Home's cards are not the only way in. */
+    /** The profile sheet's pages, as on the web: Home's cards are not the only way in. */
     onAccounts: () -> Unit = {},
     onBudget: () -> Unit = {},
     onCategories: () -> Unit = {},
-    /** The page's own add (Accounts' "Add account"): a + circle before the account button. */
-    onAdd: (() -> Unit)? = null,
-    addLabel: String = "Add",
 ) {
     val scheme = MaterialTheme.colorScheme
     val background = scheme.background
     // The page colour fades out as content scrolls under, uncovering the
     // blur that was there all along; at the top it is simply the page.
-    val plain by animateFloatAsState(if (scrolled) 0f else 1f, kiraMotion(), label = "topBarPlain")
+    val plain by animateFloatAsState(if (scrolled) 0f else 1f, kiraMotion(durationMillis = 300), label = "topBarPlain")
     val blur = headerGlassStyle()
-    var menuOpen by remember { mutableStateOf(false) }
+    // MariSolat's and the web's border/60: the border token's own alpha
+    // times 0.6, so in dark it is a faint line, not a white one.
+    val hairline = scheme.outlineVariant.let { it.copy(alpha = it.alpha * 0.6f) }
+    var sheetOpen by remember { mutableStateOf(false) }
 
-    // Back closes the menu, not the app.
-    BackHandler(enabled = menuOpen) { menuOpen = false }
-
-    // The whole screen, so the open menu can catch a tap anywhere to close;
-    // closed, only the bar itself takes touches.
-    Box(modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .hazeBlur(HazeInput.Sources(hazeState), blur)
-                .background(background.copy(alpha = plain)),
-        ) {
-            // As iOS's inline navigation bar: the screen's name centred, and
-            // the account button, a glass circle, on the right.
-            Box(
-                Modifier
-                    .statusBarsPadding()
-                    .fillMaxWidth()
-                    .height(TopBarHeight)
-                    .padding(horizontal = KiraTheme.spacing.lg),
-            ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    modifier = Modifier.align(Alignment.Center),
-                )
-                if (onBack != null) {
-                    Box(
-                        Modifier
-                            .align(Alignment.CenterStart)
-                            .size(AccountButtonSize)
-                            .webGlass(hazeState, CircleShape, capsuleGlass())
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClickLabel = "Back", onClick = onBack),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_arrow_left),
-                            contentDescription = "Back",
-                            tint = scheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-                if (onAdd != null) {
-                    Box(
-                        Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = AccountButtonSize + KiraTheme.spacing.sm)
-                            .size(AccountButtonSize)
-                            .webGlass(hazeState, CircleShape, capsuleGlass())
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClickLabel = addLabel, onClick = onAdd),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_plus),
-                            contentDescription = addLabel,
-                            tint = scheme.primary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
-                }
-                Box(
-                    Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(AccountButtonSize)
-                        .webGlass(hazeState, CircleShape, capsuleGlass())
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Account") { menuOpen = !menuOpen },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painterResource(R.drawable.ic_account),
-                        contentDescription = "Account",
-                        tint = scheme.primary,
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
-            // No hairline under it: iOS's bar has none, and in dark mode the
-            // border colour read as a white line across the screen.
-        }
-        if (menuOpen) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClickLabel = "Close menu",
-                    ) { menuOpen = false },
-            )
-            GlassMenu(
-                hazeState = hazeState,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .statusBarsPadding()
-                    .padding(top = TopBarHeight, end = KiraTheme.spacing.md),
-            ) {
-                Text(
-                    text = "Signed in as $signedInAs",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.md),
-                )
-                // As iOS 26's menu: no line under who is signed in, and one
-                // faint line before Sign out, barely there in either theme.
-                // Budget's Home card hides until a budget exists and on past
-                // cycles, so the menu is the way in that always works.
-                MenuRow("Accounts", R.drawable.ic_wallet, scheme.primary) { menuOpen = false; onAccounts() }
-                MenuRow("Budget", R.drawable.ic_chart_column, scheme.primary) { menuOpen = false; onBudget() }
-                MenuRow("Categories", R.drawable.ic_tag, scheme.primary) { menuOpen = false; onCategories() }
-                HorizontalDivider(
-                    color = scheme.onSurface.copy(alpha = 0.08f),
-                    modifier = Modifier.padding(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.xs),
-                )
-                // Red, icon and all, as iOS's menu marks a destructive item.
-                MenuRow("Sign out", R.drawable.ic_log_out, KiraTheme.colors.danger, KiraTheme.colors.danger) {
-                    menuOpen = false
-                    onSignOut()
-                }
-            }
-        }
-    }
-}
-
-/** One item in the account menu: its icon on the left, tinted, as iOS 26's menus draw it. */
-@Composable
-private fun MenuRow(
-    label: String,
-    icon: Int,
-    iconTint: Color,
-    textColor: Color = MaterialTheme.colorScheme.onSurface,
-    onClick: () -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            // The touch floor and no more: the web's and iPhone's menus are
-            // as compact, and 16sp rows read twice their size beside them.
-            .heightIn(min = 44.dp)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = KiraTheme.spacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(KiraTheme.spacing.md),
-    ) {
-        Icon(painterResource(icon), null, tint = iconTint, modifier = Modifier.size(18.dp))
-        Text(text = label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = textColor)
-    }
-}
-
-/**
- * A menu panel of frosted glass, drawn in the app's own window so Haze can
- * blur what is under it, as the web's menus are (popover/90, blur, saturate).
- * Thick enough that the panel's text always reads first.
- */
-@Composable
-fun GlassMenu(
-    hazeState: HazeState,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
-            .width(240.dp)
-            .webGlass(hazeState, shape, popoverGlass())
-            // Its own taps stay in the panel, not on the close layer under it.
-            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
-        content = content,
-    )
+            .fillMaxWidth()
+            // TalkBack reads the header first, though it is drawn after the content.
+            .semantics { isTraversalGroup = true; traversalIndex = -1f }
+            .hazeBlur(HazeInput.Sources(hazeState), blur)
+            .background(background.copy(alpha = plain))
+            .drawWithContent {
+                drawContent()
+                val thick = 1.dp.toPx()
+                drawRect(
+                    hairline.copy(alpha = hairline.alpha * (1f - plain)),
+                    topLeft = Offset(0f, size.height - thick),
+                    size = Size(size.width, thick),
+                )
+            },
+    ) {
+        Row(
+            Modifier
+                .statusBarsPadding()
+                .fillMaxWidth()
+                .height(TopBarHeight)
+                .padding(start = 20.dp, end = KiraTheme.spacing.md),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                // The tile's own corners, not a capsule: a capsule as tall
+                // as the logo cut its left side into a half circle.
+                Modifier
+                    .clip(RoundedCornerShape(LogoCorner))
+                    .clickable(role = Role.Button, onClickLabel = "Home", onClick = onLogo),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                LogoTile()
+                Text(
+                    "KiraPoket",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 24.sp,
+                    // The header floats outside the content's colour provider.
+                    color = scheme.onBackground,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            // Moon in light, sun in dark: a plain icon, no glass circle.
+            val themeLabel = if (dark) "Switch to light mode" else "Switch to dark mode"
+            IconButton(onClick = { onTheme(!dark) }) {
+                Icon(
+                    painterResource(if (dark) R.drawable.ic_sun else R.drawable.ic_moon),
+                    contentDescription = themeLabel,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            // The photo on its own, as MariSolat's header shows it.
+            IconButton(onClick = { sheetOpen = true }) {
+                AccountAvatar(
+                    look, 32.dp, 14.sp,
+                    Modifier.semantics(mergeDescendants = true) { contentDescription = "Account" },
+                )
+            }
+        }
+    }
+    if (sheetOpen) {
+        ProfileSheet(
+            look = look,
+            onDismiss = { sheetOpen = false },
+            onAccounts = onAccounts,
+            onBudget = onBudget,
+            onCategories = onCategories,
+            onSignOut = onSignOut,
+        )
+    }
+}
+
+private val LogoSize: Dp = 40.dp
+
+/** The web mark's rx 22 on its 100 grid. */
+private val LogoCorner: Dp = LogoSize * 0.22f
+
+/** The web's LogoMark: the K and meter in primary-foreground on a primary tile. */
+@Composable
+private fun LogoTile() {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        Modifier.size(LogoSize).clip(RoundedCornerShape(LogoCorner)).background(scheme.primary),
+    ) {
+        // The visible wordmark names it, so the mark itself says nothing.
+        Icon(
+            painterResource(R.drawable.ic_logo_mark),
+            contentDescription = null,
+            tint = scheme.onPrimary,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 /** One destination in the capsule. */

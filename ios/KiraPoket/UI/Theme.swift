@@ -119,19 +119,7 @@ private struct FrostedSheet: ViewModifier {
     }
 }
 
-/// MariSolat's top bar (`PalangKepala`): the page itself at the top, frosted
-/// glass with a hairline once content scrolls under it. Kept as the system
-/// navigation bar, so Back and the toolbar buttons are the system's.
-private struct KiraTopBar: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-    }
-}
-
 extension View {
     /// The fill for every sheet: see FrostedSheet.
     func frostedSheet() -> some View { modifier(FrostedSheet()) }
-    /// Every page's top bar: see KiraTopBar.
-    func kiraTopBar() -> some View { modifier(KiraTopBar()) }
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { BACK_HOME, PageTitle } from "@/components/layout/PageTitle";
 import { saveFailed } from "@/lib/saveError";
 import Link from "next/link";
 import Image from "next/image";
@@ -281,6 +282,7 @@ function SettingsPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-4 pb-12">
+      <PageTitle title="Settings" back={BACK_HOME} />
       {/* Profile */}
       <Card className="bg-gradient-to-br from-primary/10 via-primary/5 to-transparent">
         <CardContent className="flex items-center gap-4 py-6">

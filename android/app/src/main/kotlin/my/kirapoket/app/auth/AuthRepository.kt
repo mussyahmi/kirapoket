@@ -182,10 +182,15 @@ private fun FirebaseUser?.toAuthState(): AuthState =
     if (this == null) {
         AuthState.SignedOut
     } else {
-        AuthState.SignedIn(
-            uid = uid,
-            email = email,
-            displayName = displayName,
-            photoUrl = photoUrl?.toString(),
-        )
+        // Google's entry is refreshed at every sign-in; the Firebase profile
+        // was copied once at sign-up, so a changed Google photo only shows
+        // through the provider, as MariSolat reads it.
+        providerData.firstOrNull { it.providerId == "google.com" }.let { google ->
+            AuthState.SignedIn(
+                uid = uid,
+                email = email,
+                displayName = google?.displayName?.takeIf { it.isNotBlank() } ?: displayName,
+                photoUrl = (google?.photoUrl ?: photoUrl)?.toString(),
+            )
+        }
     }

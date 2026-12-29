@@ -1,5 +1,6 @@
 "use client";
 
+import { hasMonthlyPart, payAllPlan, type PayAllMode } from "@/lib/payAll";
 import { saveFailed } from "@/lib/saveError";
 import { Suspense, useState, useMemo, useEffect, useRef } from "react";
 import { useSearchParams } from "next/navigation";
@@ -39,7 +40,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
-import { HeaderAdd } from "@/components/layout/HeaderAction";
+import { PageTitle, TitleAdd } from "@/components/layout/PageTitle";
 import type { Debt } from "@/lib/types";
 import { amountDueNow } from "@/lib/dueDates";
 
@@ -418,6 +419,7 @@ function DebtsPage() {
   // Pay / Collect dialog
   const [payTarget, setPayTarget] = useState<Debt | null>(null);
   const [payAmount, setPayAmount] = useState("");
+  const [payAllMode, setPayAllMode] = useState<PayAllMode>("full");
   // Several of one person's debts, cleared by a single payment.
   const [payAllTarget, setPayAllTarget] = useState<Debt[] | null>(null);
   const [payAccountId, setPayAccountId] = useState("");
@@ -635,8 +637,11 @@ function DebtsPage() {
     });
   };
 
-  const openPayAll = (ds: Debt[]) => {
+  // Opened from the Due before payday card: what that card added up, one
+  // month's worth. From the group's own Pay all button: in full, as it says.
+  const openPayAll = (ds: Debt[], mode: PayAllMode = "full") => {
     setPayAllTarget(ds);
+    setPayAllMode(hasMonthlyPart(ds) ? mode : "full");
     setPayAccountId(ds.find((d) => d.accountId)?.accountId ?? "");
   };
 
@@ -652,9 +657,8 @@ function DebtsPage() {
       toast.error("Please select an account.");
       return;
     }
-    const total = parseFloat(
-      payAllTarget.reduce((s, d) => s + d.amount, 0).toFixed(2),
-    );
+    const plan = payAllPlan(payAllTarget, payAllMode);
+    const total = plan.total;
     const personName = payAllTarget[0].personName;
 
     setPaying(true);
@@ -690,14 +694,24 @@ function DebtsPage() {
         accountId: payAccountId,
         categoryId,
         note: `Paid ${personName} for ${payAllTarget.length} items`,
-        settledDebtIds: payAllTarget.map((d) => d.id),
+        ...(plan.settledIds.length ? { settledDebtIds: plan.settledIds } : {}),
       });
 
       const settledDate = format(new Date(), "yyyy-MM-dd");
-      for (const d of payAllTarget) {
-        await editDebt(d.id, { amount: 0, settled: true, settledDate });
+      for (const u of plan.updates) {
+        await editDebt(
+          u.id,
+          u.settled
+            ? { amount: 0, settled: true, settledDate }
+            : { amount: u.amount, ...(u.dueDate ? { dueDate: u.dueDate } : {}) },
+        );
       }
-      toast.success(`Paid ${fmt(total)} to ${personName}. All settled.`);
+      const open = plan.updates.length - plan.settledIds.length;
+      toast.success(
+        open === 0
+          ? `Paid ${fmt(total)} to ${personName}. All settled.`
+          : `Paid ${fmt(total)} to ${personName}. ${open === 1 ? "1 entry moves" : `${open} entries move`} on to next month.`,
+      );
       setPayAllTarget(null);
     } catch (err) {
       toast.error(saveFailed(err, "Couldn't record the payment."));
@@ -735,7 +749,7 @@ function DebtsPage() {
       .map((id) => debts.find((d) => d.id === id))
       .filter((d): d is Debt => !!d && !d.settled);
     if (found.length === 1) openPay(found[0]);
-    else if (found.length > 1) openPayAll(found);
+    else if (found.length > 1) openPayAll(found, "month");
   }, [searchParams, debts, loadingDebts, isReadOnly]);
 
   const handlePayOrCollect = async (e: React.FormEvent) => {
@@ -902,17 +916,21 @@ function DebtsPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
-      {/* On a phone the title is in the top bar, so this row would be a lone
-          Add pushing the answer down; there, Add sits in the top bar. */}
-      {!isReadOnly && <HeaderAdd label="Add a debt" onClick={openCreate} />}
-      <div className="hidden items-center justify-between md:flex">
-        <h1 className="text-xl font-semibold">Debts</h1>
-        {!isReadOnly && (
-          <Button size="sm" onClick={openCreate} className="ml-auto gap-2">
-            <PlusIcon /> Add
-          </Button>
-        )}
-      </div>
+      {/* A tab, so no back link. Add sits beside the title: the glass
+          circle on a phone, the button on desktop. */}
+      <PageTitle
+        title="Debts"
+        action={
+          !isReadOnly && <TitleAdd label="Add a debt" onClick={openCreate} />
+        }
+        desktopAction={
+          !isReadOnly && (
+            <Button size="sm" onClick={openCreate} className="gap-2">
+              <PlusIcon /> Add
+            </Button>
+          )
+        }
+      />
 
       {/* The answer first (DESIGN.md): how much you still owe, and to
           whom. What you're owed supports it; owing nothing, it leads. */}
@@ -1300,23 +1318,48 @@ function DebtsPage() {
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle>
-              Pay {payAllTarget?.[0]?.personName} in full
+              Pay {payAllTarget?.[0]?.personName}
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handlePayAll} className="space-y-4">
-            <div className="rounded-lg bg-muted/50 px-4 py-3">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                Total
-              </p>
-              <p className="text-2xl font-bold tabular-nums">
-                {fmt(
-                  (payAllTarget ?? []).reduce((sum, d) => sum + d.amount, 0),
-                )}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Settles {payAllTarget?.length} entries as one transaction.
-              </p>
-            </div>
+            {payAllTarget && hasMonthlyPart(payAllTarget) && (
+              // This month: one instalment where there is one, as the Due
+              // before payday card counts it. In full: everything settled.
+              <div role="radiogroup" aria-label="How much to pay" className="grid grid-cols-2 gap-1 rounded-full bg-muted/60 p-1">
+                {(["month", "full"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={payAllMode === m}
+                    onClick={() => setPayAllMode(m)}
+                    className={cn(
+                      "min-h-10 rounded-full px-3 text-sm font-medium transition-colors",
+                      payAllMode === m ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
+                    )}
+                  >
+                    {m === "month" ? "This month" : "In full"}
+                  </button>
+                ))}
+              </div>
+            )}
+            {payAllTarget && (() => {
+              const plan = payAllPlan(payAllTarget, payAllMode);
+              const open = plan.updates.length - plan.settledIds.length;
+              return (
+                <div className="rounded-lg bg-muted/50 px-4 py-3">
+                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                    Total
+                  </p>
+                  <p className="text-2xl font-bold tabular-nums">{fmt(plan.total)}</p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {open === 0
+                      ? `Settles ${plan.updates.length} entries as one transaction.`
+                      : `One transaction. Settles ${plan.settledIds.length}, and ${open} moves on to next month's instalment.`}
+                  </p>
+                </div>
+              );
+            })()}
             <div className="space-y-2">
               <Label htmlFor="payall-account">Paid from</Label>
               <select
@@ -1344,7 +1387,9 @@ function DebtsPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={paying || !payAccountId}>
-                {paying ? "Paying..." : "Pay all"}
+                {paying
+                  ? "Paying..."
+                  : `Pay ${fmt(payAllTarget ? payAllPlan(payAllTarget, payAllMode).total : 0)}`}
               </Button>
             </DialogFooter>
           </form>

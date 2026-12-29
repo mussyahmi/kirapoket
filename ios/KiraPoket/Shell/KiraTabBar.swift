@@ -94,8 +94,8 @@ struct KiraTabBar: View {
 }
 
 /// Liquid Glass where the system has it (iOS 26), else the material with a
-/// hairline and the e4 drop.
-private struct BarGlass<S: Shape>: ViewModifier {
+/// hairline and the e4 drop. Also the + beside a page title (TitleAddButton).
+struct BarGlass<S: Shape>: ViewModifier {
     let shape: S
     let tint: Color?
 

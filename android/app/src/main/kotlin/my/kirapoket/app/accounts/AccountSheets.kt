@@ -2,7 +2,6 @@ package my.kirapoket.app.accounts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -117,7 +116,7 @@ internal fun AccountSheet(
                     Modifier
                         .size(32.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(tint.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.12f)),
+                        .background(tint.copy(alpha = if (KiraTheme.colors.dark) 0.2f else 0.12f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(painterResource(typeIcon(account.type)), null, tint = tint, modifier = Modifier.size(16.dp)) }
                 Spacer(Modifier.width(space.md))

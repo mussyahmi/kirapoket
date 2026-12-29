@@ -68,10 +68,50 @@ final class ScreenTour: XCTestCase {
     /// as tapping the selected tab does across iOS. Demo data.
     func testHomeTabLeavesBudget() {
         let app = launch(["-KiraDemo", "-KiraBudget"])
-        XCTAssertTrue(app.navigationBars["Budget"].waitForExistence(timeout: 5), "Budget did not open")
+        XCTAssertTrue(title("Budget", app).waitForExistence(timeout: 5), "Budget did not open")
         app.buttons["Home"].tap()
-        XCTAssertTrue(app.navigationBars["KiraPoket"].waitForExistence(timeout: 5), "Home tab did not go back to Home")
+        XCTAssertTrue(title("Budget", app).waitForNonExistence(timeout: 5), "Home tab did not go back to Home")
         shot("home-tab-from-budget", app)
+    }
+
+    /// Not a screenshot: Budget's "‹ Home" link, the header's logo and the
+    /// edge swipe each go back to Home, with the system bar hidden. Demo data.
+    func testBackToHome() {
+        let app = launch(["-KiraDemo", "-KiraBudget"])
+        XCTAssertTrue(title("Budget", app).waitForExistence(timeout: 5), "Budget did not open")
+        shot("budget-header", app)
+        app.buttons["Back to Home"].tap()
+        XCTAssertTrue(title("Budget", app).waitForNonExistence(timeout: 5), "the back link did not go Home")
+
+        let account = app.buttons["Account"]
+        account.tap()
+        app.buttons["Categories"].firstMatch.tap()
+        XCTAssertTrue(title("Categories", app).waitForExistence(timeout: 10), "Categories did not open")
+        app.buttons["KiraPoket"].tap()
+        XCTAssertTrue(title("Categories", app).waitForNonExistence(timeout: 5), "the logo did not go Home")
+
+        account.tap()
+        app.buttons["Budget"].firstMatch.tap()
+        XCTAssertTrue(title("Budget", app).waitForExistence(timeout: 10), "Budget did not open from the sheet")
+        sleep(1)
+        // The iPhone's edge swipe, from the very left of the screen.
+        let edge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+        edge.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)))
+        XCTAssertTrue(title("Budget", app).waitForNonExistence(timeout: 5), "the edge swipe did not go back")
+    }
+
+    /// The header's switch: moon in light, sun in dark. Leaves the phone on
+    /// the mode it found. Not forced by -KiraLight / -KiraDark, which would win.
+    func testThemeSwitch() {
+        let app = launch(["-KiraDemo"])
+        let toDark = app.buttons["Switch to dark mode"], toLight = app.buttons["Switch to light mode"]
+        let startedLight = toDark.exists
+        (startedLight ? toDark : toLight).tap()
+        XCTAssertTrue((startedLight ? toLight : toDark).waitForExistence(timeout: 5), "the switch did not change the mode")
+        sleep(1)
+        shot("theme-switched", app)
+        (startedLight ? toLight : toDark).tap()
+        XCTAssertTrue((startedLight ? toDark : toLight).waitForExistence(timeout: 5), "the switch did not change back")
     }
 
     /// Home's Accounts card opens Accounts, and the Home tab comes back.
@@ -81,26 +121,24 @@ final class ScreenTour: XCTestCase {
         XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 20), "Home did not load")
         for _ in 0..<6 where !link.isHittable { app.swipeUp() }
         link.tap()
-        XCTAssertTrue(app.navigationBars["Accounts"].waitForExistence(timeout: 5), "Accounts did not open")
+        XCTAssertTrue(title("Accounts", app).waitForExistence(timeout: 5), "Accounts did not open")
         XCTAssertTrue(app.staticTexts["TOTAL BALANCE"].exists, "No total on Accounts")
         shot("accounts-from-home", app)
         app.buttons["Home"].tap()
-        XCTAssertTrue(app.navigationBars["KiraPoket"].waitForExistence(timeout: 5), "Home tab did not go back to Home")
+        XCTAssertTrue(title("Accounts", app).waitForNonExistence(timeout: 5), "Home tab did not go back to Home")
     }
 
-    /// The account menu names who is signed in, above Sign out, as Android's does.
-    func testAccountMenuShowsWho() {
+    /// The account sheet offers the pages and Sign out, as Android's does.
+    func testAccountSheet() {
         let app = launch(["-KiraDemo"])
         let account = app.buttons["Account"]
         XCTAssertTrue(account.waitForExistence(timeout: 20), "No account button")
         account.tap()
-        let who = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Signed in as'")).firstMatch
-        XCTAssertTrue(who.waitForExistence(timeout: 5), "Menu does not say who is signed in")
-        XCTAssertTrue(app.buttons["Sign out"].exists, "No Sign out in the menu")
-        shot("account-menu", app)
+        XCTAssertTrue(app.buttons["Sign out"].waitForExistence(timeout: 5), "No Sign out in the sheet")
+        shot("account-sheet", app)
     }
 
-    /// Not a screenshot: Budget opens from the account menu, over Home, for
+    /// Not a screenshot: Budget opens from the account sheet, over Home, for
     /// when its Home card is hidden (no budget yet, or a past cycle).
     func testMenuOpensBudget() {
         let app = launch(["-KiraDemo"])
@@ -108,10 +146,10 @@ final class ScreenTour: XCTestCase {
         XCTAssertTrue(account.waitForExistence(timeout: 20), "No account button")
         account.tap()
         let budget = app.buttons["Budget"]
-        XCTAssertTrue(budget.waitForExistence(timeout: 5), "No Budget in the menu")
-        XCTAssertTrue(app.buttons["Accounts"].exists, "No Accounts in the menu")
+        XCTAssertTrue(budget.waitForExistence(timeout: 5), "No Budget in the sheet")
+        XCTAssertTrue(app.buttons["Accounts"].exists, "No Accounts in the sheet")
         budget.tap()
-        XCTAssertTrue(app.navigationBars["Budget"].waitForExistence(timeout: 10), "Budget did not open")
+        XCTAssertTrue(title("Budget", app).waitForExistence(timeout: 10), "Budget did not open")
         shot("menu-budget", app)
     }
 
@@ -247,6 +285,9 @@ final class ScreenTour: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["Maybank · All time"].waitForExistence(timeout: 10), "linked transactions did not open")
             sleep(2)
             shot("\(theme)-accounts-linked", app)
+            // The all-time list's "‹ Accounts" goes back to Accounts, as on Android.
+            app.buttons["Back to Accounts"].tap()
+            XCTAssertTrue(title("Accounts", app).waitForExistence(timeout: 5), "the back link did not return to Accounts")
         }
     }
 
@@ -267,6 +308,20 @@ final class ScreenTour: XCTestCase {
             XCTAssertTrue(app2.buttons["Edit"].waitForExistence(timeout: 10), "the account sheet did not open")
             sleep(2)
             shot("\(theme)-glass-sheet", app2)
+        }
+    }
+
+    /// The photo in the header and the profile sheet it opens. Shows the
+    /// signed-in name and email: keep these shots local.
+    func testProfile() {
+        for theme in Theme.allCases {
+            let app = launch([theme.arg])
+            sleep(3)
+            shot("\(theme)-profile-header", app)
+            app.buttons["Account"].firstMatch.tap()
+            XCTAssertTrue(app.buttons["Sign out"].waitForExistence(timeout: 10), "the profile sheet did not open")
+            sleep(2)
+            shot("\(theme)-profile-sheet", app)
         }
     }
 
@@ -295,6 +350,11 @@ final class ScreenTour: XCTestCase {
         XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 20), "Not signed in, or Home did not load")
         sleep(3)
         return app
+    }
+
+    /// A screen's big title (PageTitle), which took over from the navigation bar's.
+    private func title(_ name: String, _ app: XCUIApplication) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "identifier == 'PageTitle' AND label == %@", name)).firstMatch
     }
 
     private func shot(_ name: String, _ app: XCUIApplication) {

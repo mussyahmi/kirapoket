@@ -39,13 +39,24 @@ function DialogOverlay({
   );
 }
 
+/**
+ * MariSolat's sheet: on a phone the dialog rises from the bottom with 32px
+ * top corners and a handle, and has no X (tap outside or swipe the page
+ * away). Centred as before on wider screens.
+ */
+const SHEET =
+  "max-sm:top-auto max-sm:bottom-0 max-sm:left-0 max-sm:translate-x-0 max-sm:translate-y-0 max-sm:max-w-none max-sm:rounded-b-none max-sm:rounded-t-[32px] max-sm:border-b-0 max-sm:px-4 max-sm:pt-7 max-sm:pb-[calc(1rem+env(safe-area-inset-bottom))] max-sm:max-h-[calc(100dvh-env(safe-area-inset-top)-10px)] max-sm:duration-300 max-sm:data-open:zoom-in-100 max-sm:data-closed:zoom-out-100 max-sm:data-open:slide-in-from-bottom max-sm:data-closed:slide-out-to-bottom";
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  sheet = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  /** A bottom sheet on phones, as MariSolat's `lembaran`. */
+  sheet?: boolean;
 }) {
   return (
     <DialogPortal>
@@ -59,10 +70,17 @@ function DialogContent({
           "backdrop-blur-xl backdrop-saturate-[2.2]",
           "border border-black/[0.06] dark:border-white/[0.08]",
           "shadow-[var(--shadow-e5),var(--shadow-lit)]",
+          sheet && SHEET,
           className,
         )}
         {...props}
       >
+        {sheet && (
+          <div
+            aria-hidden
+            className="absolute top-2 left-1/2 h-[5px] w-9 -translate-x-1/2 rounded-full bg-muted-foreground/40 sm:hidden"
+          />
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
@@ -70,7 +88,7 @@ function DialogContent({
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                className={cn("absolute top-2 right-2", sheet && "max-sm:hidden")}
                 size="icon-sm"
               />
             }

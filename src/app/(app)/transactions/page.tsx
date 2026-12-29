@@ -1,5 +1,6 @@
 "use client";
 
+import { PageTitle } from "@/components/layout/PageTitle";
 import { saveFailed } from "@/lib/saveError";
 import Link from "next/link";
 
@@ -589,31 +590,29 @@ function TransactionsPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
-      {/* Desktop only: the phone's bar carries the title, and a row holding
-          Export alone left the top-left empty, so on a phone Export sits at
-          the end of the Filters row instead. */}
-      <div className="hidden items-center justify-between gap-2 md:flex">
-        <h1 className="text-xl font-semibold">Transactions</h1>
-        {/* No Add button here. Every breakpoint already carries one: the
-            sidebar on desktop, the centre of the bottom nav on a phone, and
-            the empty states below own the action when the list is bare.
-            Keeping a third put two solid primary buttons on screen at once
-            on desktop, against docs/ui-patterns.md. Clear lives with the
-            filters below, so this row never shifts. */}
-        {hasAnyTransactions && (
-          // The same size as Filters below it, so the two right-hand
-          // buttons line up as one column (w-32 fits Filters and its count).
-          <Button
-            variant="outline"
-            className="ml-auto w-32"
-            onClick={handleExport}
-            disabled={filtered.length === 0}
-          >
-            <DownloadIcon />
-            Export
-          </Button>
-        )}
-      </div>
+      {/* A tab, so no back link. On desktop Export sits beside the title;
+          on a phone it is at the end of the Filters row instead. No Add
+          here: every breakpoint already carries one (the sidebar on
+          desktop, the bottom bar's + on a phone), and the empty states
+          below own the action when the list is bare. */}
+      <PageTitle
+        title="Transactions"
+        desktopAction={
+          hasAnyTransactions && (
+            // The same size as Filters below it, so the two right-hand
+            // buttons line up as one column (w-32 fits Filters and its count).
+            <Button
+              variant="outline"
+              className="w-32"
+              onClick={handleExport}
+              disabled={filtered.length === 0}
+            >
+              <DownloadIcon />
+              Export
+            </Button>
+          )
+        }
+      />
 
       {/* Filters, hidden until there is something to filter. Period stays
           one tap away since it is the one changed most; the rest sit in the

@@ -25,7 +25,7 @@ export default function BackPageLayout({
       <header
         className={cn(
           "sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b",
-          "transition-[background-color,border-color,backdrop-filter] duration-300",
+          "transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none",
           scrolled ? HEADER_GLASS : HEADER_PLAIN,
         )}
       >

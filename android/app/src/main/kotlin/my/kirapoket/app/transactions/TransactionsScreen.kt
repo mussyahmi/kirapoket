@@ -68,6 +68,8 @@ import kotlinx.coroutines.launch
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.BackLink
+import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.core.Category
 import my.kirapoket.core.CycleRange
@@ -162,6 +164,8 @@ fun TransactionsScreen(
     allTime: AllTimeScope? = null,
     /** Back to the normal list from [allTime]. */
     onClearAllTime: () -> Unit = {},
+    /** An all-time list's link back to the page it was opened from. */
+    back: BackLink? = null,
 ) {
     val space = KiraTheme.spacing
     val layout = LocalLayoutDirection.current
@@ -221,6 +225,7 @@ fun TransactionsScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(space.sm),
     ) {
+        item(key = "title") { PageTitle("Transactions", Modifier.padding(bottom = space.md), back = back) }
         item(key = "header") {
             // Which cycle, what it is narrowed to, then the answer (the card)
             // and the dates and count under it as supporting text.
@@ -252,7 +257,7 @@ fun TransactionsScreen(
                     summary?.let { HeadlineCard(it.total, cat = filter.name, period = periodWord, label = it.label) }
                 }
                 // Which dates, then the count: supporting text under the
-                // answer, as iOS has it. The bar above carries the title.
+                // answer, as iOS has it, under the page title.
                 if (allTime == null) Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
                     Text(
                         text = "${shownCycle.start.format(dayMonth)} to ${shownCycle.end.format(dayMonth)}",

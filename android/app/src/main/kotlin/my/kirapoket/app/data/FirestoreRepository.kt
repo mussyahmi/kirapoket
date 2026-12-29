@@ -52,6 +52,10 @@ data class Profile(
     val confirmBeforeSaving: Boolean = true,
     /** The expected income lines set on the website's Budget page, in order. */
     val forecastIncome: List<ForecastLine> = emptyList(),
+    /** The name set on the website's Settings, over Google's. */
+    val displayName: String? = null,
+    /** A photo uploaded on the website's Settings, over Google's. */
+    val customPhotoUrl: String? = null,
 ) {
     /**
      * The salary day to compute with, and whether it is real.
@@ -230,6 +234,8 @@ class FirestoreRepository(
             salaryDay = doc.getLong("salaryDay")?.toInt(),
             cycleStarts = starts,
             confirmBeforeSaving = doc.getBoolean("confirmBeforeSaving") ?: true,
+            displayName = doc.getString("displayName"),
+            customPhotoUrl = doc.getString("customPhotoURL"),
             forecastIncome = (doc.get("forecastIncomeItems") as? List<*>).orEmpty().mapNotNull { item ->
                 val m = item as? Map<*, *> ?: return@mapNotNull null
                 val amount = (m["amount"] as? Number)?.toDouble() ?: return@mapNotNull null

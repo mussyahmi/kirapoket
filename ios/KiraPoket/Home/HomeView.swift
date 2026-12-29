@@ -29,7 +29,7 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
-                ScrollView {
+                KiraScroll {
                     VStack(spacing: KiraTheme.spacing.lg) {
                         CycleHeader(state: state) { by in
                             Task { if let m = await model.step(uid: uid, by: by) { onMessage(m) } }

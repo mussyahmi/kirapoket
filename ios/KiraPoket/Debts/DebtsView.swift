@@ -33,8 +33,9 @@ struct DebtsView: View {
         let settledCount = debts.filter(\.settled).count
         let today = LocalDate.today().description
 
-        return ScrollView {
+        return KiraScroll {
             LazyVStack(alignment: .leading, spacing: space.sm) {
+                PageTitle("Debts").padding(.bottom, space.sm)
                 if let summary { answer(summary).padding(.bottom, space.md) }
 
                 if open.isEmpty { empty(anySettled: settledCount > 0) }
@@ -54,7 +55,8 @@ struct DebtsView: View {
                 }
             }
             .padding(.horizontal, space.lg)
-            .padding(.vertical, space.xl)
+            .padding(.top, space.sm)
+            .padding(.bottom, space.xl)
             .opacity(home.state.refreshing ? 0.6 : 1)
         }
         .foregroundStyle(KiraTheme.color("foreground"))

@@ -49,6 +49,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.core.DebtDirection
 import my.kirapoket.core.DebtGroup
@@ -102,6 +103,7 @@ fun DebtsScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(space.sm),
     ) {
+        item(key = "title") { PageTitle("Debts", Modifier.padding(bottom = space.md)) }
         summary?.let { s ->
             item(key = "summary") {
                 // The answer first: what you still owe, and to whom.

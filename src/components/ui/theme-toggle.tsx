@@ -1,35 +1,33 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { SunIcon, MoonIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-export function ThemeToggle() {
+const noop = () => () => {};
+
+/**
+ * The light/dark switch, as MariSolat's `ButangMod`: a moon in light, a sun
+ * in dark, and one tap sets the other explicitly (over "follow the system").
+ */
+export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) {
-    return (
-      <Button variant="ghost" size="icon" aria-label="Toggle theme">
-        <SunIcon />
-      </Button>
-    );
-  }
+  // resolvedTheme is unknown on the server: wait for the mount so the icon
+  // does not mismatch.
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  const dark = mounted && resolvedTheme === "dark";
 
   return (
     <Button
       variant="ghost"
       size="icon"
-      className="text-muted-foreground"
-      onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-      aria-label="Toggle theme"
+      className={cn("text-muted-foreground hover:text-foreground", className)}
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      aria-label={dark ? "Light mode" : "Dark mode"}
     >
-      {resolvedTheme === "dark" ? <SunIcon /> : <MoonIcon />}
+      {dark ? <SunIcon /> : <MoonIcon />}
     </Button>
   );
 }

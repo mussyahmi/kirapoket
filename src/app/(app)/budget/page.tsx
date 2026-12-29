@@ -1,5 +1,6 @@
 "use client";
 
+import { BACK_HOME, PageTitle } from "@/components/layout/PageTitle";
 import { saveFailed } from "@/lib/saveError";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -514,6 +515,7 @@ export default function BudgetPage() {
   if (loading) {
     return (
       <div className="p-4 md:p-6 max-w-content mx-auto space-y-4">
+        <PageTitle title="Budget" back={BACK_HOME} />
         {/* Date range and How it works, the running-out card, the Summary
             card, then Budgets by category, as the loaded page. */}
         <div className="flex items-center justify-between">
@@ -527,28 +529,35 @@ export default function BudgetPage() {
     );
   }
 
+  const helpButton = (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-muted-foreground"
+      onClick={() => setHelpOpen(true)}
+    >
+      <CircleHelpIcon /> How it works
+    </Button>
+  );
+
   return (
     <div className="p-4 md:p-6 max-w-content mx-auto space-y-6">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="hidden text-xl font-semibold md:block">Budget</h1>
-          <p className="text-xs text-muted-foreground mt-0.5">{cycleLabel}</p>
-          {/* Only until the first budget exists, after that it's noise */}
-          {!hasBudgets && (
-            <p className="text-sm text-muted-foreground mt-2 max-w-prose">
-              Decide how much of this cycle&apos;s income goes to each category,
-              then see how your spending keeps up.
-            </p>
-          )}
-        </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="shrink-0 text-muted-foreground"
-          onClick={() => setHelpOpen(true)}
-        >
-          <CircleHelpIcon /> How it works
-        </Button>
+      <div>
+        {/* How it works sits in line with the title, under the back link. */}
+        <PageTitle
+          title="Budget"
+          back={BACK_HOME}
+          action={helpButton}
+          desktopAction={helpButton}
+        />
+        <p className="text-xs text-muted-foreground mt-0.5">{cycleLabel}</p>
+        {/* Only until the first budget exists, after that it's noise */}
+        {!hasBudgets && (
+          <p className="text-sm text-muted-foreground mt-2 max-w-prose">
+            Decide how much of this cycle&apos;s income goes to each category,
+            then see how your spending keeps up.
+          </p>
+        )}
       </div>
 
       <div className="space-y-6">

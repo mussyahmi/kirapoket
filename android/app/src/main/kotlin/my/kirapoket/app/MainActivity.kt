@@ -5,7 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +30,7 @@ import my.kirapoket.app.ui.GlassSnackbar
 import my.kirapoket.app.ui.GlassTab
 import my.kirapoket.app.ui.GlassTopBar
 import my.kirapoket.app.ui.TopBarHeight
+import my.kirapoket.app.ui.BackLink
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -67,6 +70,7 @@ import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.core.Transaction
 import my.kirapoket.R
 import my.kirapoket.app.auth.AuthState
+import my.kirapoket.app.account.AccountLook
 import my.kirapoket.app.auth.AuthViewModel
 import my.kirapoket.app.auth.SignInScreen
 import my.kirapoket.app.accounts.AccountsScreen
@@ -97,6 +101,9 @@ class MainActivity : ComponentActivity() {
      */
     private var addRequested by mutableStateOf(false)
 
+    /** The header's light/dark switch, kept on this phone ([ThemeStore]). */
+    private var themeChoice by mutableStateOf(ThemeChoice.SYSTEM)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Drawn behind the status and navigation bars, as Android 15 does on
         // its own. Below 15 the theme's grey status bar (#757575) otherwise
@@ -104,8 +111,27 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) addRequested = intent.wantsAdd()
+        themeChoice = ThemeStore.read(this)
         setContent {
-            KiraPoketTheme {
+            val systemDark = isSystemInDarkTheme()
+            val dark = when (themeChoice) {
+                ThemeChoice.SYSTEM -> systemDark
+                ThemeChoice.LIGHT -> false
+                ThemeChoice.DARK -> true
+            }
+            // The status and navigation bar icons follow the app's own light
+            // or dark, not the phone's, and again whenever the switch flips
+            // it: the activity is not recreated for an in-app change. As
+            // MariSolat's Kerangka does.
+            LaunchedEffect(dark) {
+                val style = if (dark) {
+                    SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            KiraPoketTheme(dark = dark) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val viewModel: AuthViewModel = viewModel()
                     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -132,10 +158,16 @@ class MainActivity : ComponentActivity() {
 
                         is AuthState.SignedIn -> SignedIn(
                             uid = session.uid,
-                            signedInAs = session.email ?: session.displayName ?: session.uid,
+                            session = session,
                             onSignOut = viewModel::signOut,
                             addRequested = addRequested,
                             onAddHandled = { addRequested = false },
+                            dark = dark,
+                            onTheme = { wantDark ->
+                                val choice = if (wantDark) ThemeChoice.DARK else ThemeChoice.LIGHT
+                                ThemeStore.write(this@MainActivity, choice)
+                                themeChoice = choice
+                            },
                         )
                     }
                 }
@@ -169,10 +201,12 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SignedIn(
     uid: String,
-    signedInAs: String,
+    session: AuthState.SignedIn,
     onSignOut: () -> Unit,
     addRequested: Boolean = false,
     onAddHandled: () -> Unit = {},
+    dark: Boolean = false,
+    onTheme: (dark: Boolean) -> Unit = {},
 ) {
     val home: HomeViewModel = viewModel()
     val homeState by home.state.collectAsStateWithLifecycle()
@@ -186,6 +220,8 @@ private fun SignedIn(
     // returns to Home, and tapping any tab closes them.
     var page by rememberSaveable { mutableStateOf<Page?>(null) }
     BackHandler(enabled = page != null) { page = null }
+    // The "‹ Home" link above an inner page's title, and Back, do the same.
+    val backHome = BackLink("Home") { page = null }
     var formOpen by rememberSaveable { mutableStateOf(false) }
     // The id, not the row: an id survives rotation, and the row is looked up
     // again from what Home holds.
@@ -210,7 +246,6 @@ private fun SignedIn(
     val repository = remember { FirestoreRepository() }
     // "category:<id>" or "account:<id>", a string so it survives rotation.
     var allTimeKey by rememberSaveable { mutableStateOf<String?>(null) }
-    var addAccountRequested by remember { mutableStateOf(false) }
     var allTimeLoad by remember { mutableIntStateOf(0) }
     var allTime by remember { mutableStateOf<AllTimeScope?>(null) }
     LaunchedEffect(allTimeKey, allTimeLoad, uid) {
@@ -224,6 +259,16 @@ private fun SignedIn(
         }
         if (allTimeKey == key) allTime = loaded
     }
+    // An all-time list goes back to the page it was opened from, by its
+    // link or by Back, as the website's browser back does.
+    val allTimeFrom = allTimeKey?.let { if (it.startsWith("account:")) Page.ACCOUNTS else Page.CATEGORIES }
+    val backFromAllTime: () -> Unit = {
+        val from = allTimeFrom
+        allTimeKey = null
+        tab = Tab.HOME
+        page = from
+    }
+    BackHandler(enabled = page == null && tab == Tab.TRANSACTIONS && allTimeFrom != null, onBack = backFromAllTime)
 
     // The widget's +, once there is something to add it to: the same three
     // steps as the bottom bar's +.
@@ -360,8 +405,7 @@ private fun SignedIn(
                             accounts = data.accounts,
                             activeAccounts = data.activeAccounts,
                             repository = repository,
-                            addRequested = addAccountRequested,
-                            onAddHandled = { addAccountRequested = false },
+                            back = backHome,
                             onSaved = { message ->
                                 if (message.isNotBlank()) notice = message
                                 home.refresh(uid) { notice = it }
@@ -392,12 +436,14 @@ private fun SignedIn(
                                 tab = Tab.TRANSACTIONS
                                 allTimeKey = "category:$id"
                             },
+                            back = backHome,
                         )
                         page == Page.BUDGET && data != null && cycle != null -> BudgetScreen(
                             data = data,
                             cycle = cycle,
                             listState = budgetState,
                             contentPadding = bars,
+                            back = backHome,
                         )
                         tab == Tab.TRANSACTIONS && data != null && cycle != null -> TransactionsScreen(
                             data = data,
@@ -413,6 +459,7 @@ private fun SignedIn(
                             },
                             allTime = allTime,
                             onClearAllTime = { allTimeKey = null },
+                            back = allTimeFrom?.let { BackLink(it.label, backFromAllTime) },
                             onDelete = { tx ->
                                 home.delete(uid, tx) { outcome ->
                                     if (allTimeKey != null) allTimeLoad += 1
@@ -467,28 +514,28 @@ private fun SignedIn(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
                 GlassTopBar(
-                    // The screen's name, as iOS titles each tab. Home shows
-                    // until data loads, so it is the app's name until then too.
-                    title = when {
-                        page == Page.BUDGET && data != null -> "Budget"
-                        page == Page.ACCOUNTS && data != null -> "Accounts"
-                        page == Page.CATEGORIES && data != null -> "Categories"
-                        tab == Tab.TRANSACTIONS && data != null && cycle != null -> "Transactions"
-                        tab == Tab.DEBTS && data != null -> "Debts"
-                        else -> "KiraPoket"
-                    },
                     scrolled = scrolled,
                     hazeState = hazeState,
-                    signedInAs = signedInAs,
+                    // A name or photo set on the website's Settings wins, as there.
+                    look = AccountLook(
+                        name = data?.profile?.displayName?.takeIf { it.isNotBlank() } ?: session.displayName,
+                        email = session.email,
+                        photo = data?.profile?.customPhotoUrl ?: session.photoUrl,
+                    ),
+                    dark = dark,
+                    onTheme = onTheme,
+                    // The logo is Home, from anywhere, as the bottom bar's Home tab.
+                    onLogo = {
+                        page = null
+                        allTimeKey = null
+                        tab = Tab.HOME
+                    },
                     onSignOut = onSignOut,
-                    onBack = if (page != null) ({ page = null }) else null,
                     // Opened over Home, as from its cards, so Back lands there.
-                    onAccounts = { tab = Tab.HOME; page = Page.ACCOUNTS },
-                    onBudget = { tab = Tab.HOME; page = Page.BUDGET },
-                    onCategories = { tab = Tab.HOME; page = Page.CATEGORIES },
-                    onAdd = if (page == Page.ACCOUNTS && data != null) ({ addAccountRequested = true }) else null,
-                    addLabel = "Add account",
-                    // Last, so its open menu sits over everything, bottom bar included.
+                    onAccounts = { allTimeKey = null; tab = Tab.HOME; page = Page.ACCOUNTS },
+                    onBudget = { allTimeKey = null; tab = Tab.HOME; page = Page.BUDGET },
+                    onCategories = { allTimeKey = null; tab = Tab.HOME; page = Page.CATEGORIES },
+                    // Last, so it draws over the content that scrolls under it.
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
             }
@@ -512,4 +559,4 @@ private fun SplashScreen(modifier: Modifier = Modifier) {
 }
 
 /** A page opened over Home from one of its cards. */
-private enum class Page { BUDGET, ACCOUNTS, CATEGORIES }
+private enum class Page(val label: String) { BUDGET("Budget"), ACCOUNTS("Accounts"), CATEGORIES("Categories") }

@@ -36,6 +36,8 @@ struct TransactionsView: View {
     var onClearAllTime: () -> Void = {}
     /// A row was deleted here, so the shell reloads `allTime`.
     var onDeleted: () -> Void = {}
+    /// The all-time list's "‹ Accounts" or "‹ Categories", back to the page it came from.
+    var back: BackLink? = nil
 
     @State private var open: KiraCore.Transaction?
     @State private var confirmDelete: KiraCore.Transaction?
@@ -72,9 +74,9 @@ struct TransactionsView: View {
         let groups = groupByDate(sortTransactions(shown))
         let today = LocalDate.today()
 
-        return ScrollView {
+        return KiraScroll {
             LazyVStack(alignment: .leading, spacing: space.sm) {
-                // The title is the navigation bar's.
+                PageTitle("Transactions", back: back).padding(.bottom, space.sm)
                 if allTime == nil { cycleSwitch(last: last) }
                 if let scopedAccount {
                     chip("\(scopedAccount.name) · All time", accessibility: "Showing \(scopedAccount.name). Show everything", clear: onClearAllTime)
@@ -131,7 +133,8 @@ struct TransactionsView: View {
                 }
             }
             .padding(.horizontal, space.lg)
-            .padding(.vertical, space.xl)
+            .padding(.top, space.sm)
+            .padding(.bottom, space.xl)
             .opacity(home.state.refreshing ? 0.6 : 1)
         }
         .foregroundStyle(KiraTheme.color("foreground"))

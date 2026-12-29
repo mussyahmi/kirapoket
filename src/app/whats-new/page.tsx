@@ -29,9 +29,25 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
-    version: "0.26.1",
+    version: "0.27.0",
     dateRange: "2026-12-29",
     changes: [
+      {
+        type: "feat",
+        text: "A new header on your phone: the KiraPoket logo on the left, a light and dark switch and your Google photo on the right. Every page now opens with a clear title, with a ‹ Home link on pages you reach from Home.",
+      },
+      {
+        type: "feat",
+        text: "Tap your photo for a sheet with your name, your pages, feedback and Sign out.",
+      },
+      {
+        type: "feat",
+        text: "The bottom bar is now frosted glass, so the page shows softly through it as you scroll.",
+      },
+      {
+        type: "feat",
+        text: "Paying a group from Due before payday now pays this month's amounts, the same total the card shows. Entries on instalments move on to next month. Pick In full to settle everything at once.",
+      },
       {
         type: "fix",
         text: "Moving or spending exactly what an account holds no longer warns \"Short by RM0.00\". It now reads as empty, and the warning only shows when you would actually go below zero.",

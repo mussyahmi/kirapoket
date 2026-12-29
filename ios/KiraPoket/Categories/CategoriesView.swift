@@ -17,6 +17,8 @@ struct CategoriesView: View {
     let onMessage: (String) -> Void
     /// An item's Transactions, all time, as the website's `/transactions?category=`.
     let onOpenTransactions: (String) -> Void
+    /// The "‹ Home" link above the title.
+    var back: BackLink?
 
     @State private var showArchived = false
     // Roots open by default, groups closed, as on the website.
@@ -52,8 +54,9 @@ struct CategoriesView: View {
         }
         let byId = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
 
-        return ScrollView {
+        return KiraScroll {
             VStack(alignment: .leading, spacing: space.md) {
+                PageTitle("Categories", back: back)
                 if roots.isEmpty {
                     EmptyCategories { form = CategoryFormRequest(level: 1, parentId: nil, type: "needs") }
                 }
@@ -104,7 +107,8 @@ struct CategoriesView: View {
                 }
             }
             .padding(.horizontal, space.lg)
-            .padding(.vertical, space.xl)
+            .padding(.top, space.sm)
+            .padding(.bottom, space.xl)
             .opacity(home.state.refreshing ? 0.6 : 1)
         }
         .foregroundStyle(KiraTheme.color("foreground"))

@@ -51,7 +51,11 @@ private fun Tokens.radiusDp(role: String): Dp =
  * KiraPoket's semantic palette and the category and account identity colours.
  * Reached as `KiraTheme.success`, alongside `MaterialTheme.colorScheme`.
  */
-class KiraColors(private val tokens: Tokens, private val dark: Boolean) {
+class KiraColors(
+    private val tokens: Tokens,
+    /** The app's own light or dark ([ThemeChoice]), which may differ from the phone's. */
+    val dark: Boolean,
+) {
     private fun c(name: String) = tokens.composeColor(name, dark)
 
     val success = c("success")

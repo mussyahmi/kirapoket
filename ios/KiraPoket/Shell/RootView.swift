@@ -24,8 +24,8 @@ struct RootView: View {
     @State private var message: String?
     /// Categories' "View linked transactions": that category, all time.
     @State private var allTime: AllTimeScope?
-    /// The Accounts toolbar's +, answered by AccountsView's add form.
-    @State private var addAccount = false
+    /// The account sheet, opened from the photo in the header.
+    @State private var showAccount = false
     /// The widget's + asked for the add form (kirapoket://add); answered once
     /// there is something to add it to, as this view's own + is.
     @Binding var wantsAdd: Bool
@@ -70,6 +70,16 @@ struct RootView: View {
         }
         .tint(KiraTheme.color("primary"))
         .toast($message)
+        .sheet(isPresented: $showAccount) {
+            // Opened over Home, as from its cards, so Back lands there.
+            ProfileSheet(
+                look: look,
+                onAccounts: { tab = .home; homePath = [.accounts] },
+                onBudget: { tab = .home; homePath = [.budget] },
+                onCategories: { tab = .home; homePath = [.categories] },
+                onSignOut: { auth.signOut() }
+            )
+        }
         .sheet(item: $form) { request in
             if let data = home.state.data, let cycle = home.state.cycle {
                 ExpenseSheet(uid: uid, data: data, cycle: cycle, editing: request.editing,
@@ -150,55 +160,53 @@ struct RootView: View {
         Color.clear.frame(height: KiraTabBar.height + KiraTheme.spacing.sm)
     }
 
+    /// Every page's header (MariSolat's PalangKepala) and the bottom bar's room.
+    private func page<V: View>(_ view: V) -> some View {
+        view
+            .kiraPageChrome {
+                KiraHeader(look: look, onLogo: { tab = .home; homePath = [] }, onAccount: { showAccount = true })
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+    }
+
+    /// The "‹ Home" link on a page pushed over Home; the edge swipe does the same.
+    private var backHome: BackLink { BackLink(label: "Home") { homePath = [] } }
+
+    /// The all-time list goes back to the page it was opened from, as on Android.
+    private var backFromAllTime: BackLink? {
+        allTime.map { scope in
+            let from: HomeRoute = scope.kind == .account ? .accounts : .categories
+            return BackLink(label: from == .accounts ? "Accounts" : "Categories") {
+                allTime = nil
+                tab = .home
+                homePath = [from]
+            }
+        }
+    }
+
     private var homeTab: some View {
         NavigationStack(path: $homePath) {
-            HomeView(model: home, uid: uid, onViewAll: { tab = .transactions },
-                     onOpenBudget: { homePath = [.budget] }, onOpenAccounts: { homePath = [.accounts] }, onMessage: { message = $0 })
-                .navigationTitle("KiraPoket")
-                .navigationBarTitleDisplayMode(.inline)
-                .kiraTopBar()
-                .toolbar { accountMenu }
-                .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+            page(HomeView(model: home, uid: uid, onViewAll: { tab = .transactions },
+                          onOpenBudget: { homePath = [.budget] }, onOpenAccounts: { homePath = [.accounts] }, onMessage: { message = $0 }))
                 .navigationDestination(for: HomeRoute.self) { route in
                     switch route {
                     case .budget:
-                        BudgetView(home: home, uid: uid, onMessage: { message = $0 })
-                            .navigationTitle("Budget")
-                            .navigationBarTitleDisplayMode(.inline)
-                            .kiraTopBar()
-                            .toolbar { accountMenu }
-                            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                        page(BudgetView(home: home, uid: uid, onMessage: { message = $0 }, back: backHome))
                     case .accounts:
-                        AccountsView(home: home, uid: uid, store: accounts, onMessage: { message = $0 },
-                                     onOpenTransactions: { id in
-                                         allTime = AllTimeScope(kind: .account, id: id)
-                                         tab = .transactions
-                                         homePath = []
-                                     }, wantsAdd: $addAccount)
-                            .navigationTitle("Accounts")
-                            .navigationBarTitleDisplayMode(.inline)
-                            .kiraTopBar()
-                            .toolbar {
-                                ToolbarItem(placement: .topBarTrailing) {
-                                    Button { addAccount = true } label: { Image(systemName: "plus") }
-                                        .accessibilityLabel("Add account")
-                                }
-                                accountMenu
-                            }
-                            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                        page(AccountsView(home: home, uid: uid, store: accounts, onMessage: { message = $0 },
+                                          onOpenTransactions: { id in
+                                              allTime = AllTimeScope(kind: .account, id: id)
+                                              tab = .transactions
+                                              homePath = []
+                                          }, back: backHome))
                     case .categories:
-                        CategoriesView(home: home, uid: uid, store: store, onMessage: { message = $0 },
-                                       onOpenTransactions: { id in
-                                           // As Android: the page closes and Transactions opens on it.
-                                           allTime = AllTimeScope(kind: .category, id: id)
-                                           tab = .transactions
-                                           homePath = []
-                                       })
-                            .navigationTitle("Categories")
-                            .navigationBarTitleDisplayMode(.inline)
-                            .kiraTopBar()
-                            .toolbar { accountMenu }
-                            .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+                        page(CategoriesView(home: home, uid: uid, store: store, onMessage: { message = $0 },
+                                            onOpenTransactions: { id in
+                                                // As Android: the page closes and Transactions opens on it.
+                                                allTime = AllTimeScope(kind: .category, id: id)
+                                                tab = .transactions
+                                                homePath = []
+                                            }, back: backHome))
                     }
                 }
         }
@@ -207,51 +215,27 @@ struct RootView: View {
 
     private var transactionsTab: some View {
         NavigationStack {
-            TransactionsView(home: home, uid: uid, onEdit: { form = .edit($0) }, onMessage: { message = $0 },
-                             allTime: allTime, onClearAllTime: { allTime = nil },
-                             onDeleted: { if allTime != nil { Task { await loadAllTime() } } })
-                .navigationTitle("Transactions")
-                .navigationBarTitleDisplayMode(.inline)
-                .kiraTopBar()
-                .toolbar { accountMenu }
-                .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+            page(TransactionsView(home: home, uid: uid, onEdit: { form = .edit($0) }, onMessage: { message = $0 },
+                                  allTime: allTime, onClearAllTime: { allTime = nil },
+                                  onDeleted: { if allTime != nil { Task { await loadAllTime() } } },
+                                  back: backFromAllTime))
         }
         .toolbar(.hidden, for: .tabBar)
     }
 
     private var debtsTab: some View {
         NavigationStack {
-            DebtsView(home: home, uid: uid, onMessage: { message = $0 })
-                .navigationTitle("Debts")
-                .navigationBarTitleDisplayMode(.inline)
-                .kiraTopBar()
-                .toolbar { accountMenu }
-                .safeAreaInset(edge: .bottom, spacing: 0) { barRoom }
+            page(DebtsView(home: home, uid: uid, onMessage: { message = $0 }))
         }
         .toolbar(.hidden, for: .tabBar)
     }
 
-    private var accountMenu: some ToolbarContent {
-        ToolbarItem(placement: .topBarTrailing) {
-            Menu {
-                // The email heads the section Sign out sits in: iOS drops an empty section, header and all.
-                // The pages first, under who is signed in, as on the web and
-                // Android. Budget's Home card hides until a budget exists and
-                // on past cycles, so this is the way in that always works.
-                // Opened over Home, as from its cards, so Back lands there.
-                Section("Signed in as \(auth.user?.email ?? "")") {
-                    Button("Accounts", systemImage: "wallet.bifold") { tab = .home; homePath = [.accounts] }
-                    Button("Budget", systemImage: "chart.bar") { tab = .home; homePath = [.budget] }
-                    Button("Categories", systemImage: "tag") { tab = .home; homePath = [.categories] }
-                }
-                Section {
-                    Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", role: .destructive) { auth.signOut() }
-                }
-            } label: {
-                Image(systemName: "person.crop.circle")
-            }
-            .accessibilityLabel("Account")
-        }
+    /// A name or photo set on the website's Settings wins, as there.
+    private var look: AccountLook {
+        let profile = home.state.data?.profile
+        let custom = profile?.customPhotoURL.flatMap(URL.init(string:))
+        let name = profile?.displayName.flatMap { $0.isEmpty ? nil : $0 } ?? auth.user?.name
+        return AccountLook(name: name, email: auth.user?.email, photo: custom ?? auth.user?.photo)
     }
 }
 

@@ -95,6 +95,10 @@
     0 4px 10px -4px oklch(0.15 0.02 55 / 0.03);
   /* Light comes from above: a lit top edge for translucent "glass" surfaces. */
   --shadow-lit: inset 0 1px 1px rgb(255 255 255 / 0.55);
+  /* MariSolat's bar glass: a soft cast shadow, and a rim lit from above
+     with a faint white edge all round. */
+  --glass-shadow: 0 10px 28px -8px oklch(0.25 0.05 55 / 0.22), 0 1px 3px oklch(0.25 0.05 55 / 0.08);
+  --glass-rim: inset 0 1px 0.5px rgb(255 255 255 / 0.85), inset 0 -0.5px 0.5px rgb(255 255 255 / 0.4), inset 0 0 0 0.5px rgb(255 255 255 / 0.5);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -254,6 +258,8 @@
   --shadow-e5:
     0 32px 56px -16px oklch(0 0 0 / 0.7), 0 4px 10px -4px oklch(0 0 0 / 0.16);
   --shadow-lit: inset 0 1px 1px rgb(255 255 255 / 0.1);
+  --glass-shadow: 0 10px 28px -8px oklch(0 0 0 / 0.6), 0 1px 3px oklch(0 0 0 / 0.25);
+  --glass-rim: inset 0 1px 0.5px rgb(255 255 255 / 0.22), inset 0 -0.5px 0.5px rgb(255 255 255 / 0.08), inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
 }
 
 /* The bottom bar's lens stretching toward the tab it slides to, then

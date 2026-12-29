@@ -16,11 +16,15 @@ public struct Profile: Equatable, Sendable {
     public var confirmBeforeSaving: Bool
     /// The expected income lines set on the website's Budget page, in order.
     public var forecastIncome: [ForecastLine]
+    /// The name set on the website's Settings, over Google's.
+    public var displayName: String?
+    /// A photo uploaded on the website's Settings, over Google's.
+    public var customPhotoURL: String?
 
     public init(salaryDay: Int?, cycleStarts: [String: String], confirmBeforeSaving: Bool = true,
-                forecastIncome: [ForecastLine] = []) {
+                forecastIncome: [ForecastLine] = [], displayName: String? = nil, customPhotoURL: String? = nil) {
         self.salaryDay = salaryDay; self.cycleStarts = cycleStarts; self.confirmBeforeSaving = confirmBeforeSaving
-        self.forecastIncome = forecastIncome
+        self.forecastIncome = forecastIncome; self.displayName = displayName; self.customPhotoURL = customPhotoURL
     }
 
     public var effectiveSalaryDay: Int { salaryDay ?? DEFAULT_SALARY_DAY }
@@ -159,7 +163,7 @@ public func profile(from d: [String: Any]) -> Profile {
         return ForecastLine(label: string(m["label"]) ?? "", amount: amount)
     }
     return Profile(salaryDay: int(d["salaryDay"]), cycleStarts: starts, confirmBeforeSaving: bool(d["confirmBeforeSaving"]) ?? true,
-                   forecastIncome: forecast)
+                   forecastIncome: forecast, displayName: string(d["displayName"]), customPhotoURL: string(d["customPhotoURL"]))
 }
 
 /// Nil without an amount. Anything but "i_owe" is skipped by the card, as on the web.

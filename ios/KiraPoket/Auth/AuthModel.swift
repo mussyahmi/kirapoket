@@ -9,6 +9,8 @@ import UIKit
 struct SignedInUser: Equatable {
     let uid: String
     let email: String
+    var name: String? = nil
+    var photo: URL? = nil
 }
 
 /// Signing in, and knowing who is signed in: Android's AuthRepository.
@@ -41,7 +43,14 @@ final class AuthModel {
 
     deinit { if let listener { Auth.auth().removeStateDidChangeListener(listener) } }
 
-    private static func signedIn(_ u: User) -> SignedInUser { SignedInUser(uid: u.uid, email: u.email ?? "") }
+    /// Google's entry is refreshed at every sign-in; the Firebase profile was
+    /// copied once at sign-up, so a changed Google photo only shows through
+    /// the provider, as MariSolat reads it.
+    private static func signedIn(_ u: User) -> SignedInUser {
+        let google = u.providerData.first { $0.providerID == "google.com" }
+        let name = [google?.displayName, u.displayName].compactMap { $0 }.first { !$0.isEmpty }
+        return SignedInUser(uid: u.uid, email: u.email ?? "", name: name, photo: google?.photoURL ?? u.photoURL)
+    }
 
     func signIn() async {
         guard !busy else { return }

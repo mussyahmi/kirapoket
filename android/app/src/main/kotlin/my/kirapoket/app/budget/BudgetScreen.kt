@@ -49,6 +49,8 @@ import androidx.compose.ui.unit.sp
 import java.time.format.DateTimeFormatter
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.BackLink
+import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.app.ui.KiraCardTitle
@@ -87,6 +89,8 @@ fun BudgetScreen(
     cycle: CycleRange,
     listState: LazyListState,
     contentPadding: PaddingValues,
+    /** The "‹ Home" link above the title. */
+    back: BackLink,
     modifier: Modifier = Modifier,
 ) {
     val space = KiraTheme.spacing
@@ -113,6 +117,7 @@ fun BudgetScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(space.xl),
     ) {
+        item(key = "title") { PageTitle("Budget", back = back) }
         item(key = "dates") {
             Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
                 Text(

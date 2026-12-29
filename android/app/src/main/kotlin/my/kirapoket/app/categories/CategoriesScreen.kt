@@ -65,6 +65,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.BackLink
+import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.ui.Reorderable
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.FirestoreRepository
@@ -105,6 +107,8 @@ fun CategoriesScreen(
     onSaved: (message: String) -> Unit,
     /** An item's Transactions, all time, as the website's `/transactions?category=`. */
     onOpenTransactions: (categoryId: String) -> Unit,
+    /** The "‹ Home" link above the title. */
+    back: BackLink,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     contentPadding: PaddingValues = PaddingValues(),
@@ -155,6 +159,7 @@ fun CategoriesScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(space.md),
     ) {
+        item(key = "title") { PageTitle("Categories", Modifier.padding(bottom = space.md), back = back) }
         if (roots.isEmpty()) {
             item { EmptyState { form = FormRequest(level = 1, parentId = null, type = "needs") } }
         }

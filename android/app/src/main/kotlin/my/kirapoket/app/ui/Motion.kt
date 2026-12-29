@@ -16,10 +16,13 @@ import androidx.compose.ui.platform.LocalContext
  * the web's `duration-300` are the same rule.
  */
 @Composable
-fun <T> kiraMotion(): AnimationSpec<T> {
+fun <T> kiraMotion(
+    /** 250 by default; the header's glass fades over the web's 300, as MariSolat's does. */
+    durationMillis: Int = 250,
+): AnimationSpec<T> {
     val context = LocalContext.current
     val reduce = remember {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
-    return if (reduce) snap() else tween(durationMillis = 250, easing = LinearOutSlowInEasing)
+    return if (reduce) snap() else tween(durationMillis = durationMillis, easing = LinearOutSlowInEasing)
 }

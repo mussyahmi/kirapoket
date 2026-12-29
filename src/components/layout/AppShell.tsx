@@ -12,8 +12,8 @@ import {
   SettingsIcon,
   HandCoinsIcon,
   CircleUserRoundIcon,
-  SunIcon,
-  MoonIcon,
+  ChevronRightIcon,
+  LogOutIcon,
   MessageSquareIcon,
   GiftIcon,
   ShieldAlertIcon,
@@ -22,16 +22,23 @@ import {
   SparklesIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useTheme } from "next-themes";
 import { useApp, ADMIN_UID } from "@/contexts/AppContext";
 import { ASSISTANT_ENABLED } from "@/lib/flags";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
-import { HEADER_ACTION_ID } from "@/components/layout/HeaderAction";
 import { HEADER_GLASS, HEADER_PLAIN, useScrolled } from "@/hooks/useScrolled";
 import { useViewportGap } from "@/hooks/useViewportGap";
 import { cn } from "@/lib/utils";
+import { canLens, lensMap, LENS_PULL_PX } from "@/lib/glassLens";
 import { LogoMark } from "@/components/common/LogoMark";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { AccountAvatar } from "@/components/common/AccountAvatar";
+import { accountProfile } from "@/lib/accountProfile";
 import FeedbackButton from "@/components/common/FeedbackButton";
 import SupportButton from "@/components/common/SupportButton";
 import PullToRefresh from "@/components/common/PullToRefresh";
@@ -66,27 +73,6 @@ const assistantItem = {
   label: "AI Assistant",
   icon: SparklesIcon,
 };
-
-// The phone header names the screen, as iOS's navigation bar does; Home
-// carries the app's name. Desktop keeps each page's own heading.
-const screenTitles: Record<string, string> = {
-  "/home": "KiraPoket",
-  "/transactions": "Transactions",
-  "/budget": "Budget",
-  "/debts": "Debts",
-  "/accounts": "Accounts",
-  "/categories": "Categories",
-  "/settings": "Settings",
-  "/assistant": "AI Assistant",
-  "/admin": "Admin",
-};
-
-function screenTitle(pathname: string): string {
-  const hit = Object.keys(screenTitles).find(
-    (href) => pathname === href || pathname.startsWith(href + "/"),
-  );
-  return hit ? screenTitles[hit] : "KiraPoket";
-}
 
 // The phone's account menu: the less-visited pages, with Budget among the
 // money pages. Its Home card is hidden until a budget exists and on past
@@ -141,6 +127,7 @@ export function AppShell({
   const fullScreenMobile = pathname === "/assistant";
   const {
     userProfile,
+    ownProfile,
     activeAccounts,
     debts,
     loadingProfile,
@@ -150,19 +137,49 @@ export function AppShell({
     refreshAll,
   } = useApp();
   const isReadOnly = isViewingPartner || isImpersonating;
-  const { user } = useAuth();
-  const { resolvedTheme, setTheme } = useTheme();
+  const { user, signOut } = useAuth();
+  // The signed-in person, even while viewing someone else's data.
+  const me = user ? accountProfile(user, ownProfile) : null;
   const { open: addOpen, openAdd } = useAddTransaction();
   const isAdmin = user?.uid === ADMIN_UID;
   const unsettledCount = debts.filter((d) => !d.settled).length;
   const [menuOpen, setMenuOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   // The lens slide and squash are decorative, so they are dropped entirely
   // when the user asks for reduced motion.
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  // MariSolat's edge lens on the capsule (Chromium only): a displacement map
+  // the size of the bar, rebuilt when the bar's size changes.
+  const navRef = useRef<HTMLElement>(null);
+  const [lens, setLens] = useState<{ url: string; w: number; h: number } | null>(null);
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav || !canLens()) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let lastKey = "";
+    const build = () => {
+      const w = Math.round(nav.offsetWidth);
+      const h = Math.round(nav.offsetHeight);
+      const key = `${w}x${h}`;
+      if (key === lastKey || w < 8 || h < 8) return;
+      lastKey = key;
+      const url = lensMap(w, h);
+      if (url) setLens({ url, w, h });
+    };
+    build();
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(build, 120);
+    });
+    ro.observe(nav);
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, []);
 
   // Logging only needs an account. Every tab stays open regardless: an
   // empty Transactions page says to add an account, as the phones do.
@@ -189,17 +206,6 @@ export function AppShell({
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
   }, []);
-
-  // Close menu on outside click
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-    if (menuOpen) document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [menuOpen]);
 
   // Close menu on route change
   useEffect(() => {
@@ -377,152 +383,141 @@ export function AppShell({
         id={APP_SCROLLER_ID}
         className="flex flex-1 flex-col min-w-0 overflow-y-auto overscroll-y-contain"
       >
-        {/* Mobile Header, solid, edge-pinned, always visible */}
+        {/* Mobile Header, as MariSolat's: the logo and wordmark on the
+            left (Home), the theme switch and the account photo on the
+            right. No screen title: each page names itself under it. */}
         <header
           className={cn(
-            "md:hidden flex items-center justify-between px-4 py-3 sticky top-0 z-[60]",
+            "md:hidden flex items-center justify-between px-5 py-3 sticky top-0 z-[60]",
             fullScreenMobile && "hidden",
-            "border-b transition-[background-color,border-color,backdrop-filter] duration-300",
+            "border-b transition-[background-color,border-color,backdrop-filter] duration-300 motion-reduce:transition-none",
             // At the top it is simply the page: no fill of its own, no
             // hairline. Scrolled, it is glass: the content shows through,
-            // blurred and saturated, over a faint edge.
+            // blurred and saturated, over a hairline.
             scrolled ? HEADER_GLASS : HEADER_PLAIN,
           )}
         >
-          {/* As iOS's inline navigation bar: the screen's name centred,
-              the account button, a glass circle, on the right. The left
-              column only balances the right so the title stays centred. */}
-          <div className="flex flex-1 items-center">
+          <Link
+            href="/home"
+            aria-label="KiraPoket, Home"
+            className="flex min-w-0 items-center gap-2.5"
+          >
+            <LogoMark className="size-10" />
+            <span className="truncate text-2xl font-bold leading-none tracking-tight text-foreground">
+              KiraPoket
+            </span>
+          </Link>
+          <div className="flex shrink-0 items-center gap-1.5">
             {/* Asking about your money shouldn't cost two taps and a menu. */}
             {ASSISTANT_ENABLED && (
               <Link
                 href="/assistant"
                 aria-label="AI Assistant"
                 className={cn(
-                  "size-9 pointer-coarse:size-11 flex items-center justify-center rounded-lg transition-colors",
+                  "size-9 pointer-coarse:size-11 flex items-center justify-center rounded-full transition-colors",
                   isActive("/assistant")
                     ? "bg-primary/10 text-primary"
                     : "text-muted-foreground hover:bg-muted",
                 )}
               >
-                <SparklesIcon className="size-4" />
+                <SparklesIcon className="size-5" />
               </Link>
             )}
-          </div>
-          <span className="truncate text-base font-semibold text-foreground">
-            {screenTitle(pathname)}
-          </span>
-          <div className="flex flex-1 items-center justify-end gap-2">
-            {/* A page's own action (HeaderAdd) lands here. */}
-            <div id={HEADER_ACTION_ID} className="contents" />
+            <ThemeToggle className="size-9 rounded-full pointer-coarse:size-11 [&_svg:not([class*='size-'])]:size-5" />
             {/* Header menu button */}
-            <div ref={menuRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setMenuOpen((v) => !v)}
-                className={cn(
-                  "relative size-11 flex items-center justify-center rounded-full text-primary active:scale-95",
-                  GLASS,
-                )}
-                aria-label="Account and more"
-                aria-expanded={menuOpen}
-              >
+            <button
+              type="button"
+              onClick={() => setMenuOpen(true)}
+              className={cn(
+                "relative size-11 flex items-center justify-center rounded-full text-primary active:scale-95",
+                // MariSolat shows the photo on its own; the glass circle stays
+                // for the icon when no one is signed in.
+                !me && GLASS,
+              )}
+              aria-label="Account and more"
+              aria-expanded={menuOpen}
+            >
+              {me ? (
+                <AccountAvatar photo={me.photo} initial={me.initial} className="size-8 text-sm" />
+              ) : (
                 <CircleUserRoundIcon className="size-6" />
-              </button>
-              {menuOpen && (
-                <div
-                  className={cn(
-                    "absolute right-0 top-full mt-2 w-56 rounded-xl overflow-hidden z-[60]",
-                    // High opacity — menu sits over live content with no overlay, so readability wins
-                    "bg-popover/90",
-                    "border border-black/[0.06] dark:border-white/[0.08]",
-                    "backdrop-blur-xl backdrop-saturate-[2.2]",
-                    "shadow-[var(--shadow-e3),var(--shadow-lit)]",
-                  )}
-                >
-                  {/* Who is signed in, as the phone apps' account menu says. */}
-                  {user?.email && (
-                    // As the phones' menus: no line under who is signed in,
-                    // and one faint, inset line before the settings below.
-                    <p className="truncate px-4 pt-3 pb-1 text-xs text-muted-foreground">
-                      Signed in as {user.email}
-                    </p>
-                  )}
-                  {phoneMenuItems.map(({ href, label, icon: Icon }) => (
-                    <Link
-                      key={href}
-                      href={href}
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors",
-                        isActive(href)
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground hover:bg-muted",
+              )}
+            </button>
+            {/* MariSolat's account sheet: who is signed in, the pages in one
+                grouped card of rows, then Sign out and the version. */}
+            <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
+              <DialogContent sheet className="gap-3 sm:max-w-sm">
+                <DialogTitle className="sr-only">Your account</DialogTitle>
+                <DialogDescription className="sr-only">
+                  Your pages, settings and sign out.
+                </DialogDescription>
+                {me && (
+                  // A label, not a button, as MariSolat's.
+                  <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
+                    <AccountAvatar photo={me.photo} initial={me.initial} className="size-10 text-base" />
+                    <div className="min-w-0 flex-1">
+                      {me.name && (
+                        <p className="truncate text-base font-semibold text-foreground">{me.name}</p>
                       )}
-                    >
-                      <Icon className="size-4 shrink-0 text-muted-foreground" />
-                      {label}
-                    </Link>
-                  ))}
-                  {isAdmin && (
-                    <Link
-                      href="/admin"
-                      className={cn(
-                        "flex items-center gap-3 px-4 py-3 text-sm font-medium transition-colors",
-                        isActive("/admin")
-                          ? "bg-primary/10 text-primary"
-                          : "text-foreground hover:bg-muted",
+                      {user?.email && (
+                        <p className="truncate text-sm text-muted-foreground">{user.email}</p>
                       )}
-                    >
-                      <ShieldAlertIcon className="size-4 shrink-0 text-warning-strong" />
-                      Admin
-                    </Link>
-                  )}
-                  <div aria-hidden className="mx-4 my-1 h-px bg-foreground/[0.08]" />
-                  <div className="pb-1">
-                    {/* The theme switch, moved here from the header so the
-                        header holds only the title and the account button. */}
-                    <button
-                      onClick={() =>
-                        setTheme(resolvedTheme === "dark" ? "light" : "dark")
-                      }
-                      className="flex items-center gap-3 px-4 py-3 text-sm font-medium w-full text-foreground hover:bg-muted transition-colors"
-                    >
-                      {resolvedTheme === "dark" ? (
-                        <SunIcon className="size-4 shrink-0" />
-                      ) : (
-                        <MoonIcon className="size-4 shrink-0" />
-                      )}
-                      {resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setFeedbackOpen(true);
-                      }}
-                      className="flex items-center gap-3 px-4 py-3 text-sm font-medium w-full text-foreground hover:bg-muted transition-colors"
-                    >
-                      <MessageSquareIcon className="size-4 shrink-0" />
-                      Give Feedback
-                    </button>
-                    <button
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setSupportOpen(true);
-                      }}
-                      className="flex items-center gap-3 px-4 py-3 text-sm font-medium w-full text-foreground hover:bg-muted transition-colors"
-                    >
-                      <CoffeeIcon className="size-4 shrink-0" />
-                      Buy Me a Coffee
-                    </button>
-                    <div className="px-4 py-2">
-                      <span className="text-xs text-muted-foreground">
-                        v{pkg.version}
-                      </span>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+                <ul className="rounded-2xl bg-muted/60 p-1">
+                  {phoneMenuItems.map(({ href, label, icon: Icon }) => (
+                    <li key={href}>
+                      <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                          <Icon className="size-[18px]" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">{label}</span>
+                        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                  {isAdmin && (
+                    <li>
+                      <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning-strong">
+                          <ShieldAlertIcon className="size-[18px]" aria-hidden />
+                        </span>
+                        <span className="min-w-0 flex-1">Admin</span>
+                        <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                      </Link>
+                    </li>
+                  )}
+                  <li>
+                    <button type="button" onClick={() => { setMenuOpen(false); setFeedbackOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <MessageSquareIcon className="size-[18px]" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">Give feedback</span>
+                    </button>
+                  </li>
+                  <li>
+                    <button type="button" onClick={() => { setMenuOpen(false); setSupportOpen(true); }} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                        <CoffeeIcon className="size-[18px]" aria-hidden />
+                      </span>
+                      <span className="min-w-0 flex-1">Buy me a coffee</span>
+                    </button>
+                  </li>
+                </ul>
+                {user && (
+                  <button
+                    type="button"
+                    onClick={() => { setMenuOpen(false); signOut(); }}
+                    className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-ring px-5 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-muted"
+                  >
+                    <LogOutIcon className="size-4" aria-hidden />
+                    Sign out
+                  </button>
+                )}
+                <p className="text-center text-xs text-muted-foreground">v{pkg.version}</p>
+              </DialogContent>
+            </Dialog>
           </div>
         </header>
 
@@ -575,17 +570,43 @@ export function AppShell({
           addOpen && "translate-y-[140%] opacity-0",
         )}
       >
+        {lens && (
+          <svg aria-hidden width="0" height="0" className="pointer-events-none absolute">
+            <filter
+              id="bar-lens"
+              x="0"
+              y="0"
+              width={lens.w}
+              height={lens.h}
+              filterUnits="userSpaceOnUse"
+              colorInterpolationFilters="sRGB"
+            >
+              <feImage href={lens.url} x="0" y="0" width={lens.w} height={lens.h} preserveAspectRatio="none" result="map" />
+              <feGaussianBlur in="SourceGraphic" stdDeviation="2.5" result="blur" />
+              <feDisplacementMap in="blur" in2="map" scale={LENS_PULL_PX * 2} xChannelSelector="R" yChannelSelector="G" result="bent" />
+              <feColorMatrix in="bent" type="saturate" values="1.7" />
+            </filter>
+          </svg>
+        )}
         <nav
+          ref={navRef}
           aria-label="Main"
+          style={{ backdropFilter: lens ? "url(#bar-lens)" : undefined }}
           className={cn(
-            "relative flex h-16 flex-1 min-w-0 items-center rounded-full px-1 pointer-events-auto",
-            GLASS,
+            "relative flex h-16 flex-1 min-w-0 items-center overflow-hidden rounded-full px-1 pointer-events-auto",
+            // MariSolat's glass: the card colour, blurred and saturated. With
+            // the lens (Chromium) the fill is thinner, since the filter bends
+            // what is behind; with frost only (Safari) it is thicker, so text
+            // behind does not compete with the tab labels.
+            lens ? "bg-card/60 dark:bg-card/50" : "bg-card/80 dark:bg-card/70",
+            "backdrop-blur-[16px] backdrop-saturate-[1.7]",
+            "shadow-[var(--glass-shadow),var(--glass-rim)]",
           )}
         >
-          {/* Top-down gloss, the specular sheen across the glass */}
+          {/* Specular sheen: light from the top left across the glass */}
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-full bg-gradient-to-b from-white/30 via-transparent to-white/[0.06] dark:from-white/[0.12] dark:to-white/[0.02]"
+            className="pointer-events-none absolute inset-0 rounded-full bg-[radial-gradient(120%_90%_at_20%_0%,rgb(255_255_255/0.45),transparent_60%)] dark:bg-[radial-gradient(120%_90%_at_20%_0%,rgb(255_255_255/0.08),transparent_60%)]"
           />
           {/* The lens: clear glass behind the active tab, as iOS draws it.
               Neutral, not tinted; the tab's own icon and label carry the
@@ -593,7 +614,7 @@ export function AppShell({
           {lensIdx >= 0 && (
             <span
               aria-hidden
-              className="pointer-events-none absolute inset-y-2 left-1 z-0"
+              className="pointer-events-none absolute inset-y-1 left-1 z-0"
               style={{
                 width: `calc((100% - 0.5rem) / ${bottomNavItems.length})`,
                 transform: `translateX(${lensIdx * 100}%)`,
@@ -606,9 +627,8 @@ export function AppShell({
                 key={squash.count}
                 className={cn(
                   "block size-full rounded-full",
-                  "bg-black/[0.06] dark:bg-white/[0.12]",
-                  "ring-1 ring-black/[0.04] dark:ring-white/[0.08]",
-                  "shadow-[var(--shadow-lit)]",
+                  "bg-black/[0.07] dark:bg-white/[0.12]",
+                  "shadow-[inset_0_1px_0_rgb(255_255_255/0.6)] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]",
                 )}
                 style={{
                   transformOrigin: squash.toRight ? "left center" : "right center",

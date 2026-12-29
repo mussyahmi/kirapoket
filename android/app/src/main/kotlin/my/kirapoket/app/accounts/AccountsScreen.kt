@@ -2,7 +2,6 @@ package my.kirapoket.app.accounts
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,6 +46,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import my.kirapoket.R
 import my.kirapoket.app.KiraTheme
+import my.kirapoket.app.ui.BackLink
+import my.kirapoket.app.ui.PageTitle
+import my.kirapoket.app.ui.TitleAddButton
 import my.kirapoket.app.data.Account
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -102,9 +104,8 @@ fun AccountsScreen(
     accounts: List<Account>,
     activeAccounts: List<Account>,
     repository: FirestoreRepository,
-    /** The top bar's + asks for the add form; true until this screen opens it. */
-    addRequested: Boolean,
-    onAddHandled: () -> Unit,
+    /** The "‹ Home" link above the title. */
+    back: BackLink,
     /** A write finished: say [message] (blank says nothing) and read the data again. */
     onSaved: (message: String) -> Unit,
     /** An account's Transactions, all time, as the website's `/transactions?account=`. */
@@ -125,9 +126,6 @@ fun AccountsScreen(
     var editing by remember { mutableStateOf<Account?>(null) }
     var archiveTarget by remember { mutableStateOf<Account?>(null) }
     var deleteTarget by remember { mutableStateOf<Account?>(null) }
-    LaunchedEffect(addRequested) {
-        if (addRequested) { editing = null; formOpen = true; onAddHandled() }
-    }
     fun report(outcome: SaveOutcome, saved: String) = onSaved(
         when (outcome) {
             is SaveOutcome.Saved -> saved
@@ -156,6 +154,11 @@ fun AccountsScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(space.xl),
     ) {
+        item(key = "title") {
+            PageTitle("Accounts", back = back) {
+                TitleAddButton("Add account") { editing = null; formOpen = true }
+            }
+        }
         item(key = "answer") { AnswerCard(total, shares, showSplit = activeAccounts.isNotEmpty() && total > 0) }
         item(key = "list") {
             if (activeAccounts.isEmpty()) {
@@ -332,7 +335,7 @@ private fun AccountRow(a: Account, archived: Boolean, grip: Modifier?, onOpen: (
     val scheme = MaterialTheme.colorScheme
     val tint = KiraTheme.colors.account(tokenType(a.type))
     // The web's tint ramp: /12 light, /20 dark.
-    val wash = tint.copy(alpha = if (isSystemInDarkTheme()) 0.2f else 0.12f)
+    val wash = tint.copy(alpha = if (KiraTheme.colors.dark) 0.2f else 0.12f)
     Row(verticalAlignment = Alignment.CenterVertically) {
     if (grip != null) Grip(grip, 16)
     Row(

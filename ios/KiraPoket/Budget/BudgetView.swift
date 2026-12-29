@@ -12,6 +12,8 @@ struct BudgetView: View {
     let home: HomeModel
     let uid: String
     let onMessage: (String) -> Void
+    /// The "‹ Home" link above the title.
+    var back: BackLink?
     @State private var modeChoice: IncomeMode?
     @State private var openInfo: String?
     @State private var openRoots: Set<String>?
@@ -37,8 +39,9 @@ struct BudgetView: View {
         let hasBudgets = plan.totalBudgeted > 0
 
         return ScrollViewReader { proxy in
-        ScrollView {
+        KiraScroll {
             VStack(alignment: .leading, spacing: space.xl) {
+                PageTitle("Budget", back: back).padding(.bottom, -space.md)
                 VStack(alignment: .leading, spacing: space.sm) {
                     Text("\(cycle.start.formatted("d MMM")) – \(cycle.end.formatted("d MMM yyyy"))")
                         .font(KiraTheme.font("xs")).muted()
@@ -53,7 +56,8 @@ struct BudgetView: View {
                 treeCard(tree, hasBudgets: hasBudgets)
             }
             .padding(.horizontal, space.lg)
-            .padding(.vertical, space.lg)
+            .padding(.top, space.sm)
+            .padding(.bottom, space.lg)
             .opacity(home.state.refreshing ? 0.6 : 1)
             Color.clear.frame(height: 1).id("end")
         }
