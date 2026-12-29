@@ -731,7 +731,7 @@ function AccountsPage() {
               role="switch"
               aria-checked={form.earmarked}
               onClick={() => setForm({ ...form, earmarked: !form.earmarked })}
-              className="w-full flex items-center justify-between rounded-full border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+              className="w-full flex items-center justify-between rounded-field border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50"
             >
               <div className="pr-3">
                 <p className="text-sm font-medium">Money already set aside</p>
