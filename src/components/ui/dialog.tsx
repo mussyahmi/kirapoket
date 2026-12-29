@@ -28,7 +28,11 @@ function DialogOverlay({
   ...props
 }: DialogPrimitive.Backdrop.Props) {
   return (
+    // forceRender: base-ui skips the backdrop of a dialog nested in another
+    // (Give feedback over the profile sheet), which left the sheet sharp
+    // behind it. MariSolat's dialogs always dim and blur what is behind.
     <DialogPrimitive.Backdrop
+      forceRender
       data-slot="dialog-overlay"
       className={cn(
         "fixed inset-0 isolate z-[70] bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
