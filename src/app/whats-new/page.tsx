@@ -49,6 +49,10 @@ const releases: Release[] = [
         text: "Paying a group from Due before payday now pays this month's amounts, the same total the card shows. Entries on instalments move on to next month. Pick In full to settle everything at once.",
       },
       {
+        type: "feat",
+        text: "Softer, rounder shapes on the website: pill buttons, roomier cards with rounder corners, and dialogs to match.",
+      },
+      {
         type: "fix",
         text: "Switching tabs on the website no longer reloads the whole app. Only the page changes, so the header and your data stay put and it feels much quicker.",
       },
