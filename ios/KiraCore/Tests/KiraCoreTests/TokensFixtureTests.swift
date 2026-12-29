@@ -75,6 +75,13 @@ final class TokensFixtureTests: XCTestCase {
         XCTAssertEqual(values.sorted(), values, "radius roles are out of order")
     }
 
+    func testRoleRadiiAreMariSolats() {
+        XCTAssertEqual(tokens.radius["field"], 16)
+        XCTAssertEqual(tokens.radius["card"], 24)
+        XCTAssertEqual(tokens.radius["panel"], 28)
+        XCTAssertEqual(tokens.radius["sheet"], 32)
+    }
+
     func testElevationMapsEveryWebLevel() throws {
         for level in ["e1", "e2", "e3", "e4", "e5"] { XCTAssertGreaterThan(try tokens.elevation(level), 0, level) }
         XCTAssertGreaterThan(try tokens.elevation("e5"), try tokens.elevation("e1"), "elevation does not increase")

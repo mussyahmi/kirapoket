@@ -138,6 +138,14 @@ class TokensFixtureTest {
     }
 
     @Test
+    fun `role radii are MariSolat's`() {
+        assertEquals(16.0, tokens.radius["field"])
+        assertEquals(24.0, tokens.radius["card"])
+        assertEquals(28.0, tokens.radius["panel"])
+        assertEquals(32.0, tokens.radius["sheet"])
+    }
+
+    @Test
     fun `elevation maps every web level`() {
         for (level in listOf("e1", "e2", "e3", "e4", "e5")) {
             assertTrue(tokens.elevationDp(level) > 0, "$level has no elevation")
