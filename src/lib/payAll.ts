@@ -19,6 +19,12 @@ export interface PayAllDebt {
   dueDate?: string;
 }
 
+/** One entry of a Pay all and what was paid on it, kept on the transaction. */
+export interface PaidDebt {
+  id: string;
+  amount: number;
+}
+
 export interface PayAllUpdate {
   id: string;
   amount: number;
@@ -31,11 +37,13 @@ const sen = (n: number) => Math.round(n * 100) / 100;
 export function payAllPlan(
   debts: PayAllDebt[],
   mode: PayAllMode,
-): { total: number; updates: PayAllUpdate[]; settledIds: string[] } {
+): { total: number; updates: PayAllUpdate[]; settledIds: string[]; paid: PaidDebt[] } {
   let total = 0;
+  const paid: PaidDebt[] = [];
   const updates: PayAllUpdate[] = debts.map((d) => {
     const pay = sen(mode === "full" ? d.amount : amountDueNow(d));
     total += pay;
+    paid.push({ id: d.id, amount: pay });
     const left = sen(d.amount - pay);
     if (left <= 0) return { id: d.id, amount: 0, settled: true };
     return {
@@ -51,6 +59,7 @@ export function payAllPlan(
     total: sen(total),
     updates,
     settledIds: updates.filter((u) => u.settled).map((u) => u.id),
+    paid,
   };
 }
 

@@ -969,9 +969,26 @@ function TransactionsPage() {
         // are dropped: a deleted debt leaves a shorter list, never a blank row.
         // Settling zeroes `amount`, so the figure comes from `originalAmount`,
         // the same fallback the debts page uses for a settled row.
-        const settledDebts = (tx.settledDebtIds ?? [])
-          .map((id) => debts.find((d) => d.id === id))
-          .filter((d): d is Debt => !!d);
+        // paidDebts (since 29 Dec 2026) lists every entry with what was paid
+        // on it, a monthly instalment included; older Pay alls kept only the
+        // settled ones, shown at their full amount.
+        const settledIds = new Set(tx.settledDebtIds ?? []);
+        const paidRows = (
+          tx.paidDebts ??
+          (tx.settledDebtIds ?? []).map((id) => ({ id, amount: undefined as number | undefined }))
+        )
+          .map((p) => {
+            const d = debts.find((x) => x.id === p.id);
+            return d
+              ? {
+                  debt: d,
+                  amount: p.amount ?? d.originalAmount ?? d.amount,
+                  settled: settledIds.has(p.id),
+                }
+              : null;
+          })
+          .filter((r): r is { debt: Debt; amount: number; settled: boolean } => !!r);
+        const allSettled = paidRows.every((r) => r.settled);
         const TypeIcon =
           tx.type === "income"
             ? ArrowDownRightIcon
@@ -1088,27 +1105,29 @@ function TransactionsPage() {
                       </span>
                     </p>
                   )}
-                  {settledDebts.length > 0 && (
+                  {paidRows.length > 0 && (
                     <div className="rounded-field border">
                       <p className="flex items-center gap-2 border-b px-3 py-2 text-xs font-medium text-muted-foreground">
                         <CheckCheckIcon className="size-4 shrink-0" />
-                        Settled {settledDebts.length}{" "}
-                        {settledDebts.length === 1 ? "item" : "items"}
+                        {allSettled ? "Settled" : "Paid"} {paidRows.length}{" "}
+                        {paidRows.length === 1 ? "item" : "items"}
                       </p>
                       <ul className="divide-y">
-                        {settledDebts.map((d) => (
+                        {paidRows.map(({ debt: d, amount, settled }) => (
                           <li
                             key={d.id}
                             className="flex items-start justify-between gap-3 px-3 py-2"
                           >
                             <span className="min-w-0 break-words">
                               {d.note || d.personName}
+                              {!allSettled && (
+                                <span className="block text-xs text-muted-foreground">
+                                  {settled ? "Settled" : "This month's payment"}
+                                </span>
+                              )}
                             </span>
                             <span className="shrink-0 tabular-nums text-muted-foreground">
-                              {formatMoney(
-                                d.originalAmount ?? d.amount,
-                                "neutral",
-                              )}
+                              {formatMoney(amount, "neutral")}
                             </span>
                           </li>
                         ))}

@@ -34,3 +34,16 @@ test("an instalment debt with no due date keeps none", () => {
   const p = payAllPlan([{ id: "m", amount: 100, installmentAmount: 25 }], "month");
   assert.deepEqual(p.updates, [{ id: "m", amount: 75, settled: false }]);
 });
+
+test("the plan records what each entry was paid, settled or not, for the transaction", () => {
+  const p = payAllPlan([fire, tax, upkeep], "month");
+  assert.deepEqual(p.paid, [
+    { id: "f", amount: 40.95 },
+    { id: "t", amount: 90.6 },
+    { id: "m", amount: 53.85 },
+  ]);
+  assert.equal(
+    p.paid.reduce((s, x) => s + x.amount, 0).toFixed(2),
+    p.total.toFixed(2),
+  );
+});

@@ -309,6 +309,13 @@ export interface Transaction {
    * the fact still reads correctly here.
    */
   settledDebtIds?: string[];
+  /**
+   * Expense only. Every entry a "Pay all" paid and how much went to each,
+   * settled or not: a monthly instalment that moved on to next month is
+   * paid too, and settledDebtIds alone left it out of the record. Written
+   * since 29 Dec 2026; older Pay alls have settledDebtIds only.
+   */
+  paidDebts?: { id: string; amount: number }[];
   note?: string;
   createdAt: Timestamp | string;
 }

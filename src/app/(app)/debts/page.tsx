@@ -695,6 +695,7 @@ function DebtsPage() {
         categoryId,
         note: `Paid ${personName} for ${payAllTarget.length} items`,
         ...(plan.settledIds.length ? { settledDebtIds: plan.settledIds } : {}),
+        paidDebts: plan.paid,
       });
 
       const settledDate = format(new Date(), "yyyy-MM-dd");

@@ -34,7 +34,9 @@ export function useScrolled(scrollerId?: string): boolean {
 }
 
 /** The header's two states, shared by every sticky top bar. */
-export const HEADER_PLAIN = "bg-background border-transparent";
+// At the top there is no bar at all, as MariSolat's: the page and its wash
+// show through untouched.
+export const HEADER_PLAIN = "bg-transparent border-transparent";
 // Scrolled, MariSolat's glass: the page shows through, blurred and
 // saturated, over a hairline at border/60 (soft enough not to read as a
 // white line in dark mode). Both states keep a 1px border so nothing shifts.

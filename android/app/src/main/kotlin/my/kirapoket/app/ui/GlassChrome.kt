@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.graphics.Brush
@@ -129,9 +130,7 @@ fun GlassTopBar(
     onCategories: () -> Unit = {},
 ) {
     val scheme = MaterialTheme.colorScheme
-    val background = scheme.background
-    // The page colour fades out as content scrolls under, uncovering the
-    // blur that was there all along; at the top it is simply the page.
+    // 1 at the top (no bar), 0 once content scrolls under (frosted).
     val plain by animateFloatAsState(if (scrolled) 0f else 1f, kiraMotion(durationMillis = 300), label = "topBarPlain")
     val blur = headerGlassStyle()
     // MariSolat's and the web's border/60: the border token's own alpha
@@ -139,13 +138,24 @@ fun GlassTopBar(
     val hairline = scheme.outlineVariant.let { it.copy(alpha = it.alpha * 0.6f) }
     var sheetOpen by remember { mutableStateOf(false) }
 
-    Column(
+    Box(
         modifier
             .fillMaxWidth()
             // TalkBack reads the header first, though it is drawn after the content.
-            .semantics { isTraversalGroup = true; traversalIndex = -1f }
-            .hazeBlur(HazeInput.Sources(hazeState), blur)
-            .background(background.copy(alpha = plain))
+            .semantics { isTraversalGroup = true; traversalIndex = -1f },
+    ) {
+    // At the top there is no bar at all, as MariSolat's: the page (and its
+    // wash) shows through untouched. The frost is its own layer and fades in
+    // only once content scrolls under.
+    Box(
+        Modifier
+            .matchParentSize()
+            .graphicsLayer { alpha = 1f - plain }
+            .hazeBlur(HazeInput.Sources(hazeState), blur),
+    )
+    Column(
+        Modifier
+            .fillMaxWidth()
             .drawWithContent {
                 drawContent()
                 val thick = 1.dp.toPx()
@@ -203,6 +213,7 @@ fun GlassTopBar(
                 )
             }
         }
+    }
     }
     if (sheetOpen) {
         ProfileSheet(

@@ -34,7 +34,7 @@ const releases: Release[] = [
     changes: [
       {
         type: "feat",
-        text: "A new header on your phone: the KiraPoket logo on the left, a light and dark switch and your Google photo on the right. Every page now opens with a clear title, with a ‹ Home link on pages you reach from Home, and a soft warm glow behind the top of every page.",
+        text: "A new header on your phone: the KiraPoket logo on the left, a light and dark switch and your Google photo on the right. Every page now opens with a clear title, with a ‹ Home link on pages you reach from Home, and a soft warm glow behind the top of every page. At the top of a page the header has no background at all, so the glow shows through.",
       },
       {
         type: "feat",
@@ -55,6 +55,10 @@ const releases: Release[] = [
       {
         type: "fix",
         text: "Switching tabs on the website no longer reloads the whole app. Only the page changes, so the header and your data stay put and it feels much quicker.",
+      },
+      {
+        type: "fix",
+        text: "A Pay all now lists every item it paid in the transaction's details, with how much went to each, including instalments that move on to next month.",
       },
       {
         type: "fix",
