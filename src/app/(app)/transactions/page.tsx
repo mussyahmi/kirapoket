@@ -621,7 +621,7 @@ function TransactionsPage() {
         <div className="space-y-3">
           <div className="flex gap-2">
             <Select value={periodValue} onValueChange={applyPeriod}>
-              <SelectTrigger className="min-w-0 flex-1">
+              <SelectTrigger className="min-w-0 flex-1 rounded-full">
                 <SelectValue>{periodLabel}</SelectValue>
               </SelectTrigger>
               <SelectContent>

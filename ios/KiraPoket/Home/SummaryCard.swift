@@ -13,10 +13,9 @@ struct SummaryCard: View {
 
     var body: some View {
         let positive = figures.remaining >= 0
-        let tint = KiraTheme.color(positive ? "primary" : "danger")
         KiraCard(padding: 0) {
             VStack(spacing: 0) {
-                hero(positive: positive, tint: tint)
+                hero(positive: positive)
                 Divider().overlay(KiraTheme.color("border"))
                 HStack(spacing: 0) {
                     Tile(label: "Income", value: figures.income,
@@ -41,7 +40,7 @@ struct SummaryCard: View {
         }
     }
 
-    private func hero(positive: Bool, tint: Color) -> some View {
+    private func hero(positive: Bool) -> some View {
         VStack(spacing: space.sm) {
             Text(positive ? "LEFT THIS CYCLE" : "OVER THIS CYCLE")
                 .font(KiraTheme.font("xs", .medium)).tracking(0.6)
@@ -85,8 +84,10 @@ struct SummaryCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(space.xl)
-        // A tinted ground carries the mood so the number can stay neutral.
-        .background(LinearGradient(colors: [tint.opacity(scheme == .dark ? 0.2 : 0.1), .clear], startPoint: .top, endPoint: .bottom))
+        // White like every other card: the page's warm glow already carries
+        // the brand. Only a short cycle tints it red, as the web's
+        // from-danger/10 (dark /25).
+        .background(LinearGradient(colors: [positive ? .clear : KiraTheme.color("danger").opacity(scheme == .dark ? 0.25 : 0.1), .clear], startPoint: .top, endPoint: .bottom))
     }
 }
 

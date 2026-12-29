@@ -134,6 +134,9 @@ A new screen states its question before it is designed.
   inputs, selects and inner tiles 16px; cards 24px; dialogs and coloured
   panels 28px; sheet tops 32px. MariSolat's shapes. Never mix square and
   rounded.
+- A field that filters a list (the period picker, the filter dates) sits
+  with the chips and buttons beside it, so it is a pill too. 16px is for
+  fields in a form.
 - Cards have 20px of padding, 16px for dense lists. 16px between cards,
   24px between sections.
 - Buttons by role: one solid main per screen or sheet, outline secondary,

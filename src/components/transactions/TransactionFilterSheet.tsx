@@ -368,7 +368,7 @@ function FilterBody({
             {(["from", "to"] as const).map((k) => (
               <label
                 key={k}
-                className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-field border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+                className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-full border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
               >
                 <span className="text-xs text-muted-foreground shrink-0">
                   {k === "from" ? "From" : "To"}

@@ -61,13 +61,14 @@ fun SummaryCard(figures: CycleFigures, prev: CycleFigures?) {
 
     KiraCard(contentPadding = PaddingValues(0.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            // Hero. A tinted ground carries the mood so the number itself can
-            // stay neutral (`from-primary/20 to-transparent` in dark).
-            val tint = if (positive) scheme.primary else colors.danger
+            // Hero. White like every other card: the page's warm glow already
+            // carries the brand. Only a short cycle tints it red, as the web's
+            // `from-danger/10` (dark /25).
+            val wash = if (positive) Color.Transparent else colors.danger.copy(alpha = if (dark) 0.25f else 0.1f)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(tint.copy(alpha = if (dark) 0.2f else 0.1f), Color.Transparent)))
+                    .background(Brush.verticalGradient(listOf(wash, Color.Transparent)))
                     .padding(space.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(space.sm),

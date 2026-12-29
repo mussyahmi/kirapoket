@@ -141,14 +141,14 @@ export function CycleSummaryCard({
   return (
     <Card className="overflow-hidden rounded-panel py-0">
       <CardContent className="p-0">
-        {/* Hero, a tinted ground carries the mood so the number itself can
-            stay neutral and simply be the biggest thing on the page. */}
+        {/* Hero. White like every other card: the page's warm glow already
+            carries the brand. Only a short cycle tints it red, since that
+            tint says something (DESIGN.md: large areas stay neutral). */}
         <div
           className={cn(
-            "flex flex-col items-center gap-2 bg-gradient-to-b to-transparent px-6 pt-6 pb-6",
-            remaining >= 0
-              ? "from-primary/10 dark:from-primary/20"
-              : "from-danger/10 dark:from-danger/25",
+            "flex flex-col items-center gap-2 px-6 pt-6 pb-6",
+            remaining < 0 &&
+              "bg-gradient-to-b from-danger/10 to-transparent dark:from-danger/25",
           )}
         >
           <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">

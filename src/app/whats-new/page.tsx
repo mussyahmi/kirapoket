@@ -50,7 +50,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "Softer, rounder shapes on the website: pill buttons, roomier cards with rounder corners, and dialogs to match.",
+        text: "Softer, rounder shapes on the website: pill buttons, filters and date fields, roomier cards with rounder corners, and dialogs to match. The summary on Home is now a plain white card like the rest, turning red only when you are short.",
       },
       {
         type: "fix",
