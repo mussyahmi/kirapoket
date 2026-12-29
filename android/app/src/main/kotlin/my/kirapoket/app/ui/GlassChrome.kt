@@ -176,9 +176,9 @@ fun GlassTopBar(
                 LogoTile()
                 Text(
                     "KiraPoket",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    lineHeight = 24.sp,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 20.sp,
                     // The header floats outside the content's colour provider.
                     color = scheme.onBackground,
                     maxLines = 1,
@@ -313,14 +313,14 @@ fun GlassBottomBar(
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(painterResource(if (i == selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = ink, modifier = Modifier.size(24.dp))
-                        // iOS's 10pt tab label: the one size under the
+                        Icon(painterResource(if (i == selected) tab.selectedIcon else tab.icon), contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                        // MariSolat's 11pt tab label: the one size under the
                         // type scale, as on the web (`text-2xs`).
                         Text(
                             text = tab.label,
                             color = ink,
-                            fontSize = 10.sp,
-                            lineHeight = 12.sp,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
                             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                             maxLines = 1,
                         )

@@ -42,7 +42,7 @@ const releases: Release[] = [
       },
       {
         type: "feat",
-        text: "The bottom bar is now frosted glass, so the page shows softly through it as you scroll.",
+        text: "The bottom bar is now frosted glass, so the page shows softly through it as you scroll, with solid icons that are easier to spot at a glance.",
       },
       {
         type: "feat",

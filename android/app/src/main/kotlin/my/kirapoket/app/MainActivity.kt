@@ -543,12 +543,12 @@ private fun SignedIn(
     }
 }
 
-// The selected tab's icon is filled where the icon has a filled form
-// (DESIGN.md); the transfer arrows have none, on iOS either.
+// Solid tab icons, as MariSolat's bar (DESIGN.md); the same glyphs as the
+// web (TabIcons.tsx) and iOS. Selected is carried by colour and the label's weight.
 private enum class Tab(val label: String, val icon: Int, val selectedIcon: Int = icon) {
-    HOME("Home", R.drawable.ic_tab_home, R.drawable.ic_tab_home_filled),
-    TRANSACTIONS("Transactions", R.drawable.ic_tab_transactions),
-    DEBTS("Debts", R.drawable.ic_tab_debts),
+    HOME("Home", R.drawable.ic_tab_home_solid),
+    TRANSACTIONS("Transactions", R.drawable.ic_tab_transactions_solid),
+    DEBTS("Debts", R.drawable.ic_tab_debts_solid),
 }
 
 @Composable

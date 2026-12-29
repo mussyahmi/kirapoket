@@ -59,11 +59,11 @@ struct RootView: View {
         // a safe-area inset on the TabView itself never reached their scrolls.
         .overlay(alignment: .bottom) {
             KiraTabBar(items: [
-                .init(tab: .home, label: "Home", icon: Image(systemName: "house")),
-                .init(tab: .transactions, label: "Transactions", icon: Image(systemName: "arrow.left.arrow.right")),
-                // Lucide's hand-coins, as the web and Android draw Debts: SF
-                // Symbols has no hand with coins.
-                .init(tab: .debts, label: "Debts", icon: Image("TabDebts")),
+                // Solid icons, as MariSolat's bar; the same glyphs as the web
+                // (TabIcons.tsx) and Android (ic_tab_*_solid).
+                .init(tab: .home, label: "Home", icon: Image("TabHome")),
+                .init(tab: .transactions, label: "Transactions", icon: Image("TabTransactions")),
+                .init(tab: .debts, label: "Debts", icon: Image("TabDebtsSolid")),
             ], selected: $tab, onAdd: home.state.data != nil ? { form = .add } : nil,
                onReselect: { if $0 == .home { homePath = [] }; if $0 == .transactions { allTime = nil } })
             .ignoresSafeArea(.keyboard)

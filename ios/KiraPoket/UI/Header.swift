@@ -50,7 +50,7 @@ struct KiraHeader: View {
                 HStack(spacing: 10) {
                     LogoTile()
                     Text(verbatim: "KiraPoket")
-                        .font(KiraTheme.font("2xl", .bold))
+                        .font(KiraTheme.font("xl", .semibold))
                         .foregroundStyle(KiraTheme.color("foreground"))
                         .lineLimit(1)
                 }

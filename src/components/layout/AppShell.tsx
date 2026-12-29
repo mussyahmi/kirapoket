@@ -28,6 +28,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAddTransaction } from "@/components/transactions/AddTransactionSheet";
 import { HEADER_GLASS, HEADER_PLAIN, useScrolled } from "@/hooks/useScrolled";
 import { useViewportGap } from "@/hooks/useViewportGap";
+import { TabHome, TabTransactions, TabDebts } from "@/components/layout/TabIcons";
 import { cn } from "@/lib/utils";
 import { canLens, lensMap, LENS_PULL_PX } from "@/lib/glassLens";
 import { LogoMark } from "@/components/common/LogoMark";
@@ -49,9 +50,9 @@ import pkg from "../../../package.json";
 // is what fits beside the add circle on a phone; Budget opens from its card
 // on Home instead, as Accounts does.
 const bottomNavItems = [
-  { href: "/home", label: "Home", icon: HomeIcon },
-  { href: "/transactions", label: "Transactions", icon: ArrowLeftRightIcon },
-  { href: "/debts", label: "Debts", icon: HandCoinsIcon },
+  { href: "/home", label: "Home", icon: HomeIcon, tab: TabHome },
+  { href: "/transactions", label: "Transactions", icon: ArrowLeftRightIcon, tab: TabTransactions },
+  { href: "/debts", label: "Debts", icon: HandCoinsIcon, tab: TabDebts },
 ];
 
 // On the desktop sidebar, where there is room, Budget sits with them.
@@ -238,18 +239,22 @@ export function AppShell({
   const renderNavItem = ({
     href,
     label,
-    icon: Icon,
+    tab: Icon,
   }: (typeof bottomNavItems)[number]) => {
     const active = isActive(href);
     const pillCls = cn(
       // active:scale-95 is the only tap acknowledgement on iOS, where
       // navigator.vibrate does not exist, so the haptic is silently a no-op.
       "relative z-10 flex flex-col items-center justify-center gap-0.5 rounded-full transition-all duration-300 active:scale-95",
-      "h-12 w-full",
+      "size-full",
     );
-    const iconSize = "size-6";
     const labelEl = (
-      <span className="text-2xs font-medium leading-none tracking-tight whitespace-nowrap">
+      <span
+        className={cn(
+          "text-2xs leading-none tracking-tight whitespace-nowrap",
+          active ? "font-semibold" : "font-medium",
+        )}
+      >
         {label}
       </span>
     );
@@ -267,18 +272,16 @@ export function AppShell({
           if (active) return;
           haptic();
         }}
-        className="flex flex-1 min-w-0 items-center justify-center"
+        className="flex h-full flex-1 min-w-0 items-center justify-center"
       >
         <span
           className={cn(pillCls, active ? "text-primary" : "text-foreground")}
         >
-          {/* Active is carried by weight as well as colour, so the two
-              states differ for a colourblind user or in sunlight. */}
+          {/* Solid icons, as MariSolat's bar. Active is carried by the
+              label's weight as well as colour, so the two states differ for
+              a colourblind user or in sunlight. */}
           <span className="relative flex items-center justify-center">
-            <Icon
-              strokeWidth={active ? 2.5 : 2}
-              className={cn("transition-all duration-300", iconSize)}
-            />
+            <Icon className="size-[1.375rem]" />
             {href === "/debts" && unsettledCount > 0 && (
               <span
                 aria-hidden
@@ -403,7 +406,7 @@ export function AppShell({
             className="flex min-w-0 items-center gap-2.5"
           >
             <LogoMark className="size-10" />
-            <span className="truncate text-2xl font-bold leading-none tracking-tight text-foreground">
+            <span className="truncate text-xl font-semibold leading-none tracking-tight text-foreground">
               KiraPoket
             </span>
           </Link>
@@ -559,12 +562,13 @@ export function AppShell({
           // + --vv-gap: lifted back on screen when iOS lays the page out
           // taller than what is visible (useViewportGap).
           bottom:
-            "calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.5rem)) + var(--vv-gap, 0px))",
+            "calc(max(1.25rem, calc(env(safe-area-inset-bottom) + 0.25rem)) + var(--vv-gap, 0px))",
           transition:
             "transform 300ms cubic-bezier(0.34,1.4,0.5,1), opacity 250ms ease",
         }}
         className={cn(
-          "md:hidden fixed inset-x-4 z-50 flex items-end justify-between gap-3 pointer-events-none",
+          // MariSolat's margins: 1.25rem from each side (BarBawah.tsx SISI).
+          "md:hidden fixed inset-x-5 z-50 flex items-center justify-between gap-3 pointer-events-none",
           fullScreenMobile && "hidden",
           // Slide out of the way while the add-transaction sheet is open
           addOpen && "translate-y-[140%] opacity-0",
@@ -593,7 +597,8 @@ export function AppShell({
           aria-label="Main"
           style={{ backdropFilter: lens ? "url(#bar-lens)" : undefined }}
           className={cn(
-            "relative flex h-16 flex-1 min-w-0 items-center overflow-hidden rounded-full px-1 pointer-events-auto",
+            // MariSolat's height, 3.875rem (BarBawah.tsx TINGGI_REM).
+            "relative flex h-[3.875rem] flex-1 min-w-0 items-center overflow-hidden rounded-full p-1 pointer-events-auto",
             // MariSolat's glass: the card colour, blurred and saturated. With
             // the lens (Chromium) the fill is thinner, since the filter bends
             // what is behind; with frost only (Safari) it is thicker, so text

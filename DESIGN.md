@@ -133,8 +133,9 @@ A new screen states its question before it is designed.
 - Corners by role: pills `full`, controls `lg`, cards `xl`, overlays `2xl`.
   Never mix square and rounded.
 - Prefer space or a background change to a border.
-- Outline icons; the selected tab's icon is filled where the icon has a
-  filled form (the house does, the transfer arrows don't).
+- Outline icons, except the bottom bar's tabs: those are solid, as
+  MariSolat's, with the same glyphs on all three clients. Selected is
+  carried by colour and the label's weight.
 
 ### 5. Categories
 

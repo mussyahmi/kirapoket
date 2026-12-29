@@ -57,9 +57,9 @@ struct KiraTabBar: View {
                 } label: {
                     VStack(spacing: 2) {
                         item.icon.renderingMode(.template).resizable().scaledToFit()
-                            .frame(width: 24, height: 24)
-                        // iOS's own 10pt tab label, as Android and the web use.
-                        Text(item.label).font(KiraTheme.font(size: 10, active ? .semibold : .medium))
+                            .frame(width: 22, height: 22)
+                        // MariSolat's 11pt tab label, as Android and the web use.
+                        Text(item.label).font(KiraTheme.font(size: 11, active ? .semibold : .medium))
                             .lineLimit(1)
                     }
                     .foregroundStyle(active ? KiraTheme.color("primary") : KiraTheme.color("foreground"))
