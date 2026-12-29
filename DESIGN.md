@@ -130,8 +130,15 @@ A new screen states its question before it is designed.
   two cards.
 - Flat. Shadows only by elevation (`shadow-e1..e5`), chosen by where the
   thing sits, never by looks. Glass is for the floating bars only.
-- Corners by role: pills `full`, controls `lg`, cards `xl`, overlays `2xl`.
-  Never mix square and rounded.
+- Corners by role: buttons, chips, tabs and search fields are pills;
+  inputs, selects and inner tiles 16px; cards 24px; dialogs and coloured
+  panels 28px; sheet tops 32px. MariSolat's shapes. Never mix square and
+  rounded.
+- Cards have 20px of padding, 16px for dense lists. 16px between cards,
+  24px between sections.
+- Buttons by role: one solid main per screen or sheet, outline secondary,
+  plain-text tertiary. Delete is red text until its own confirm, where it
+  is the solid red main. In a dialog, two choices stack full width.
 - Prefer space or a background change to a border.
 - Outline icons, except the bottom bar's tabs: those are solid, as
   MariSolat's, with the same glyphs on all three clients. Selected is

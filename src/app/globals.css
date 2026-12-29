@@ -492,6 +492,8 @@
                     Left this cycle hero)
      rounded-sheet  32px: bottom sheet top corners
      Never mix square and rounded.
+   Card padding: 20px (p-5), the one step off the ramp, MariSolat's; dense
+     lists keep 16px (Card size="sm").
    Bars: every proportion bar is h-2.
    Touch: interactive controls get a 44px floor via pointer-coarse:.
    Opacity: 5 10 20 30 50 70 90. The codebase still contains older values

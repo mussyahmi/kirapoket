@@ -501,9 +501,9 @@ function MockCard({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-xl bg-card py-4 text-sm text-card-foreground ring-1 ring-foreground/10">
+    <div className="overflow-hidden rounded-card bg-card py-5 text-sm text-card-foreground ring-1 ring-foreground/10">
       {title && (
-        <div className="flex items-start justify-between gap-2 px-4 pb-3">
+        <div className="flex items-start justify-between gap-2 px-5 pb-3">
           <div className="min-w-0">
             <p className="font-heading text-base leading-snug font-medium">
               {title}
@@ -515,7 +515,7 @@ function MockCard({
           {action}
         </div>
       )}
-      <div className="px-4">{children}</div>
+      <div className="px-5">{children}</div>
     </div>
   );
 }
@@ -538,7 +538,7 @@ function MockPageHeader({
 
 function MockOutlineButton({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium">
+    <span className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full border border-border px-3 text-sm font-medium">
       {children}
     </span>
   );
@@ -750,11 +750,11 @@ function TransactionsScreen() {
 
       <div className="space-y-3">
         <div className="flex gap-2">
-          <span className="flex h-9 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 text-sm">
+          <span className="flex h-9 min-w-0 flex-1 items-center justify-between gap-2 rounded-field border border-border bg-background px-3 text-sm">
             <span className="truncate">{CYCLE}</span>
             <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </span>
-          <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium">
+          <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-full border border-border px-3 text-sm font-medium">
             <SlidersHorizontal className="size-3.5" /> Filters
           </span>
         </div>
@@ -776,7 +776,7 @@ function TransactionsScreen() {
               {net}
             </p>
           </div>
-          <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
+          <div className="overflow-hidden rounded-card bg-card ring-1 ring-foreground/10">
             <div className="divide-y divide-border">
               {txs.map(({ name, sub, amount, kind }) => (
                 <div key={name + sub} className="flex items-center gap-3 px-4 py-3">
@@ -835,7 +835,7 @@ function BudgetScreen() {
 
       <MockCard title="This cycle" subtitle={CYCLE}>
         <div className="space-y-3">
-          <div className="overflow-hidden rounded-xl bg-muted/30 dark:bg-muted/50">
+          <div className="overflow-hidden rounded-field bg-muted/30 dark:bg-muted/50">
             <div className="px-3 pt-3 pb-1">
               <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
                 Your plan
@@ -865,7 +865,7 @@ function BudgetScreen() {
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-xl bg-muted/30 dark:bg-muted/50">
+          <div className="overflow-hidden rounded-field bg-muted/30 dark:bg-muted/50">
             <div className="px-3 pt-3 pb-1">
               <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
                 So far this cycle
@@ -1023,7 +1023,7 @@ function MockDebtRow({ debt: d }: { debt: (typeof MOCK_DEBTS)[number] }) {
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-xl bg-card p-3 ring-1 ring-foreground/10",
+        "flex items-start gap-3 rounded-card bg-card p-3 ring-1 ring-foreground/10",
         d.settled && "bg-muted/30 opacity-60",
       )}
     >
@@ -1095,20 +1095,20 @@ function DebtsScreen() {
       <MockPageHeader
         title="Debts"
         action={
-          <span className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground">
+          <span className="inline-flex h-8 shrink-0 items-center gap-2 rounded-full bg-primary px-3 text-sm font-medium text-primary-foreground">
             <Plus className="size-3.5" /> Add
           </span>
         }
       />
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-0.5 rounded-xl bg-card p-3 ring-1 ring-foreground/10">
+        <div className="space-y-0.5 rounded-card bg-card p-3 ring-1 ring-foreground/10">
           <p className="text-xs text-muted-foreground">You owe</p>
           <p className="text-lg font-bold tabular-nums text-danger">
             RM 900.00
           </p>
         </div>
-        <div className="space-y-0.5 rounded-xl bg-card p-3 ring-1 ring-foreground/10">
+        <div className="space-y-0.5 rounded-card bg-card p-3 ring-1 ring-foreground/10">
           <p className="text-xs text-muted-foreground">Owed to you</p>
           <p className="text-lg font-bold tabular-nums text-success">
             RM 240.00
@@ -1291,7 +1291,7 @@ export function MockShowcase() {
             onClick={() => setI(idx)}
             aria-current={idx === i ? "true" : undefined}
             className={cn(
-              "tap-target rounded-lg px-3 py-1.5 text-xs font-medium transition-colors",
+              "tap-target rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
               idx === i
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:text-foreground",

@@ -31,7 +31,7 @@ job every time, so the same shape every time.
 └──────────────────────────────────────────┘
 ```
 
-**1. Identity.** A 32px `rounded-lg` tile holding that entity's own mark, then
+**1. Identity.** A 32px `rounded-field` tile holding that entity's own mark, then
 the name. Accounts put their type icon in it, transactions their direction
 arrow, categories their Needs/Wants/Savings dot. The tile is tinted from the
 same colour as the mark it holds.
@@ -106,8 +106,10 @@ Body is two short paragraphs, in this order:
 The second paragraph is what makes a reversible action feel safe to try. A
 confirm that only lists consequences teaches people to avoid the button.
 
-Footer: Cancel as `outline`, the action itself solid. Destructive actions use
-`destructive-solid` here and only here.
+Footer: two choices stack full width, the action solid on top and Cancel as
+`outline` under it, at every screen width. `DialogFooter` does this, so list
+Cancel first and the action last. Destructive actions use `destructive-solid`
+here and only here.
 
 ---
 

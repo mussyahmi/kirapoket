@@ -75,7 +75,7 @@ export default function PolicyNotice() {
   };
 
   return (
-    <div className="relative rounded-xl border border-border bg-muted/40 p-4">
+    <div className="relative rounded-card border border-border bg-muted/40 p-4">
       <button
         type="button"
         onClick={acknowledge}

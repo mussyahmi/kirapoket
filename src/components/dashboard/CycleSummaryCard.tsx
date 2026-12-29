@@ -139,7 +139,7 @@ export function CycleSummaryCard({
   const hero = heroDelta(remaining, prevRemaining, hasPrev);
   const HeroIcon = hero?.up ? ArrowUpIcon : ArrowDownIcon;
   return (
-    <Card className="overflow-hidden py-0">
+    <Card className="overflow-hidden rounded-panel py-0">
       <CardContent className="p-0">
         {/* Hero, a tinted ground carries the mood so the number itself can
             stay neutral and simply be the biggest thing on the page. */}
@@ -214,7 +214,7 @@ export function CycleSummaryCard({
               >
                 <span
                   className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl",
+                    "flex size-10 shrink-0 items-center justify-center rounded-field",
                     tint,
                   )}
                 >

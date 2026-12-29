@@ -522,9 +522,9 @@ export default function BudgetPage() {
           <Skeleton className="h-3 w-36" />
           <Skeleton className="h-3 w-20" />
         </div>
-        <Skeleton className="h-52 w-full rounded-xl" />
-        <Skeleton className="h-[30rem] w-full rounded-xl" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-52 w-full rounded-card" />
+        <Skeleton className="h-[30rem] w-full rounded-card" />
+        <Skeleton className="h-64 w-full rounded-card" />
       </div>
     );
   }
@@ -566,7 +566,7 @@ export default function BudgetPage() {
             <button
               type="button"
               onClick={() => setSelectedL3(headline.lead.cat)}
-              className="w-full space-y-1 rounded-xl p-6 text-left transition-colors duration-300 hover:bg-muted/50"
+              className="w-full space-y-1 rounded-card p-6 text-left transition-colors duration-300 hover:bg-muted/50"
             >
               <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">
                 {headline.state === "over"
@@ -623,7 +623,7 @@ export default function BudgetPage() {
                   type="button"
                   onClick={() => setRestOpen((o) => !o)}
                   aria-expanded={restOpen}
-                  className="-mx-2 flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                  className="-mx-2 flex min-h-11 items-center gap-2 rounded-field px-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ChevronDownIcon
                     className={cn(
@@ -641,7 +641,7 @@ export default function BudgetPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedL3(item.cat)}
-                          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-muted/50"
+                          className="-mx-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-field px-2 text-left text-sm transition-colors hover:bg-muted/50"
                         >
                           <span className="truncate">{item.cat.name}</span>
                           <span
@@ -664,8 +664,9 @@ export default function BudgetPage() {
         )}
 
         {/* Forecast Summary */}
-        <Card>
-          <CardHeader>
+        {/* Dense rows: 16px, not the card default of 20. */}
+        <Card className="py-4">
+          <CardHeader className="px-4">
             <div className="flex items-center justify-between">
               <CardTitle>Summary</CardTitle>
               <div className="flex items-center gap-2">
@@ -674,7 +675,7 @@ export default function BudgetPage() {
                 <div
                   role="group"
                   aria-label="Which income to use"
-                  className="flex rounded-lg overflow-hidden border border-border text-xs"
+                  className="flex gap-1 rounded-full border border-border p-1 text-xs"
                 >
                   {(
                     [
@@ -688,10 +689,10 @@ export default function BudgetPage() {
                       aria-pressed={mode === m}
                       onClick={() => setMode(m)}
                       className={cn(
-                        "px-3 py-2 transition-colors",
+                        "rounded-full px-3 py-2 transition-colors",
                         mode === m
                           ? "bg-primary text-primary-foreground"
-                          : "bg-background text-muted-foreground hover:bg-muted",
+                          : "text-muted-foreground hover:bg-muted",
                       )}
                     >
                       {label}
@@ -701,7 +702,7 @@ export default function BudgetPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-6 px-4">
             {/* Income display */}
             {mode === "actual" ? (
               <div className="space-y-1">
@@ -852,7 +853,7 @@ export default function BudgetPage() {
             )}
 
             {/* Plan section */}
-            <div className="overflow-hidden rounded-xl bg-muted/30 dark:bg-muted/50">
+            <div className="overflow-hidden rounded-field bg-muted/30 dark:bg-muted/50">
               <div className="px-3 pt-3 pb-1">
                 <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
                   Your plan
@@ -940,7 +941,7 @@ export default function BudgetPage() {
             </div>
 
             {/* Actuals section */}
-            <div className="overflow-hidden rounded-xl bg-muted/30 dark:bg-muted/50">
+            <div className="overflow-hidden rounded-field bg-muted/30 dark:bg-muted/50">
               <div className="px-3 pt-3 pb-1">
                 <span className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
                   So far this cycle
@@ -980,8 +981,9 @@ export default function BudgetPage() {
         </Card>
 
         {/* Category Budgets */}
-        <Card>
-          <CardHeader>
+        {/* Dense rows: 16px, not the card default of 20. */}
+        <Card className="py-4">
+          <CardHeader className="px-4">
             <div className="flex items-center justify-between">
               <CardTitle>Budgets by category</CardTitle>
               <Button
@@ -995,7 +997,7 @@ export default function BudgetPage() {
               </Button>
             </div>
           </CardHeader>
-          <CardContent className="space-y-6">
+          <CardContent className="space-y-6 px-4">
             {!hasBudgets ? (
               <div className="space-y-4">
                 <p className="text-sm text-muted-foreground">
@@ -1039,7 +1041,7 @@ export default function BudgetPage() {
                       aria-label={
                         isExpanded ? `Collapse ${l1.name}` : `Expand ${l1.name}`
                       }
-                      className="flex w-full items-center justify-between gap-2 rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors"
+                      className="flex w-full items-center justify-between gap-2 rounded-field px-1 -mx-1 hover:bg-muted/50 transition-colors"
                     >
                       <div className="flex items-center gap-2">
                         <ChevronDownIcon
@@ -1129,7 +1131,7 @@ export default function BudgetPage() {
                                     `/transactions?category=${l2.id}&from=${startStr}&to=${endStr}`,
                                   )
                                 }
-                                className="flex items-center justify-between gap-2 text-sm rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-full"
+                                className="flex items-center justify-between gap-2 text-sm rounded-field px-1 -mx-1 hover:bg-muted/50 transition-colors w-full"
                               >
                                 <span
                                   className={cn(
@@ -1203,7 +1205,7 @@ export default function BudgetPage() {
                                         key={l3.id}
                                         type="button"
                                         onClick={() => setSelectedL3(l3)}
-                                        className="flex items-center justify-between gap-2 text-xs rounded-lg px-1 -mx-1 hover:bg-muted/50 transition-colors w-full"
+                                        className="flex items-center justify-between gap-2 text-xs rounded-field px-1 -mx-1 hover:bg-muted/50 transition-colors w-full"
                                       >
                                         <span
                                           className={cn(

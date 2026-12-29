@@ -534,7 +534,7 @@ export function TransactionForm({
       return (
         <div
           className={cn(
-            "mt-3 rounded-lg border px-3 py-3 text-sm",
+            "mt-3 rounded-field border px-3 py-3 text-sm",
             short
               ? "border-destructive/40 bg-destructive/5"
               : "border-border bg-muted/40",
@@ -606,7 +606,7 @@ export function TransactionForm({
     return (
       <div
         className={cn(
-          "mt-3 rounded-lg border px-3 py-3 text-sm",
+          "mt-3 rounded-field border px-3 py-3 text-sm",
           short
             ? "border-destructive/40 bg-destructive/5"
             : "border-border bg-muted/40",
@@ -912,7 +912,7 @@ export function TransactionForm({
   const PillSkeletons = ({ widths }: { widths: string[] }) => (
     <div className="flex flex-wrap gap-2">
       {widths.map((w, i) => (
-        <Skeleton key={i} className={cn("h-8 rounded-lg", w)} />
+        <Skeleton key={i} className={cn("h-8 rounded-full", w)} />
       ))}
     </div>
   );
@@ -932,7 +932,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => handleSelectL1(cat.id)}
                 className={cn(
-                  "px-3 py-2 rounded-lg text-sm border transition-colors",
+                  "px-3 py-2 rounded-full text-sm border transition-colors",
                   l1Id === cat.id
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background hover:bg-muted",
@@ -961,7 +961,7 @@ export function TransactionForm({
                 type="button"
                 onClick={() => handleSelectL2(cat.id)}
                 className={cn(
-                  "px-3 py-2 rounded-lg text-sm border transition-colors",
+                  "px-3 py-2 rounded-full text-sm border transition-colors",
                   l2Id === cat.id
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background hover:bg-muted",
@@ -990,7 +990,7 @@ export function TransactionForm({
                   if (next) queueReveal(noteRef);
                 }}
                 className={cn(
-                  "px-3 py-2 rounded-lg text-sm border transition-colors",
+                  "px-3 py-2 rounded-full text-sm border transition-colors",
                   l3Id === cat.id
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-background hover:bg-muted",
@@ -1026,7 +1026,7 @@ export function TransactionForm({
               return (
                 <div
                   className={cn(
-                    "mt-3 rounded-lg border px-3 py-3 text-sm",
+                    "mt-3 rounded-field border px-3 py-3 text-sm",
                     over
                       ? "border-destructive/40 bg-destructive/5"
                       : "border-border bg-muted/40",
@@ -1164,7 +1164,7 @@ export function TransactionForm({
         {/* Type Selector */}
         <div>
           <Label className="mb-2 block">Type</Label>
-          <div className="flex rounded-lg overflow-hidden border border-border">
+          <div className="flex gap-1 rounded-full border border-border p-1">
             {(["expense", "income", "transfer"] as TxType[]).map((type) => (
               <button
                 key={type}
@@ -1181,10 +1181,10 @@ export function TransactionForm({
                   }
                 }}
                 className={cn(
-                  "flex-1 py-2 text-sm font-medium capitalize transition-colors",
+                  "flex-1 rounded-full py-2 text-sm font-medium capitalize transition-colors",
                   txType === type
                     ? "bg-primary text-primary-foreground"
-                    : "bg-background text-muted-foreground hover:bg-muted",
+                    : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {type}
@@ -1233,7 +1233,7 @@ export function TransactionForm({
                       setDebtPerson("Me");
                   }}
                   className={cn(
-                    "px-3 py-2 rounded-lg text-sm border transition-colors",
+                    "px-3 py-2 rounded-full text-sm border transition-colors",
                     incomeSource === src.value
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background hover:bg-muted",
@@ -1258,7 +1258,7 @@ export function TransactionForm({
                 saves logging the same event twice, in two places. */}
             {!isEdit &&
               (incomeSource === "borrowed" || incomeSource === "withdrawn") && (
-                <div className="space-y-2 rounded-xl border border-border p-3">
+                <div className="space-y-2 rounded-field border border-border p-3">
                   <button
                     type="button"
                     role="switch"
@@ -1273,7 +1273,7 @@ export function TransactionForm({
                     </span>
                     <span
                       className={cn(
-                        "shrink-0 rounded-lg border px-3 py-1 text-xs font-medium transition-colors",
+                        "shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                         alsoDebt
                           ? "border-primary bg-primary text-primary-foreground"
                           : "border-border bg-background",
@@ -1323,7 +1323,7 @@ export function TransactionForm({
                                       setDebtPerson(picked ? "" : name)
                                     }
                                     className={cn(
-                                      "rounded-lg border px-2.5 py-1 text-xs transition-colors",
+                                      "rounded-full border px-2.5 py-1 text-xs transition-colors",
                                       picked
                                         ? "border-primary bg-primary text-primary-foreground"
                                         : "border-border bg-background hover:bg-muted",
@@ -1388,7 +1388,7 @@ export function TransactionForm({
                     setShowCalendar(false);
                   }}
                   className={cn(
-                    "rounded-lg border px-3 py-2 text-sm transition-colors",
+                    "rounded-full border px-3 py-2 text-sm transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background hover:bg-muted",
@@ -1406,7 +1406,7 @@ export function TransactionForm({
               }}
               aria-expanded={showCalendar}
               className={cn(
-                "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+                "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition-colors",
                 showCalendar || !isRecentDate
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-background hover:bg-muted",
@@ -1427,7 +1427,7 @@ export function TransactionForm({
               }}
               aria-expanded={showTime}
               className={cn(
-                "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+                "inline-flex items-center gap-2 rounded-full border px-3 py-2 text-sm transition-colors",
                 showTime
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-background hover:bg-muted",
@@ -1455,7 +1455,7 @@ export function TransactionForm({
             // last week clipped off. Natural size went the other way and left
             // a 252px grid adrift in a full-width box. A ceiling gives ~50px
             // days: a comfortable tap target at a calendar's usual shape.
-            <div className="flex justify-center overflow-hidden rounded-xl border border-border bg-background p-1">
+            <div className="flex justify-center overflow-hidden rounded-field border border-border bg-background p-1">
               <Calendar
                 mode="single"
                 selected={selectedDate}
@@ -1494,7 +1494,7 @@ export function TransactionForm({
                     );
                   }}
                   className={cn(
-                    "px-3 py-2 rounded-lg text-sm border transition-colors",
+                    "px-3 py-2 rounded-full text-sm border transition-colors",
                     accountId === a.id
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background hover:bg-muted",
@@ -1521,7 +1521,7 @@ export function TransactionForm({
                     type="button"
                     onClick={() => setToAccountId(a.id)}
                     className={cn(
-                      "px-3 py-2 rounded-lg text-sm border transition-colors",
+                      "px-3 py-2 rounded-full text-sm border transition-colors",
                       toAccountId === a.id
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-background hover:bg-muted",
@@ -1559,7 +1559,7 @@ export function TransactionForm({
                   type="button"
                   onClick={() => setWhose(opt.value)}
                   className={cn(
-                    "px-3 py-2 rounded-lg text-sm border transition-colors",
+                    "px-3 py-2 rounded-full text-sm border transition-colors",
                     whose === opt.value
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-border bg-background hover:bg-muted",
@@ -1631,7 +1631,7 @@ export function TransactionForm({
                   key={n}
                   type="button"
                   onClick={() => setNote(n)}
-                  className="max-w-full truncate rounded-lg border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted"
+                  className="max-w-full truncate rounded-full border border-border bg-background px-3 py-2 text-sm transition-colors hover:bg-muted"
                 >
                   {n}
                 </button>

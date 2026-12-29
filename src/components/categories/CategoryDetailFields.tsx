@@ -43,17 +43,17 @@ export function CategoryDetailFields<T extends CategoryDetails>({
       <div className="space-y-3">
         <div className="space-y-2">
           <Label>Budget (optional)</Label>
-          <div className="flex overflow-hidden rounded-lg border border-border">
+          <div className="flex gap-1 rounded-full border border-border p-1">
             {(["cycle", "daily"] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => set({ budgetType: t } as Partial<T>)}
                 className={cn(
-                  "flex-1 py-2 text-sm font-medium transition-colors",
+                  "flex-1 rounded-full py-2 text-sm font-medium transition-colors",
                   form.budgetType === t
                     ? "bg-primary text-primary-foreground"
-                    : "bg-background text-muted-foreground hover:bg-muted",
+                    : "text-muted-foreground hover:bg-muted",
                 )}
               >
                 {t === "cycle" ? "Whole cycle" : "Per day"}

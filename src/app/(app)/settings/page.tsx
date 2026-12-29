@@ -315,8 +315,8 @@ function SettingsPage() {
           <div className="min-w-0 flex-1">
             {loadingProfile ? (
               <div className="space-y-2">
-                <div className="h-4 w-32 rounded-lg bg-muted animate-pulse" />
-                <div className="h-3 w-44 rounded-lg bg-muted animate-pulse" />
+                <div className="h-4 w-32 rounded-full bg-muted animate-pulse" />
+                <div className="h-3 w-44 rounded-full bg-muted animate-pulse" />
               </div>
             ) : (
               <>
@@ -342,7 +342,7 @@ function SettingsPage() {
             type="button"
             onClick={() => setSignOutDialogOpen(true)}
             title="Sign out"
-            className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+            className="shrink-0 rounded-full p-2 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
           >
             <LogOutIcon className="size-4" />
           </button>
@@ -371,7 +371,7 @@ function SettingsPage() {
                   handleSelectDay(day);
                 }}
                 className={cn(
-                  "h-9 pointer-coarse:h-11 rounded-lg text-sm font-medium transition-all",
+                  "h-9 pointer-coarse:h-11 rounded-field text-sm font-medium transition-all",
                   salaryDay === day
                     ? "bg-primary text-primary-foreground shadow-e1 scale-105"
                     : isReadOnly
@@ -410,7 +410,7 @@ function SettingsPage() {
                   type="button"
                   onClick={() => setTheme(value)}
                   className={cn(
-                    "relative overflow-hidden rounded-xl border-2 p-3 text-left transition-all",
+                    "relative overflow-hidden rounded-field border-2 p-3 text-left transition-all",
                     resolvedTheme === value
                       ? "border-primary"
                       : "border-border hover:border-border/80 hover:bg-muted/40",
@@ -418,7 +418,7 @@ function SettingsPage() {
                 >
                   <div
                     className={cn(
-                      "mb-2 h-10 rounded-lg border",
+                      "mb-2 h-10 rounded-field border",
                       value === "light"
                         ? "bg-white border-zinc-200"
                         : "bg-zinc-900 border-zinc-700",
@@ -452,7 +452,7 @@ function SettingsPage() {
               {THEME_OPTIONS.map(({ label }) => (
                 <div
                   key={label}
-                  className="h-20 rounded-xl border-2 border-border bg-muted animate-pulse"
+                  className="h-20 rounded-field border-2 border-border bg-muted animate-pulse"
                 />
               ))}
             </div>
@@ -472,7 +472,7 @@ function SettingsPage() {
             aria-checked={confirmBeforeSaving}
             onClick={handleToggleConfirm}
             disabled={isReadOnly}
-            className="w-full flex items-center justify-between rounded-xl border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50 disabled:opacity-50"
+            className="w-full flex items-center justify-between rounded-field border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50 disabled:opacity-50"
           >
             <div className="flex items-center gap-3">
               <ClipboardCheckIcon
@@ -591,7 +591,7 @@ function SettingsPage() {
 
           {partnership?.status === "pending" && (
             <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-xl bg-warning-soft border border-warning/30 px-4 py-3">
+              <div className="flex items-center gap-3 rounded-field bg-warning-soft border border-warning/30 px-4 py-3">
                 <span className="size-2 rounded-full bg-warning animate-pulse shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-warning-strong">
@@ -620,7 +620,7 @@ function SettingsPage() {
 
           {partnership?.status === "active" && (
             <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-xl bg-success-soft border border-success/25 px-4 py-3">
+              <div className="flex items-center gap-3 rounded-field bg-success-soft border border-success/25 px-4 py-3">
                 <CheckCircle2Icon className="size-4 text-success shrink-0" />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-success-strong">
@@ -684,9 +684,9 @@ function SettingsPage() {
       <Card className="py-0">
         <Link
           href="/whats-new"
-          className="flex items-center gap-3 px-4 py-4 transition-colors hover:bg-muted/50"
+          className="flex items-center gap-3 p-5 transition-colors hover:bg-muted/50"
         >
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
             <GiftIcon className="size-5" />
           </span>
           <span className="min-w-0 flex-1">
@@ -713,7 +713,7 @@ function SettingsPage() {
             href="https://marisolat.web.app"
             target="_blank"
             rel="noopener noreferrer"
-            className="group w-full flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50"
+            className="group w-full flex items-center justify-between gap-3 rounded-field border border-border bg-muted/30 px-4 py-3 text-left transition-colors hover:bg-muted/50"
           >
             <div className="flex items-center gap-3 min-w-0">
               {/* MariSolat's maskable icon (full-bleed, copied from its
@@ -727,7 +727,7 @@ function SettingsPage() {
                 alt=""
                 width={36}
                 height={36}
-                className="size-9 shrink-0 rounded-lg"
+                className="size-9 shrink-0 rounded-field"
               />
               <div className="min-w-0">
                 <p className="text-sm font-medium">MariSolat</p>
@@ -791,11 +791,11 @@ function SettingsPage() {
       <Dialog open={avatarLightbox} onOpenChange={setAvatarLightbox}>
         <DialogContent className="p-0 border-0 bg-transparent shadow-none max-w-xs">
           {avatarSrc && (
-            <div className="relative overflow-hidden rounded-2xl">
+            <div className="relative overflow-hidden rounded-panel">
               <img src={avatarSrc} alt="" className="w-full object-cover" />
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-2xl shadow-[inset_0_0_0_1px_rgb(0_0_0/0.10)]"
+                className="pointer-events-none absolute inset-0 rounded-panel shadow-[inset_0_0_0_1px_rgb(0_0_0/0.10)]"
               />
             </div>
           )}
@@ -810,7 +810,7 @@ function SettingsPage() {
       >
         <SheetContent
           side="bottom"
-          className="rounded-t-2xl p-0 sm:mx-auto sm:max-w-md"
+          className="rounded-t-sheet p-0 sm:mx-auto sm:max-w-md"
         >
           <SheetHeader className="border-b shrink-0">
             <SheetTitle>Edit profile</SheetTitle>

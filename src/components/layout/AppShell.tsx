@@ -322,7 +322,7 @@ export function AppShell({
             <button
               type="button"
               onClick={openAdd}
-              className="flex w-full items-center gap-3 rounded-lg bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-e1 transition-colors hover:bg-primary/90 active:scale-[0.98]"
+              className="flex w-full items-center gap-3 rounded-full bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-e1 transition-colors hover:bg-primary/90 active:scale-[0.98]"
             >
               <PlusIcon className="size-4 shrink-0" strokeWidth={2.5} />
               Add Transaction
@@ -336,7 +336,7 @@ export function AppShell({
                 key={href}
                 href={href}
                 className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium transition-colors",
                   // Tinted, not solid: Add Transaction above is the one solid
                   // primary in the sidebar. Dark text stays readable on the
                   // tint; the orange icon carries the colour.
@@ -364,7 +364,7 @@ export function AppShell({
             <Link
               href="/admin"
               className={cn(
-                "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                "flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium transition-colors",
                 isActive("/admin")
                   ? "bg-primary/10 font-semibold text-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -375,8 +375,8 @@ export function AppShell({
             </Link>
           )}
           <div className="pt-2 mt-1 border-t border-border space-y-0.5">
-            <FeedbackButton className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium w-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors" />
-            <SupportButton className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium w-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors" />
+            <FeedbackButton className="flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium w-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors" />
+            <SupportButton className="flex items-center gap-3 rounded-full px-3 py-2 text-sm font-medium w-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors" />
           </div>
         </nav>
         <div className="px-4 py-3 border-t border-border">
@@ -468,7 +468,7 @@ export function AppShell({
                 </DialogDescription>
                 {me && (
                   // A label, not a button, as MariSolat's.
-                  <div className="flex items-center gap-3 rounded-2xl bg-muted/60 p-3">
+                  <div className="flex items-center gap-3 rounded-card bg-muted/60 p-3">
                     <AccountAvatar photo={me.photo} initial={me.initial} className="size-10 text-base" />
                     <div className="min-w-0 flex-1">
                       {me.name && (
@@ -480,11 +480,11 @@ export function AppShell({
                     </div>
                   </div>
                 )}
-                <ul className="rounded-2xl bg-muted/60 p-1">
+                <ul className="rounded-card bg-muted/60 p-1">
                   {phonePageItems.map(({ href, label, icon: Icon }) => (
                     <li key={href}>
-                      <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-field p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                           <Icon className="size-[18px]" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">{label}</span>
@@ -493,11 +493,11 @@ export function AppShell({
                     </li>
                   ))}
                 </ul>
-                <ul className="rounded-2xl bg-muted/60 p-1">
+                <ul className="rounded-card bg-muted/60 p-1">
                   {phoneAppItems.map(({ href, label, icon: Icon }) => (
                     <li key={href}>
-                      <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Link href={href} onClick={() => setMenuOpen(false)} className={cn("flex min-h-11 w-full items-center gap-3 rounded-field p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted", isActive(href) && "text-primary")}>
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                           <Icon className="size-[18px]" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">{label}</span>
@@ -507,8 +507,8 @@ export function AppShell({
                   ))}
                   {isAdmin && (
                     <li>
-                      <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
-                        <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-warning/15 text-warning-strong">
+                      <Link href="/admin" onClick={() => setMenuOpen(false)} className="flex min-h-11 w-full items-center gap-3 rounded-field p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-warning/15 text-warning-strong">
                           <ShieldAlertIcon className="size-[18px]" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">Admin</span>
@@ -517,8 +517,8 @@ export function AppShell({
                     </li>
                   )}
                   <li>
-                    <button type="button" onClick={() => setFeedbackOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <button type="button" onClick={() => setFeedbackOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-field p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                         <MessageSquareIcon className="size-[18px]" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">Give feedback</span>
@@ -526,8 +526,8 @@ export function AppShell({
                     </button>
                   </li>
                   <li>
-                    <button type="button" onClick={() => setSupportOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-2xl p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <button type="button" onClick={() => setSupportOpen(true)} className="flex min-h-11 w-full items-center gap-3 rounded-field p-2 text-left text-base font-semibold text-foreground transition-colors hover:bg-muted active:bg-muted">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-field bg-primary/10 text-primary">
                         <CoffeeIcon className="size-[18px]" aria-hidden />
                       </span>
                       <span className="min-w-0 flex-1">Buy me a coffee</span>

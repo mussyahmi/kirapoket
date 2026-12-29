@@ -17,7 +17,7 @@ export default function OfflinePage() {
       </div>
       <a
         href="/home"
-        className="inline-flex h-11 items-center justify-center rounded-lg bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-e1"
+        className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground shadow-e1"
       >
         Go to dashboard
       </a>

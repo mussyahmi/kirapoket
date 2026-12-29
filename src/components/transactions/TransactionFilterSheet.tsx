@@ -48,7 +48,7 @@ function Pill({
       aria-pressed={selected}
       onClick={onClick}
       className={cn(
-        "inline-flex items-center gap-2 px-3 py-2 pointer-coarse:min-h-11 rounded-lg text-sm border transition-colors",
+        "inline-flex items-center gap-2 px-3 py-2 pointer-coarse:min-h-11 rounded-full text-sm border transition-colors",
         selected
           ? "border-primary bg-primary text-primary-foreground"
           : "border-border bg-background hover:bg-muted",
@@ -102,7 +102,7 @@ export function TransactionFilterSheet({
         // Same shape as the add-transaction sheet: full-screen on mobile
         // (covering the app header), a regular bottom sheet from sm up.
         // z-[65] clears the mobile header (z-60) and the floating nav (z-50).
-        className="z-[65] h-dvh! max-h-none gap-0 rounded-none p-0 sm:h-auto! sm:max-h-[92vh] sm:rounded-t-2xl sm:mx-auto sm:max-w-xl"
+        className="z-[65] h-dvh! max-h-none gap-0 rounded-none p-0 sm:h-auto! sm:max-h-[92vh] sm:rounded-t-sheet sm:mx-auto sm:max-w-xl"
       >
         <FilterBody
           key={session}
@@ -171,7 +171,7 @@ function FilterBody({
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-6">
         {/* Search */}
-        <label className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+        <label className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-full border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
           <SearchIcon className="size-4 shrink-0 text-muted-foreground" />
           <input
             type="search"
@@ -368,7 +368,7 @@ function FilterBody({
             {(["from", "to"] as const).map((k) => (
               <label
                 key={k}
-                className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-lg border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
+                className="flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-field border border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50"
               >
                 <span className="text-xs text-muted-foreground shrink-0">
                   {k === "from" ? "From" : "To"}
