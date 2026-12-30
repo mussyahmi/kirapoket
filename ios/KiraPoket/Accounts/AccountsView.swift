@@ -195,14 +195,14 @@ struct AccountsView: View {
             if archived {
                 VStack(spacing: 0) {
                     ForEach(Array(accounts.enumerated()), id: \.element.id) { i, a in
-                        if i > 0 { Divider().padding(.horizontal, space.lg) }
+                        if i > 0 { Divider().padding(.horizontal, KiraTheme.cardPadding) }
                         row(a, archived: true, grip: nil)
                     }
                 }
             } else {
                 // Active rows carry the grip; archived rows have none, as the web.
                 Reorderable(items: accounts, onReorder: reorder) { a, grip in
-                    if a.id != accounts.first?.id { Divider().padding(.horizontal, space.lg) }
+                    if a.id != accounts.first?.id { Divider().padding(.horizontal, KiraTheme.cardPadding) }
                     row(a, archived: false, grip: grip)
                 }
             }
@@ -216,7 +216,7 @@ struct AccountsView: View {
             Button { detail = a } label: {
                 HStack(spacing: space.md) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 8).fill(accountWash(a.type))
+                        RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous).fill(accountWash(a.type))
                         Image(systemName: typeSymbol(a.type)).font(.system(size: 15, weight: .medium))
                             .foregroundStyle(accountColor(a.type))
                     }
@@ -229,8 +229,8 @@ struct AccountsView: View {
                     Spacer(minLength: space.sm)
                     Text(summaryMoney(a.balance)).font(KiraTheme.font("sm", .semibold))
                 }
-                .padding(.leading, grip == nil ? space.lg : space.xs)
-                .padding(.trailing, space.lg)
+                .padding(.leading, grip == nil ? KiraTheme.cardPadding : space.xs)
+                .padding(.trailing, KiraTheme.cardPadding)
                 .padding(.vertical, space.sm)
                 .frame(minHeight: 56)
                 .contentShape(Rectangle())

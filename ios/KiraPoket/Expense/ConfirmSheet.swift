@@ -92,13 +92,13 @@ struct ConfirmSheet: View {
                     Button(action: onCancel) {
                         Text("Cancel").font(KiraTheme.font("sm", .semibold)).frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                     }
-                    .buttonStyle(.bordered).disabled(saving)
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(saving)
                     Button(action: onSave) {
                         // Saving past zero is allowed, and the button says so.
                         Text(saving ? "Saving…" : anyShort ? "Save anyway" : "Save")
                             .font(KiraTheme.font("sm", .semibold)).foregroundStyle(KiraTheme.color("primary-foreground")).frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                     }
-                    .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary")).disabled(saving)
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary")).disabled(saving)
                 }
             }
             .padding(space.xl)
@@ -126,7 +126,7 @@ private struct Panel<Content: View>: View {
         VStack(alignment: .leading, spacing: KiraTheme.spacing.sm) { content }
             .padding(KiraTheme.spacing.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tint ?? KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: 12))
+            .background(tint ?? KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
     }
 }
 

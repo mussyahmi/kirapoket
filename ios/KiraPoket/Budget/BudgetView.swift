@@ -149,16 +149,19 @@ struct BudgetView: View {
         let leftToSpend = income - plan.totalSpent
         let incomeWord = mode == .actual ? "income received" : "expected income"
 
-        return KiraCard {
-            KiraCardTitle(text: "Summary") {
-                HStack(spacing: space.sm) {
-                    Text("Income").font(KiraTheme.font("xs")).muted().fixedSize()
-                    Picker("Which income to use", selection: Binding(get: { mode }, set: { modeChoice = $0 })) {
-                        Text("Received").tag(IncomeMode.actual)
-                        Text("Expected").tag(IncomeMode.forecast)
+        return KiraCard(dense: true) {
+            // The switch drops under the title when large text leaves no room.
+            ViewThatFits(in: .horizontal) {
+                KiraCardTitle(text: "Summary") {
+                    HStack(spacing: space.sm) {
+                        Text("Income").font(KiraTheme.font("xs")).muted().fixedSize()
+                        incomeSwitch(mode, fills: false)
                     }
-                    .pickerStyle(.segmented)
-                    .fixedSize()
+                }
+                VStack(alignment: .leading, spacing: space.sm) {
+                    KiraCardTitle("Summary")
+                    Text("Income").font(KiraTheme.font("xs")).muted()
+                    incomeSwitch(mode, fills: true)
                 }
             }
             VStack(alignment: .leading, spacing: space.xl) {
@@ -224,6 +227,11 @@ struct BudgetView: View {
         }
     }
 
+    private func incomeSwitch(_ mode: IncomeMode, fills: Bool) -> some View {
+        PillSegmented("Which income to use", options: [(.actual, "Received"), (.forecast, "Expected")],
+                      selected: mode, height: 32, inset: space.xxs, step: "xs", fills: fills) { modeChoice = $0 }
+    }
+
     private func explain(_ key: String, _ label: String, _ amount: String, tone: String, strong: Bool = false,
                          info: String) -> some View {
         let open = openInfo == key
@@ -260,7 +268,7 @@ struct BudgetView: View {
         }
         .padding(space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(KiraTheme.color("muted").opacity(0.5), in: RoundedRectangle(cornerRadius: KiraTheme.radius("lg"), style: .continuous))
+        .background(KiraTheme.color("muted").opacity(0.5), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
     }
 
     private func note(_ text: String) -> some View {
@@ -271,7 +279,7 @@ struct BudgetView: View {
 
     private func treeCard(_ tree: [BudgetRoot], hasBudgets: Bool) -> some View {
         let open = openRoots ?? Set([largestRoot(tree)].compactMap { $0 })
-        return KiraCard {
+        return KiraCard(dense: true) {
             KiraCardTitle("Budgets by category")
             if !hasBudgets {
                 VStack(alignment: .leading, spacing: space.sm) {

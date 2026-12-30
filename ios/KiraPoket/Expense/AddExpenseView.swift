@@ -19,12 +19,9 @@ struct AddExpenseView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: space.xl) {
-                        Picker("Type", selection: Binding(get: { form.type }, set: { model.setType($0) })) {
-                            Text("Expense").tag(TxType.expense)
-                            Text("Income").tag(TxType.income)
-                            Text("Transfer").tag(TxType.transfer)
-                        }
-                        .pickerStyle(.segmented)
+                        PillSegmented("Type",
+                                      options: [(.expense, "Expense"), (.income, "Income"), (.transfer, "Transfer")],
+                                      selected: form.type, height: 40) { model.setType($0) }
 
                         FormSection("Amount (RM)") {
                             TextField("0.00", text: Binding(get: { form.amount }, set: { model.setAmount($0) }))
@@ -228,7 +225,7 @@ struct AddExpenseView: View {
                     .foregroundStyle(KiraTheme.color("primary-foreground"))
                     .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
             }
-            .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
             .disabled(form.saving)
         }
         .padding(.horizontal, space.xl).padding(.vertical, space.md)
@@ -357,8 +354,8 @@ extension View {
         font(KiraTheme.font("base"))
             .padding(.horizontal, KiraTheme.spacing.md)
             .frame(minHeight: KiraTheme.touchTarget)
-            .background(KiraTheme.color("card"), in: RoundedRectangle(cornerRadius: KiraTheme.radius("md")))
-            .overlay(RoundedRectangle(cornerRadius: KiraTheme.radius("md")).strokeBorder(KiraTheme.color("input")))
+            .background(KiraTheme.color("card"), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous).strokeBorder(KiraTheme.color("input")))
     }
 }
 

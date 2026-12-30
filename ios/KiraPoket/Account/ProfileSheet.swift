@@ -81,7 +81,7 @@ struct ProfileSheet: View {
                 Spacer(minLength: 0)
             }
             .padding(12)
-            .background(tint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(tint, in: RoundedRectangle(cornerRadius: KiraTheme.cardRadius, style: .continuous))
 
             VStack(spacing: 0) {
                 row("Accounts", "wallet.bifold", onAccounts)
@@ -89,7 +89,7 @@ struct ProfileSheet: View {
                 row("Categories", "tag", onCategories)
             }
             .padding(4)
-            .background(tint, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(tint, in: RoundedRectangle(cornerRadius: KiraTheme.cardRadius, style: .continuous))
 
             Button {
                 dismiss()
@@ -123,7 +123,7 @@ struct ProfileSheet: View {
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(KiraTheme.color("primary"))
                     .frame(width: 36, height: 36)
-                    .background(KiraTheme.color("primary").opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(KiraTheme.color("primary").opacity(0.1), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
                 Text(label).font(KiraTheme.font("base", .semibold))
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")

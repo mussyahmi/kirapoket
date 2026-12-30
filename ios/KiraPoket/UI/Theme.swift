@@ -38,8 +38,20 @@ enum KiraTheme {
         return r
     }
 
+    // Corners by role (DESIGN.md, Surfaces). Buttons, chips and segmented
+    // controls are Capsules and need no number.
+
+    /// Inputs, inner tiles, and rows and cells inside a card.
+    static var fieldRadius: CGFloat { radius("field") }
     /// Cards, as Android's MaterialTheme.shapes.medium.
-    static var cardRadius: CGFloat { radius("xl") }
+    static var cardRadius: CGFloat { radius("card") }
+    /// The Left this cycle panel.
+    static var panelRadius: CGFloat { radius("panel") }
+    /// A sheet's top corners.
+    static var sheetRadius: CGFloat { radius("sheet") }
+
+    /// The web's `py-5 px-5`: between two steps of the spacing ramp.
+    static let cardPadding: CGFloat = 20
 
     /// Apple's 44pt floor, which is also the web's 44px. Android alone uses 48.
     static let touchTarget: CGFloat = 44
@@ -114,7 +126,7 @@ private struct FrostedSheet: ViewModifier {
         if #available(iOS 26.0, *) {
             content.background { Color(uiColor: .systemBackground).opacity(0.45).ignoresSafeArea() }
         } else {
-            content.presentationBackground(.regularMaterial).presentationCornerRadius(32)
+            content.presentationBackground(.regularMaterial).presentationCornerRadius(KiraTheme.sheetRadius)
         }
     }
 }

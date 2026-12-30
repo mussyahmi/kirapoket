@@ -128,8 +128,8 @@ struct TransactionsView: View {
                             .buttonStyle(.plain)
                         }
                     }
-                    .background(KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: KiraTheme.cardRadius))
-                    .clipShape(RoundedRectangle(cornerRadius: KiraTheme.cardRadius))
+                    .background(KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: KiraTheme.cardRadius, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: KiraTheme.cardRadius, style: .continuous))
                 }
             }
             .padding(.horizontal, space.lg)

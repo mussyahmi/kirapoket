@@ -26,7 +26,7 @@ struct CategoryItemSheet: View {
                 HStack(spacing: space.md) {
                     Circle().fill(color).frame(width: 10, height: 10)
                         .frame(width: 32, height: 32)
-                        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 8))
+                        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
                     Text(item.name).font(KiraTheme.font("base", .medium))
                 }
                 CategoryDetailRows(item: item, cycle: cycle, spent: spent)
@@ -37,7 +37,7 @@ struct CategoryItemSheet: View {
                                 .foregroundStyle(KiraTheme.color("primary-foreground"))
                                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                         }
-                        .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
                         OutlineButton(label: "Edit", symbol: "pencil", action: onEdit)
                     }
                     Divider()
@@ -164,7 +164,7 @@ struct SheetPanel<Content: View>: View {
         VStack(alignment: .leading, spacing: spacing) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, KiraTheme.spacing.lg).padding(.vertical, KiraTheme.spacing.md)
-            .background(KiraTheme.color("muted").opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+            .background(KiraTheme.color("muted").opacity(0.5), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
     }
 }
 
@@ -190,8 +190,8 @@ struct OutlineButton: View {
             .font(KiraTheme.font("sm", .medium))
             .foregroundStyle(KiraTheme.color("foreground"))
             .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
-            .overlay(RoundedRectangle(cornerRadius: KiraTheme.radius("lg")).strokeBorder(KiraTheme.color("border")))
-            .contentShape(Rectangle())
+            .overlay(Capsule().strokeBorder(KiraTheme.color("border")))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
     }
@@ -210,6 +210,7 @@ struct SolidButton: View {
                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
         .tint(destructive ? KiraTheme.color("destructive") : KiraTheme.color("primary"))
         .disabled(!enabled)
     }
@@ -266,12 +267,8 @@ struct CategoryFormSheet: View {
                 }
                 if request.level == 1 && request.editing == nil {
                     Field("Type") {
-                        Picker("Type", selection: Binding(get: { type ?? "needs" }, set: { type = $0 })) {
-                            Text("Needs").tag("needs")
-                            Text("Wants").tag("wants")
-                            Text("Savings").tag("savings")
-                        }
-                        .pickerStyle(.segmented)
+                        PillSegmented("Type", options: [("needs", "Needs"), ("wants", "Wants"), ("savings", "Savings")],
+                                      selected: type ?? "needs") { type = $0 }
                     }
                 }
                 if request.level == 3 { itemFields }
@@ -295,11 +292,8 @@ struct CategoryFormSheet: View {
 
     @ViewBuilder private var itemFields: some View {
         Field("Budget (optional)") {
-            Picker("Budget", selection: $form.budgetType) {
-                Text("Whole cycle").tag("cycle")
-                Text("Per day").tag("daily")
-            }
-            .pickerStyle(.segmented)
+            PillSegmented("Budget", options: [("cycle", "Whole cycle"), ("daily", "Per day")],
+                          selected: form.budgetType) { form.budgetType = $0 }
             Hint(form.budgetType == "cycle" ? "One amount for the whole cycle, like RM400 for groceries."
                  : "An amount for each day you pick, like RM15 for lunch on workdays.")
         }
@@ -399,8 +393,8 @@ private struct WeekdayPicker: View {
                         Text(short).font(KiraTheme.font("xs", .medium))
                             .foregroundStyle(on ? KiraTheme.color("primary-foreground") : KiraTheme.color("muted-foreground"))
                             .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
-                            .background(on ? KiraTheme.color("primary") : .clear, in: RoundedRectangle(cornerRadius: 8))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? .clear : KiraTheme.color("border")))
+                            .background(on ? KiraTheme.color("primary") : .clear, in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
+                            .overlay(RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous).strokeBorder(on ? .clear : KiraTheme.color("border")))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -418,7 +412,7 @@ private struct WeekdayPicker: View {
                     if amount > 0 { Text(formatRinggit(amount * Double(count))).font(KiraTheme.font("sm", .semibold)) }
                 }
                 .padding(.horizontal, space.md).padding(.vertical, space.sm)
-                .background(KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: 8))
+                .background(KiraTheme.color("muted"), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
             }
             Hint("Repeats every cycle. The number of days is counted again each time.")
         }

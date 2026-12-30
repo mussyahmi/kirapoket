@@ -23,7 +23,7 @@ struct AccountSheet: View {
                     Image(systemName: typeSymbol(account.type)).font(.system(size: 14, weight: .medium))
                         .foregroundStyle(accountColor(account.type))
                         .frame(width: 32, height: 32)
-                        .background(accountWash(account.type), in: RoundedRectangle(cornerRadius: 8))
+                        .background(accountWash(account.type), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
                     Text(account.name).font(KiraTheme.font("base", .medium))
                 }
                 SheetPanel {
@@ -53,7 +53,7 @@ struct AccountSheet: View {
                                 .foregroundStyle(KiraTheme.color("primary-foreground"))
                                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                         }
-                        .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
                         OutlineButton(label: "Edit", symbol: "pencil", action: onEdit)
                     }
                     Divider()
@@ -126,9 +126,9 @@ struct AccountFormSheet: View {
                                 Text(label).font(KiraTheme.font("sm", .medium))
                                     .foregroundStyle(on ? KiraTheme.color("primary-foreground") : KiraTheme.color("muted-foreground"))
                                     .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
-                                    .background(on ? KiraTheme.color("primary") : .clear, in: RoundedRectangle(cornerRadius: 8))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? .clear : KiraTheme.color("border")))
-                                    .contentShape(Rectangle())
+                                    .background(on ? KiraTheme.color("primary") : .clear, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(on ? .clear : KiraTheme.color("border")))
+                                    .contentShape(Capsule())
                             }
                             .buttonStyle(.plain)
                             .accessibilityAddTraits(on ? .isSelected : [])

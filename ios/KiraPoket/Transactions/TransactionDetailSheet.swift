@@ -24,14 +24,14 @@ struct TransactionDetailSheet: View {
                     Image(systemName: style.symbol).font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(style.strong)
                         .frame(width: 32, height: 32)
-                        .background(style.soft, in: RoundedRectangle(cornerRadius: 8))
+                        .background(style.soft, in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
                     Text(txRowTitle(tx, categories)).font(KiraTheme.font("base", .medium))
                 }
 
                 // 2. The one number.
                 Text(txRowAmount(tx)).font(KiraTheme.font("2xl", .bold)).foregroundStyle(style.strong)
                     .frame(maxWidth: .infinity).padding(.vertical, space.lg)
-                    .background(style.soft, in: RoundedRectangle(cornerRadius: 8))
+                    .background(style.soft, in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
 
                 // 3. Supporting facts, labelled by an icon rather than a word.
                 VStack(alignment: .leading, spacing: space.md) {
@@ -59,9 +59,8 @@ struct TransactionDetailSheet: View {
                                         .foregroundStyle(KiraTheme.color("foreground"))
                                         .padding(.horizontal, space.md)
                                         .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
-                                        .overlay(RoundedRectangle(cornerRadius: KiraTheme.radius("lg"))
-                                            .strokeBorder(KiraTheme.color("border")))
-                                        .contentShape(Rectangle())
+                                        .overlay(Capsule().strokeBorder(KiraTheme.color("border")))
+                                        .contentShape(Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -71,7 +70,7 @@ struct TransactionDetailSheet: View {
                                         .foregroundStyle(KiraTheme.color("primary-foreground"))
                                         .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                                 }
-                                .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+                                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
                             }
                         }
                     }

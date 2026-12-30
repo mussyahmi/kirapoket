@@ -392,7 +392,7 @@ private struct EmptyCategories: View {
                     .padding(.horizontal, space.lg)
                     .frame(minHeight: KiraTheme.touchTarget)
             }
-            .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, space.xxxl)

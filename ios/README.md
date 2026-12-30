@@ -43,7 +43,7 @@ Debug builds accept launch arguments for looking at screens without signing
 in. `-KiraDemo` runs on made-up data and writes nothing. `-KiraTransactions`
 opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
 `-KiraSeeAllFirst` narrows the list to the newest categorised expense's category,
-`-KiraAdd` opens the form, `-KiraPick` picks its first account and category
+`-KiraAdd` opens the form, `-KiraProfile` opens the account sheet, `-KiraPick` picks its first account and category
 path and stops (never saves), `-KiraReview` fills it and opens the confirm step,
 and `-KiraScrolled` scrolls Home to the end. With `-KiraDemo`,
 `-KiraEditFirst` opens the form on the newest row.

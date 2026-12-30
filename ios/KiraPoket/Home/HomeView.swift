@@ -22,7 +22,7 @@ struct HomeView: View {
                     Text(error).font(KiraTheme.font("sm")).foregroundStyle(KiraTheme.color("danger-strong"))
                         .multilineTextAlignment(.center)
                     Button { Task { await model.retry(uid: uid) } } label: { Text("Try again").font(KiraTheme.font("sm", .medium)) }
-                        .buttonStyle(.borderedProminent).tint(KiraTheme.color("primary"))
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
                         .frame(minHeight: KiraTheme.touchTarget)
                 }
                 .padding(KiraTheme.spacing.xl)

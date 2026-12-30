@@ -100,6 +100,7 @@ struct RootView: View {
             if CommandLine.arguments.contains("-KiraBudget") { homePath = [.budget] }
             if CommandLine.arguments.contains("-KiraAccounts") { homePath = [.accounts] }
             if CommandLine.arguments.contains("-KiraCategories") { homePath = [.categories] }
+            if CommandLine.arguments.contains("-KiraProfile") { showAccount = true }
         }
         .onChange(of: home.state.data != nil) { _, loaded in
             if loaded && CommandLine.arguments.contains("-KiraAdd") { form = .add }

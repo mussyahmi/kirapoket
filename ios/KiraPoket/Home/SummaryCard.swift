@@ -13,7 +13,8 @@ struct SummaryCard: View {
 
     var body: some View {
         let positive = figures.remaining >= 0
-        KiraCard(padding: 0) {
+        // The coloured hero panel: the panel corner, where a card has its own.
+        KiraCard(padding: 0, radius: KiraTheme.panelRadius) {
             VStack(spacing: 0) {
                 hero(positive: positive)
                 Divider().overlay(KiraTheme.color("border"))
@@ -105,7 +106,7 @@ private struct Tile: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(KiraTheme.color("\(role)-strong"))
                 .frame(width: 40, height: 40)
-                .background(KiraTheme.color("\(role)-soft"), in: RoundedRectangle(cornerRadius: KiraTheme.cardRadius, style: .continuous))
+                .background(KiraTheme.color("\(role)-soft"), in: RoundedRectangle(cornerRadius: KiraTheme.fieldRadius, style: .continuous))
             VStack(spacing: 0) {
                 Text(label).font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("muted-foreground"))
                 Text(summaryMoney(value)).font(KiraTheme.font("base", .semibold)).foregroundStyle(KiraTheme.color(role))
