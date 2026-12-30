@@ -212,6 +212,7 @@ A new screen states its question before it is designed.
 - [ ] The words are second person, kind, no em dashes.
 - [ ] Checked in light and dark.
 - [ ] Screenshotted and audited against the `refactoring-ui` skill.
+- [ ] Reviewed with `/unslop-anything review` (the changed screen); fix what it finds or note why not.
 - [ ] Same change on Android and iOS, or a reason it is web-only.
 - [ ] Amounts in tabular figures; sentence case; no large block of strong
       colour.
