@@ -14,11 +14,13 @@ class ForecastIncomeTest {
     fun parsesPlainPositiveDecimals() {
         assertEquals(50.0, parseForecastAmount("50"))
         assertEquals(50.5, parseForecastAmount(" 50.5 "))
+        assertEquals(0.5, parseForecastAmount(".5"))
+        assertEquals(50.0, parseForecastAmount("50."))
     }
 
     @Test
     fun refusesEverythingElse() {
-        for (text in listOf("0", "-5", "", "abc", "1,200", "+5", "1e3", "NaN", "Infinity", "50d")) {
+        for (text in listOf("0", "-5", "", "abc", "1,200", "+5", "1e3", "NaN", "Infinity", "50d", ".", "1.2.3")) {
             assertNull(parseForecastAmount(text), text)
         }
         assertNull(parseForecastAmount("9".repeat(400)), "overflows to infinity")

@@ -6,7 +6,7 @@ package my.kirapoket.core
  */
 data class ForecastItem(val id: String, val label: String, val amount: Double)
 
-private val PLAIN_DECIMAL = Regex("""[0-9]+(\.[0-9]+)?""")
+private val PLAIN_DECIMAL = Regex("""[0-9]+(\.[0-9]*)?|\.[0-9]+""")
 
 /** A comma is refused rather than guessed at, and so are signs and exponents. */
 fun parseForecastAmount(text: String): Double? =
