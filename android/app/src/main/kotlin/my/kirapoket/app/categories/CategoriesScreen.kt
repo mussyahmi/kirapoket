@@ -1,5 +1,6 @@
 package my.kirapoket.app.categories
 
+import my.kirapoket.app.ui.rowPress
 import my.kirapoket.app.PillShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -231,7 +232,7 @@ fun CategoriesScreen(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = KiraTheme.touchTarget)
-                        .clickable(role = Role.Switch) { showArchived = !showArchived },
+                        .rowPress(role = Role.Switch) { showArchived = !showArchived },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(R.drawable.ic_archive), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
@@ -338,7 +339,7 @@ private fun RootCard(
                     Modifier
                         .weight(1f)
                         .heightIn(min = KiraTheme.touchTarget)
-                        .clickable(role = Role.Button, onClickLabel = if (open) "Collapse ${root.name}" else "Expand ${root.name}", onClick = onToggle),
+                        .rowPress(role = Role.Button, onClickLabel = if (open) "Collapse ${root.name}" else "Expand ${root.name}", onClick = onToggle),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(space.sm),
                 ) {
@@ -397,7 +398,7 @@ private fun GroupRow(
     ) {
         Grip(grip, 16)
         Row(
-            Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget).clickable(role = Role.Button, onClick = onToggle),
+            Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget).rowPress(role = Role.Button, onClick = onToggle),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(space.sm),
         ) {
@@ -457,7 +458,7 @@ private fun ItemRow(item: Category, cycle: CycleRange, grip: Modifier, onOpen: (
     ) {
         Grip(grip, 14)
         Row(
-            Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget).clickable(role = Role.Button, onClick = onOpen),
+            Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget).rowPress(role = Role.Button, onClick = onOpen),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(space.sm),
         ) {

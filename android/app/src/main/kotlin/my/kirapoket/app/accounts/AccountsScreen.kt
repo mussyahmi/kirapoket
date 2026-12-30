@@ -1,7 +1,7 @@
 package my.kirapoket.app.accounts
 
+import my.kirapoket.app.ui.rowPress
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -249,7 +249,7 @@ fun AccountsScreen(
 private fun AnswerCard(total: Double, shares: List<TypeShare>, showSplit: Boolean) {
     val space = KiraTheme.spacing
     val scheme = MaterialTheme.colorScheme
-    KiraCard(contentPadding = PaddingValues(space.xl)) {
+    KiraCard {
         Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Text(
                 "TOTAL BALANCE",
@@ -342,7 +342,7 @@ private fun AccountRow(a: Account, archived: Boolean, grip: Modifier?, onOpen: (
         Modifier
             .weight(1f)
             .heightIn(min = 56.dp)
-            .clickable(role = Role.Button, onClickLabel = "Open ${a.name}") { onOpen(a) }
+            .rowPress(role = Role.Button, onClickLabel = "Open ${a.name}") { onOpen(a) }
             .padding(vertical = space.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(space.md),
@@ -371,7 +371,7 @@ private fun AccountRow(a: Account, archived: Boolean, grip: Modifier?, onOpen: (
 private fun ArchivedToggle(count: Int, open: Boolean, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget).clickable(role = Role.Button, onClick = onToggle),
+        Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget).rowPress(role = Role.Button, onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm),
     ) {

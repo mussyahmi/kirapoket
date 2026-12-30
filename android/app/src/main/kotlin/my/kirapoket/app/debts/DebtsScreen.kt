@@ -107,7 +107,7 @@ fun DebtsScreen(
         summary?.let { s ->
             item(key = "summary") {
                 // The answer first: what you still owe, and to whom.
-                KiraCard(modifier = Modifier.padding(bottom = space.md), contentPadding = PaddingValues(space.xl)) {
+                KiraCard(modifier = Modifier.padding(bottom = space.md)) {
                     Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
                         Caption(if (s.lead.direction == DebtDirection.I_OWE) "STILL TO PAY" else "OWED TO YOU")
                         Text(
@@ -196,7 +196,7 @@ private fun Person(group: DebtGroup, today: String, expanded: Boolean, onToggle:
                     .fillMaxWidth()
                     .heightIn(min = KiraTheme.touchTarget)
                     .clickable(role = Role.Button, onClick = onToggle)
-                    .padding(space.md),
+                    .padding(space.lg),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(space.md),
             ) {
@@ -238,7 +238,7 @@ private fun DebtRow(debt: DueDebt, today: String, showName: Boolean) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val small = MaterialTheme.typography.bodySmall
     Row(
-        modifier = Modifier.fillMaxWidth().padding(space.md),
+        modifier = Modifier.fillMaxWidth().padding(space.lg),
         horizontalArrangement = Arrangement.spacedBy(space.md),
     ) {
         Box(Modifier.padding(top = 6.dp)) { Dot(if (iOwe) c.danger else c.success) }

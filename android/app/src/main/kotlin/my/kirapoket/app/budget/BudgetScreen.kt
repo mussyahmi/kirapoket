@@ -1,9 +1,9 @@
 package my.kirapoket.app.budget
 
+import my.kirapoket.app.ui.rowPress
 import my.kirapoket.app.ui.PillSegmented
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -157,7 +157,7 @@ private fun AnswerCard(
     val colors = KiraTheme.colors
     val scheme = MaterialTheme.colorScheme
     val over = state == BudgetState.OVER
-    KiraCard(contentPadding = PaddingValues(space.xl)) {
+    KiraCard {
         Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Caption(
                 when (state) {
@@ -209,7 +209,7 @@ private fun AnswerCard(
                         .padding(top = space.xs)
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
-                        .clickable(
+                        .rowPress(
                             role = Role.Button,
                             onClickLabel = if (restOpen) "Hide" else "Show",
                             onClick = { restOpen = !restOpen },
@@ -276,7 +276,7 @@ private fun SummaryCard(
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     fun toggle(key: String) { open = if (open == key) null else key }
 
-    KiraCard(dense = true) {
+    KiraCard {
         KiraCardTitle("Summary") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.sm)) {
                 Text("Income", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
@@ -447,7 +447,7 @@ private fun RootBlock(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Collapse ${root.name}" else "Expand ${root.name}", onClick = onToggle),
+                .rowPress(role = Role.Button, onClickLabel = if (open) "Collapse ${root.name}" else "Expand ${root.name}", onClick = onToggle),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(space.sm),
         ) {
@@ -525,7 +525,7 @@ private fun GroupBlock(g: BudgetGroup, color: Color, open: Boolean, onToggle: ()
         }
         if (g.usedUp.isNotEmpty()) {
             Box(
-                Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onToggle),
+                Modifier.heightIn(min = 48.dp).rowPress(role = Role.Button, onClick = onToggle),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(
@@ -593,7 +593,7 @@ private fun ExplainRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 40.dp)
-                .clickable(role = Role.Button, onClickLabel = if (open) "Hide explanation" else "What is this?", onClick = onToggle),
+                .rowPress(role = Role.Button, onClickLabel = if (open) "Hide explanation" else "What is this?", onClick = onToggle),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.xs)) {

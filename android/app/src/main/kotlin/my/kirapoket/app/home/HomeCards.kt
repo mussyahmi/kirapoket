@@ -1,5 +1,6 @@
 package my.kirapoket.app.home
 
+import my.kirapoket.app.ui.rowPress
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -245,7 +246,7 @@ private fun ViewAllLink(what: String, onClick: () -> Unit) {
         modifier = Modifier.heightIn(min = 48.dp)
             // Said in full, so TalkBack tells the links apart.
             .semantics(mergeDescendants = true) { contentDescription = "View all $what" }
-            .clickable(onClick = onClick).padding(horizontal = KiraTheme.spacing.sm),
+            .clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(horizontal = KiraTheme.spacing.sm),
         contentAlignment = Alignment.Center,
     ) {
         Text("View all", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -256,7 +257,7 @@ private fun ViewAllLink(what: String, onClick: () -> Unit) {
 @Composable
 private fun MoreToggle(expanded: Boolean, hidden: Int, onToggle: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget).clickable(onClick = onToggle),
+        modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget).rowPress(onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KiraTheme.spacing.xs),
     ) {
@@ -340,13 +341,7 @@ fun SpendingCard(breakdown: SpendingBreakdown, hasPrev: Boolean) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = KiraTheme.touchTarget)
-                        .then(
-                            if (root.children.isNotEmpty()) {
-                                Modifier.clickable { toggle(root.id) }
-                            } else {
-                                Modifier
-                            },
-                        ),
+                        .rowPress(enabled = root.children.isNotEmpty()) { toggle(root.id) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (root.children.isNotEmpty()) {
@@ -466,7 +461,7 @@ fun RecentCard(recent: List<Transaction>, data: CycleData, onViewAll: () -> Unit
         KiraCardTitle("Recent transactions") {
             // 48dp to tap, however small the words (DESIGN.md, Touch).
             Box(
-                modifier = Modifier.heightIn(min = 48.dp).clickable(onClick = onViewAll).padding(horizontal = space.sm),
+                modifier = Modifier.heightIn(min = 48.dp).clip(MaterialTheme.shapes.small).clickable(onClick = onViewAll).padding(horizontal = space.sm),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("View all", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)

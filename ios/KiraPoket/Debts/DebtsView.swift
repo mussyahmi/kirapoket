@@ -118,7 +118,7 @@ struct DebtsView: View {
                             Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).muted()
                                 .rotationEffect(.degrees(open ? 180 : 0))
                         }
-                        .padding(space.md)
+                        .padding(space.lg)
                         .frame(minHeight: KiraTheme.touchTarget)
                         .contentShape(Rectangle())
                     }
@@ -187,7 +187,7 @@ private struct DebtRow: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(space.md)
+        .padding(space.lg)
         .accessibilityElement(children: .combine)
     }
 

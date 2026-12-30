@@ -431,7 +431,7 @@ private fun FilterTag(name: String, onClear: () -> Unit) {
 @Composable
 private fun HeadlineCard(total: Double, cat: String, period: String, label: String) {
     val space = KiraTheme.spacing
-    KiraCard(contentPadding = PaddingValues(space.xl)) {
+    KiraCard {
         Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Text(
                 text = formatRinggit(total),
