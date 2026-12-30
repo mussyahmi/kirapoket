@@ -8,7 +8,6 @@ struct SummaryCard: View {
     let figures: CycleFigures
     /// Last cycle's figures, or nil when it had no transactions.
     let prev: CycleFigures?
-    @Environment(\.colorScheme) private var scheme
     private let space = KiraTheme.spacing
 
     var body: some View {
@@ -88,10 +87,8 @@ struct SummaryCard: View {
         }
         .frame(maxWidth: .infinity)
         .padding(space.xl)
-        // White like every other card: the page's warm glow already carries
-        // the brand. Only a short cycle tints it red, as the web's
-        // from-danger/10 (dark /25).
-        .background(LinearGradient(colors: [positive ? .clear : KiraTheme.color("danger").opacity(scheme == .dark ? 0.25 : 0.1), .clear], startPoint: .top, endPoint: .bottom))
+        // White like every other card, short cycle or not: the red number,
+        // bar and "over budget" already say it.
     }
 }
 

@@ -13,18 +13,15 @@ import PullToRefresh from "@/components/common/PullToRefresh";
 import { isInAppBrowser } from "@/lib/utils";
 import { MockShowcase } from "@/components/landing/MockShowcase";
 import {
-  Wallet,
   RefreshCw,
   LayoutDashboardIcon,
   LogOutIcon,
   ExternalLink,
   Smartphone,
   Download,
-  Sparkles,
   HandCoins,
   Target,
   Users,
-  CalendarClock,
 } from "lucide-react";
 
 // ─── Google logo SVG ─────────────────────────────────────────────────────────
@@ -418,25 +415,20 @@ export default function LandingPage() {
           <ThemeToggle />
         </header>
 
-        {/* ── Two-column hero (stacked on mobile, side-by-side on md+) ── */}
-        <main className="flex-1 flex items-center px-6 md:px-12 py-12 md:py-0">
-          <div className="w-full max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 md:gap-16 items-center">
+        {/* ── Hero: stacked below lg (copy, mock, features), two columns
+            from lg. The 1fr rows take the mock's spare height, which keeps the
+            left column centred beside it. ── */}
+        <main className="flex-1 flex items-center px-6 md:px-12 py-12 lg:py-0">
+          <div className="w-full max-w-6xl mx-auto grid grid-cols-1 gap-12 items-center lg:grid-cols-2 lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-16 lg:gap-y-0">
             {/* Left, copy + CTA */}
-            <div className="flex flex-col gap-8">
+            <div className="flex flex-col gap-8 lg:col-start-1 lg:row-start-2">
               <div className="flex flex-col gap-4">
-                <div
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-full border border-border bg-card w-fit text-xs text-muted-foreground anim-fade-up"
-                  style={{ animationDelay: "0ms" }}
-                >
-                  <span className="size-1.5 rounded-full bg-success animate-pulse" />
-                  Free · Malaysian-made · v{process.env.NEXT_PUBLIC_APP_VERSION}
-                </div>
                 <h1
                   className="text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-tight anim-fade-up"
                   style={{ animationDelay: "100ms" }}
                 >
                   Know where your
-                  <br className="hidden md:block" /> money goes.
+                  <br className="hidden lg:block" /> money goes.
                 </h1>
                 <p
                   className="text-base text-muted-foreground leading-relaxed max-w-sm anim-fade-up"
@@ -449,18 +441,13 @@ export default function LandingPage() {
               </div>
 
               {/* CTA */}
-              {inAppBrowser ? (
-                <div
-                  className="anim-fade-up"
-                  style={{ animationDelay: "340ms" }}
-                >
+              <div
+                className={`flex flex-col gap-2 anim-fade-up ${inAppBrowser ? "" : "md:w-fit"}`}
+                style={{ animationDelay: "340ms" }}
+              >
+                {inAppBrowser ? (
                   <InAppBrowserBanner />
-                </div>
-              ) : (
-                <div
-                  className="flex flex-col gap-2 anim-fade-up md:w-fit"
-                  style={{ animationDelay: "340ms" }}
-                >
+                ) : (
                   <Button
                     onClick={handleSignIn}
                     size="lg"
@@ -469,6 +456,11 @@ export default function LandingPage() {
                     <GoogleIcon />
                     Continue with Google
                   </Button>
+                )}
+                <p className="text-sm text-muted-foreground text-center">
+                  Free, made in Malaysia.
+                </p>
+                {!inAppBrowser && (
                   <p className="text-xs text-muted-foreground leading-relaxed text-center">
                     By signing in you agree to our{" "}
                     <Link
@@ -479,11 +471,20 @@ export default function LandingPage() {
                     </Link>
                     .
                   </p>
-                </div>
-              )}
+                )}
+              </div>
+            </div>
 
-              {/* Features */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Mock dashboard: second when stacked, right column from lg */}
+            <div
+              className="anim-slide-right w-full lg:ml-auto lg:w-[417px] lg:col-start-2 lg:row-start-1 lg:row-span-4"
+              style={{ animationDelay: "200ms" }}
+            >
+              <MockShowcase />
+            </div>
+
+            {/* Features */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 lg:col-start-1 lg:row-start-3 lg:mt-8">
                 <div
                   className="anim-fade-up"
                   style={{ animationDelay: "460ms" }}
@@ -506,16 +507,6 @@ export default function LandingPage() {
                 </div>
                 <div
                   className="anim-fade-up"
-                  style={{ animationDelay: "580ms" }}
-                >
-                  <FeatureCard
-                    icon={Sparkles}
-                    title="AI Assistant"
-                    desc="Chat about your spending and budgets, grounded in your real data, coming soon."
-                  />
-                </div>
-                <div
-                  className="anim-fade-up"
                   style={{ animationDelay: "640ms" }}
                 >
                   <FeatureCard
@@ -526,26 +517,6 @@ export default function LandingPage() {
                 </div>
                 <div
                   className="anim-fade-up"
-                  style={{ animationDelay: "700ms" }}
-                >
-                  <FeatureCard
-                    icon={CalendarClock}
-                    title="Bills and due dates"
-                    desc="Give a bill its due day and see what is still unpaid before payday. Read from your spending, nothing to tick off."
-                  />
-                </div>
-                <div
-                  className="anim-fade-up"
-                  style={{ animationDelay: "760ms" }}
-                >
-                  <FeatureCard
-                    icon={Wallet}
-                    title="Multiple accounts"
-                    desc="Bank, cash, e-wallet, credit, savings, all in one place with colour coding. Archive the ones you've closed."
-                  />
-                </div>
-                <div
-                  className="anim-fade-up sm:col-span-2"
                   style={{ animationDelay: "820ms" }}
                 >
                   <FeatureCard
@@ -560,15 +531,6 @@ export default function LandingPage() {
                     here would still take a grid row and add a stray gap. */}
                 <InstallBanner />
               </div>
-            </div>
-
-            {/* Right, mock dashboard */}
-            <div
-              className="anim-slide-right w-full md:ml-auto md:w-[417px]"
-              style={{ animationDelay: "200ms" }}
-            >
-              <MockShowcase />
-            </div>
           </div>
         </main>
 
@@ -577,9 +539,9 @@ export default function LandingPage() {
             so it isn't a second competing primary. Hidden in an in-app browser
             where Google sign-in is blocked anyway. */}
         {!inAppBrowser && (
-          // Mobile only — on desktop the two-column hero keeps its CTA in view,
+          // Stacked layout only — on desktop the two-column hero keeps its CTA in view,
           // so a second one below is redundant.
-          <section className="px-6 pt-4 pb-12 md:hidden">
+          <section className="px-6 pt-4 pb-12 lg:hidden">
             <div className="mx-auto flex max-w-md flex-col items-center gap-4 text-center">
               <p className="text-xl font-bold tracking-tight text-foreground">
                 Start tracking in under a minute.

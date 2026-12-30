@@ -1151,9 +1151,6 @@ const SCREENS = [
   { key: "debts", label: "Debts", render: DebtsScreen, seconds: 10 },
 ];
 
-/** Seconds a screen rests on view when the pan is switched off. */
-const STILL_SECONDS = 6;
-
 const reducedMotion = {
   subscribe(onChange: () => void) {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1172,6 +1169,9 @@ export function MockShowcase() {
   // they have to be told, or the safety net below would swap the screen out
   // from under someone who stopped to read it.
   const [held, setHeld] = useState(false);
+  // Set for good once the reader picks a page or focuses a tab: from then on
+  // the screen is theirs, and nothing swaps it.
+  const [stopped, setStopped] = useState(false);
   // On the server, and until the first client render, assume motion is fine:
   // the alternative flashes the still version on every load.
   const still = useSyncExternalStore(
@@ -1185,19 +1185,11 @@ export function MockShowcase() {
     [],
   );
 
-  // With the pan switched off there is no animation to end on, so the swap
-  // needs its own clock.
-  useEffect(() => {
-    if (!still || held) return;
-    const t = setTimeout(advance, STILL_SECONDS * 1000);
-    return () => clearTimeout(t);
-  }, [still, held, i, advance]);
-
   // Belt and braces: if the animation never fires (a browser that skipped it,
   // a tab restored mid-animation), the showcase would stop on one screen.
   const panEnded = useRef(false);
   useEffect(() => {
-    if (still || held) return;
+    if (still || held || stopped) return;
     panEnded.current = false;
     const t = setTimeout(
       () => {
@@ -1206,12 +1198,15 @@ export function MockShowcase() {
       (screen.seconds + 4) * 1000,
     );
     return () => clearTimeout(t);
-  }, [still, held, i, screen.seconds, advance]);
+  }, [still, held, stopped, i, screen.seconds, advance]);
 
   const Screen = screen.render;
 
   return (
-    <div className="relative mx-auto w-full max-w-[417px] md:mx-0">
+    <div
+      className="relative mx-auto w-full max-w-[417px] lg:mx-0"
+      onFocus={() => setStopped(true)}
+    >
       {/* Device frame. The bezel sits outside the screen so the app inside
           stays at true scale; it is slimmer on a phone, where every pixel of
           width counts. */}
@@ -1219,7 +1214,10 @@ export function MockShowcase() {
           block (393px times the zoom), so in a w-full parent it sat flush
           left and whatever width was left over piled up as bezel: 8px on the
           left against 20px on the right at 390, and 36px at 430. */}
-      <div className="bg-device-bezel relative mx-auto w-fit rounded-[2rem] p-2 shadow-e5 md:rounded-[2.75rem] md:p-3">
+      <div
+        role="img"
+        aria-label="Sample of the KiraPoket home screen, with made-up figures"
+        className="bg-device-bezel relative mx-auto w-fit rounded-[2rem] p-2 shadow-e5 md:rounded-[2.75rem] md:p-3">
         <span
           aria-hidden
           className="absolute top-[5px] left-1/2 h-1 w-12 -translate-x-1/2 rounded-full bg-white/20 md:top-[7px] md:w-14"
@@ -1228,6 +1226,7 @@ export function MockShowcase() {
           className="mock-window relative overflow-hidden rounded-[1.5rem] border-0 bg-background select-none md:rounded-[2rem]"
           onMouseEnter={() => setHeld(true)}
           onMouseLeave={() => setHeld(false)}
+          aria-hidden
         >
           {/* Faux status bar, sells the device and covers the panning cut edge */}
           <div className="text-foreground absolute inset-x-0 top-0 z-10 flex items-center justify-between bg-background/80 px-4 py-2 text-xs font-medium backdrop-blur-sm">
@@ -1242,13 +1241,15 @@ export function MockShowcase() {
             // Keyed so a new screen restarts the pan from the top instead of
             // inheriting the outgoing one's position.
             key={screen.key}
+            // A picture of the app: nothing inside takes focus or clicks.
+            inert
             className="mock-pan space-y-4 p-3 pt-12"
             style={{ "--mock-seconds": `${screen.seconds}s` } as React.CSSProperties}
             onAnimationEnd={(e) => {
               // The fade shares this element, so only the pan advances.
               if (e.animationName !== "mock-pan") return;
               panEnded.current = true;
-              advance();
+              if (!stopped) advance();
             }}
           >
             <Screen />
@@ -1288,7 +1289,10 @@ export function MockShowcase() {
           <button
             key={s.key}
             type="button"
-            onClick={() => setI(idx)}
+            onClick={() => {
+              setStopped(true);
+              setI(idx);
+            }}
             aria-current={idx === i ? "true" : undefined}
             className={cn(
               "tap-target rounded-full px-3 py-1.5 text-xs font-medium transition-colors",

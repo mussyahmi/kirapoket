@@ -29,6 +29,20 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.27.2",
+    dateRange: "2026-12-31",
+    changes: [
+      {
+        type: "fix",
+        text: "The summary on Home now stays a plain white card even when you are short. The red amount, bar and \"over budget\" already say it.",
+      },
+      {
+        type: "fix",
+        text: "The sign-in page is tidier: four features instead of seven, the app preview sits right under the sign-in button on phones, and it stops changing tabs once you tap one.",
+      },
+    ],
+  },
+  {
     version: "0.27.1",
     dateRange: "2026-12-30",
     changes: [

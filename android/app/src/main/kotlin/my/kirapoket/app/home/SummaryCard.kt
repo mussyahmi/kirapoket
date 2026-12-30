@@ -24,9 +24,7 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -55,21 +53,17 @@ fun SummaryCard(figures: CycleFigures, prev: CycleFigures?) {
     val space = KiraTheme.spacing
     val colors = KiraTheme.colors
     val scheme = MaterialTheme.colorScheme
-    val dark = scheme.background.luminance() < 0.5f
     val hasPrev = prev != null
     val positive = figures.remaining >= 0
 
     // The coloured hero panel: 28dp, where an ordinary card is 24.
     KiraCard(shape = MaterialTheme.shapes.large, contentPadding = PaddingValues(0.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            // Hero. White like every other card: the page's warm glow already
-            // carries the brand. Only a short cycle tints it red, as the web's
-            // `from-danger/10` (dark /25).
-            val wash = if (positive) Color.Transparent else colors.danger.copy(alpha = if (dark) 0.25f else 0.1f)
+            // Hero. White like every other card, short cycle or not: the red
+            // number, bar and "over budget" already say it.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(wash, Color.Transparent)))
                     .padding(space.xl),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(space.sm),

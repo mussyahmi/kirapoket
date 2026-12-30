@@ -141,16 +141,10 @@ export function CycleSummaryCard({
   return (
     <Card className="overflow-hidden rounded-panel py-0">
       <CardContent className="p-0">
-        {/* Hero. White like every other card: the page's warm glow already
-            carries the brand. Only a short cycle tints it red, since that
-            tint says something (DESIGN.md: large areas stay neutral). */}
-        <div
-          className={cn(
-            "flex flex-col items-center gap-2 px-6 pt-6 pb-6",
-            remaining < 0 &&
-              "bg-gradient-to-b from-danger/10 to-transparent dark:from-danger/25",
-          )}
-        >
+        {/* Hero. White like every other card, short cycle or not: the red
+            number, bar and "over budget" already say it (DESIGN.md: large
+            areas stay neutral). */}
+        <div className="flex flex-col items-center gap-2 px-6 pt-6 pb-6">
           <p className="text-xs font-medium tracking-wider uppercase text-muted-foreground">
             {remaining >= 0 ? "Left this cycle" : "Over this cycle"}
           </p>
