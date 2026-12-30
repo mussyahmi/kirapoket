@@ -107,7 +107,7 @@ fun DebtsScreen(
         summary?.let { s ->
             item(key = "summary") {
                 // The answer first: what you still owe, and to whom.
-                KiraCard(modifier = Modifier.padding(bottom = space.md)) {
+                KiraCard(modifier = Modifier.padding(bottom = space.md), contentPadding = PaddingValues(space.xl)) {
                     Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
                         Caption(if (s.lead.direction == DebtDirection.I_OWE) "STILL TO PAY" else "OWED TO YOU")
                         Text(

@@ -157,7 +157,7 @@ private fun AnswerCard(
     val colors = KiraTheme.colors
     val scheme = MaterialTheme.colorScheme
     val over = state == BudgetState.OVER
-    KiraCard {
+    KiraCard(contentPadding = PaddingValues(space.xl)) {
         Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Caption(
                 when (state) {
@@ -276,7 +276,7 @@ private fun SummaryCard(
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     fun toggle(key: String) { open = if (open == key) null else key }
 
-    KiraCard {
+    KiraCard(dense = true) {
         KiraCardTitle("Summary") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.sm)) {
                 Text("Income", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)

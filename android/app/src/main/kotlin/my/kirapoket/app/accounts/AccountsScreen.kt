@@ -249,7 +249,7 @@ fun AccountsScreen(
 private fun AnswerCard(total: Double, shares: List<TypeShare>, showSplit: Boolean) {
     val space = KiraTheme.spacing
     val scheme = MaterialTheme.colorScheme
-    KiraCard {
+    KiraCard(contentPadding = PaddingValues(space.xl)) {
         Column(verticalArrangement = Arrangement.spacedBy(space.xs)) {
             Text(
                 "TOTAL BALANCE",

@@ -106,7 +106,7 @@ function DebtCard({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 p-3",
+        "flex items-start gap-3 p-4",
         flat ? "" : "rounded-card border",
         debt.settled
           ? flat
@@ -312,7 +312,7 @@ function DebtGroupCard({
       <button
         type="button"
         onClick={() => onToggle(group.key)}
-        className="w-full flex items-center gap-3 p-3 text-left hover:bg-muted/50 transition-colors"
+        className="w-full flex items-center gap-3 p-4 text-left hover:bg-muted/50 transition-colors"
       >
         <div
           className={cn(

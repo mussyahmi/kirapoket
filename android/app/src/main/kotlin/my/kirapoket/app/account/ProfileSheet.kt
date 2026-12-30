@@ -77,7 +77,7 @@ fun ProfileSheet(
         ) {
             // A label, not a button.
             Row(
-                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(tint).padding(12.dp),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -91,7 +91,7 @@ fun ProfileSheet(
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(tint).padding(4.dp)) {
+            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint).padding(4.dp)) {
                 SheetRow("Accounts", R.drawable.ic_wallet) { close(onAccounts) }
                 SheetRow("Budget", R.drawable.ic_chart_column) { close(onBudget) }
                 SheetRow("Categories", R.drawable.ic_tag) { close(onCategories) }
