@@ -70,6 +70,7 @@ import my.kirapoket.app.transactions.AllTimeScope
 import my.kirapoket.app.transactions.ScopeKind
 import my.kirapoket.app.transactions.loadAllTimeScope
 import my.kirapoket.app.data.FirestoreRepository
+import my.kirapoket.app.data.KiraData
 import my.kirapoket.core.Transaction
 import my.kirapoket.R
 import my.kirapoket.app.auth.AuthState
@@ -136,6 +137,27 @@ class MainActivity : ComponentActivity() {
             }
             KiraPoketTheme(dark = dark) {
                 Surface(modifier = Modifier.fillMaxSize()) {
+                    val onTheme: (Boolean) -> Unit = { wantDark ->
+                        val choice = if (wantDark) ThemeChoice.DARK else ThemeChoice.LIGHT
+                        ThemeStore.write(this@MainActivity, choice)
+                        themeChoice = choice
+                    }
+                    // A debug build's demo mode: made-up data, no sign-in.
+                    // Always null in release (src/release/.../Demo.kt).
+                    val demo = remember { demoData(intent) }
+                    if (demo != null) {
+                        SignedIn(
+                            uid = DEMO_SESSION.uid,
+                            session = DEMO_SESSION,
+                            onSignOut = {},
+                            addRequested = addRequested,
+                            onAddHandled = { addRequested = false },
+                            dark = dark,
+                            onTheme = onTheme,
+                            demo = demo,
+                        )
+                        return@Surface
+                    }
                     val viewModel: AuthViewModel = viewModel()
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -166,11 +188,7 @@ class MainActivity : ComponentActivity() {
                             addRequested = addRequested,
                             onAddHandled = { addRequested = false },
                             dark = dark,
-                            onTheme = { wantDark ->
-                                val choice = if (wantDark) ThemeChoice.DARK else ThemeChoice.LIGHT
-                                ThemeStore.write(this@MainActivity, choice)
-                                themeChoice = choice
-                            },
+                            onTheme = onTheme,
                         )
                     }
                 }
@@ -210,8 +228,10 @@ private fun SignedIn(
     onAddHandled: () -> Unit = {},
     dark: Boolean = false,
     onTheme: (dark: Boolean) -> Unit = {},
+    demo: KiraData? = null,
 ) {
-    val home: HomeViewModel = viewModel()
+    val repository: KiraData = remember { demo ?: FirestoreRepository() }
+    val home: HomeViewModel = viewModel(factory = viewModelFactory { initializer { HomeViewModel(repository) } })
     val homeState by home.state.collectAsStateWithLifecycle()
 
     // Keyed on the uid so switching account reloads, and only on the uid so
@@ -246,7 +266,6 @@ private fun SignedIn(
     // One category's transactions from all time, opened from Categories. Home
     // holds two cycles only, so this list is read on its own; `allTimeLoad`
     // reads it again after an edit or delete from it.
-    val repository = remember { FirestoreRepository() }
     // "category:<id>" or "account:<id>", a string so it survives rotation.
     var allTimeKey by rememberSaveable { mutableStateOf<String?>(null) }
     var allTimeLoad by remember { mutableIntStateOf(0) }
@@ -288,7 +307,8 @@ private fun SignedIn(
     // the current cycle only. A cycle stepped back to is not what is left.
     val context = LocalContext.current
     LaunchedEffect(homeState.figures.remaining, cycle, homeState.offset, homeState.loading) {
-        if (!homeState.loading && cycle != null && homeState.offset == 0) {
+        // Demo figures stay off the home screen, as on iOS.
+        if (demo == null && !homeState.loading && cycle != null && homeState.offset == 0) {
             WidgetStore.write(
                 context,
                 WidgetSnapshot(left = homeState.figures.remaining, cycle = cycle, writtenAt = System.currentTimeMillis()),
@@ -314,6 +334,7 @@ private fun SignedIn(
                     cycle = cycle,
                     editing = before,
                     noteHistory = homeState.prevTransactions,
+                    repository = repository,
                 ) }
             },
         )
@@ -566,6 +587,8 @@ private fun SignedIn(
         }
     }
 }
+
+private val DEMO_SESSION = AuthState.SignedIn(uid = "demo", displayName = "Demo", email = null, photoUrl = null)
 
 // Solid tab icons, as MariSolat's bar (DESIGN.md); the same glyphs as the
 // web (TabIcons.tsx) and iOS. Selected is carried by colour and the label's weight.

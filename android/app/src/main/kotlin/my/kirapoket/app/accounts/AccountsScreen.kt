@@ -54,7 +54,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import my.kirapoket.app.categories.Grip
-import my.kirapoket.app.data.FirestoreRepository
+import my.kirapoket.app.data.AccountStore
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.app.ui.Reorderable
 import my.kirapoket.app.ui.KiraCard
@@ -102,7 +102,7 @@ fun AccountsScreen(
     uid: String,
     accounts: List<Account>,
     activeAccounts: List<Account>,
-    repository: FirestoreRepository,
+    repository: AccountStore,
     /** The "‹ Home" link above the title. */
     back: BackLink,
     /** A write finished: say [message] (blank says nothing) and read the data again. */

@@ -115,6 +115,20 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -n my.kirapoket/my.kirapoket.app.MainActivity
 ```
 
+## Demo mode
+
+A debug build can show the signed-in app on made-up data, with no Google
+sign-in and nothing written anywhere. For screenshots and layout checks:
+
+```bash
+adb shell am start -S -n my.kirapoket/my.kirapoket.app.MainActivity --ez KiraDemo true
+```
+
+`-S` stops a running copy first; the extra is read when the app starts. The
+data is in `app/src/debug/kotlin/my/kirapoket/app/Demo.kt`, the same rows as
+iOS's `DemoSource.swift`. Release builds compile `app/src/release/.../Demo.kt`
+instead, which is always off.
+
 ## Release builds
 
 ```bash

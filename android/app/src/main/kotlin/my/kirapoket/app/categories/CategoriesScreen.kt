@@ -69,7 +69,7 @@ import my.kirapoket.app.ui.BackLink
 import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.ui.Reorderable
 import my.kirapoket.app.data.CycleData
-import my.kirapoket.app.data.FirestoreRepository
+import my.kirapoket.app.data.CategoryStore
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.core.Category
@@ -102,7 +102,7 @@ fun CategoriesScreen(
     uid: String,
     data: CycleData,
     cycle: CycleRange,
-    repository: FirestoreRepository,
+    repository: CategoryStore,
     /** A write finished: say [message] and read the data again. */
     onSaved: (message: String) -> Unit,
     /** An item's Transactions, all time, as the website's `/transactions?category=`. */
