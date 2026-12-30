@@ -15,27 +15,20 @@ public struct Profile: Equatable, Sendable {
     /// Show the confirm sheet before saving. On unless turned off.
     public var confirmBeforeSaving: Bool
     /// The expected income lines set on the website's Budget page, in order.
-    public var forecastIncome: [ForecastLine]
+    public var forecastIncome: [ForecastItem]
     /// The name set on the website's Settings, over Google's.
     public var displayName: String?
     /// A photo uploaded on the website's Settings, over Google's.
     public var customPhotoURL: String?
 
     public init(salaryDay: Int?, cycleStarts: [String: String], confirmBeforeSaving: Bool = true,
-                forecastIncome: [ForecastLine] = [], displayName: String? = nil, customPhotoURL: String? = nil) {
+                forecastIncome: [ForecastItem] = [], displayName: String? = nil, customPhotoURL: String? = nil) {
         self.salaryDay = salaryDay; self.cycleStarts = cycleStarts; self.confirmBeforeSaving = confirmBeforeSaving
         self.forecastIncome = forecastIncome; self.displayName = displayName; self.customPhotoURL = customPhotoURL
     }
 
     public var effectiveSalaryDay: Int { salaryDay ?? DEFAULT_SALARY_DAY }
     public var hasSalaryDay: Bool { salaryDay != nil }
-}
-
-/// One expected income line (`ForecastIncomeItem` on the web).
-public struct ForecastLine: Equatable, Sendable {
-    public var label: String
-    public var amount: Double
-    public init(label: String, amount: Double) { self.label = label; self.amount = amount }
 }
 
 public struct Account: Equatable, Sendable, Identifiable {
@@ -158,9 +151,9 @@ public func account(from d: [String: Any], id: String) -> Account {
 public func profile(from d: [String: Any]) -> Profile {
     var starts: [String: String] = [:]
     for (k, v) in (d["cycleStarts"] as? [String: Any]) ?? [:] { if let s = v as? String { starts[k] = s } }
-    let forecast = ((d["forecastIncomeItems"] as? [Any]) ?? []).compactMap { item -> ForecastLine? in
+    let forecast = ((d["forecastIncomeItems"] as? [Any]) ?? []).compactMap { item -> ForecastItem? in
         guard let m = item as? [String: Any], let amount = double(m["amount"]) else { return nil }
-        return ForecastLine(label: string(m["label"]) ?? "", amount: amount)
+        return ForecastItem(id: string(m["id"]) ?? "", label: string(m["label"]) ?? "", amount: amount)
     }
     return Profile(salaryDay: int(d["salaryDay"]), cycleStarts: starts, confirmBeforeSaving: bool(d["confirmBeforeSaving"]) ?? true,
                    forecastIncome: forecast, displayName: string(d["displayName"]), customPhotoURL: string(d["customPhotoURL"]))

@@ -105,6 +105,15 @@ final class FirestoreMappingTests: XCTestCase {
         XCTAssertEqual(account(from: [:], id: "z").type, "other")
     }
 
+    func testExpectedIncomeLinesKeepTheirIdAndAMissingOneIsBlank() {
+        let p = profile(from: ["forecastIncomeItems": [
+            ["id": "a", "label": "Salary", "amount": NSNumber(value: 3000)],
+            ["label": "Side", "amount": NSNumber(value: 200)],
+        ]])
+        XCTAssertEqual(p.forecastIncome, [ForecastItem(id: "a", label: "Salary", amount: 3000),
+                                          ForecastItem(id: "", label: "Side", amount: 200)])
+    }
+
     func testTheProfileKeepsAnUnsetSalaryDayUnset() {
         let p = profile(from: ["cycleStarts": ["2026-11-25": "2026-11-24", "bad": 3]])
         XCTAssertNil(p.salaryDay)

@@ -143,7 +143,7 @@ struct BudgetView: View {
 
     // MARK: Summary
 
-    private func summary(_ plan: BudgetPlan, mode: IncomeMode, forecast: [ForecastLine]) -> some View {
+    private func summary(_ plan: BudgetPlan, mode: IncomeMode, forecast: [ForecastItem]) -> some View {
         let income = mode == .forecast ? plan.forecastIncome : plan.actualIncome
         let left = leftToBudget(plan, income: income)
         let leftToSpend = income - plan.totalSpent
