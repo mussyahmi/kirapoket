@@ -11,6 +11,7 @@ import my.kirapoket.core.BudgetType
 import my.kirapoket.core.Category
 import my.kirapoket.core.DebtDirection
 import my.kirapoket.core.DueDebt
+import my.kirapoket.core.ForecastItem
 import my.kirapoket.core.IncomeSource
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.TxType
@@ -36,7 +37,13 @@ private class DemoSource : KiraData {
         categoryId = cat, source = source, time = time, note = note, createdAt = created,
     )
 
-    override suspend fun loadProfile(uid: String) = Profile(salaryDay = 25, cycleStarts = emptyMap())
+    override suspend fun loadProfile(uid: String) = Profile(
+        salaryDay = 25,
+        cycleStarts = emptyMap(),
+        forecastIncome = listOf(ForecastItem("1", "Salary", 3200.0), ForecastItem("2", "Side income", 300.0)),
+    )
+
+    override suspend fun saveForecastIncome(uid: String, items: List<ForecastItem>) = saved(uid)
 
     override suspend fun loadCycle(uid: String, profile: Profile, startDate: String, endDate: String): CycleData {
         val cats = listOf(

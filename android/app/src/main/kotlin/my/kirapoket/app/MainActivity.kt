@@ -269,6 +269,7 @@ private fun SignedIn(
     // "category:<id>" or "account:<id>", a string so it survives rotation.
     var allTimeKey by rememberSaveable { mutableStateOf<String?>(null) }
     var allTimeLoad by remember { mutableIntStateOf(0) }
+    var allTimeOrigin by rememberSaveable { mutableStateOf<Page?>(null) }
     var allTime by remember { mutableStateOf<AllTimeScope?>(null) }
     LaunchedEffect(allTimeKey, allTimeLoad, uid) {
         val key = allTimeKey ?: run { allTime = null; return@LaunchedEffect }
@@ -283,7 +284,7 @@ private fun SignedIn(
     }
     // An all-time list goes back to the page it was opened from, by its
     // link or by Back, as the website's browser back does.
-    val allTimeFrom = allTimeKey?.let { if (it.startsWith("account:")) Page.ACCOUNTS else Page.CATEGORIES }
+    val allTimeFrom = allTimeKey?.let { allTimeOrigin }
     val backFromAllTime: () -> Unit = {
         val from = allTimeFrom
         allTimeKey = null
@@ -458,6 +459,7 @@ private fun SignedIn(
                             onOpenTransactions = { id ->
                                 page = null
                                 tab = Tab.TRANSACTIONS
+                                allTimeOrigin = Page.ACCOUNTS
                                 allTimeKey = "account:$id"
                             },
                             listState = accountsState,
@@ -479,13 +481,29 @@ private fun SignedIn(
                             onOpenTransactions = { id ->
                                 page = null
                                 tab = Tab.TRANSACTIONS
+                                allTimeOrigin = Page.CATEGORIES
                                 allTimeKey = "category:$id"
                             },
                             back = backHome,
                         )
                         page == Page.BUDGET && data != null && cycle != null -> BudgetScreen(
+                            uid = uid,
                             data = data,
                             cycle = cycle,
+                            repository = repository,
+                            onSaved = { message ->
+                                if (message.isNotBlank()) notice = message
+                                home.refresh(uid) { notice = it }
+                            },
+                            onForecastSaved = home::recordForecast,
+                            onNotice = { notice = it },
+                            onOpenTransactions = { id ->
+                                page = null
+                                tab = Tab.TRANSACTIONS
+                                allTimeOrigin = Page.BUDGET
+                                allTimeKey = "category:$id"
+                            },
+                            onOpenCategories = { page = Page.CATEGORIES },
                             listState = budgetState,
                             contentPadding = bars,
                             back = backHome,

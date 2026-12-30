@@ -4,7 +4,7 @@ import KiraCore
 
 /// Made-up data for screenshots and layout checks, never real figures.
 /// Launch with -KiraDemo to skip sign-in and read from this instead.
-struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore {
+struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore, ProfileStore {
     static var enabled: Bool { CommandLine.arguments.contains("-KiraDemo") }
 
     private func tx(_ id: String, _ type: TxType, _ amount: Double, _ date: String, _ account: String, cat: String? = nil,
@@ -14,7 +14,12 @@ struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore {
                              source: source, time: time, note: note, createdAt: created)
     }
 
-    func loadProfile(uid: String) async throws -> Profile { Profile(salaryDay: 25, cycleStarts: [:]) }
+    func loadProfile(uid: String) async throws -> Profile {
+        Profile(salaryDay: 25, cycleStarts: [:], forecastIncome: [
+            ForecastItem(id: "1", label: "Salary", amount: 3200),
+            ForecastItem(id: "2", label: "Side income", amount: 300),
+        ])
+    }
 
     func loadCycle(uid: String, profile: Profile, range: CycleRange) async throws -> CycleData {
         let cats: [KiraCore.Category] = [
@@ -42,6 +47,8 @@ struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore {
             tx("e4", .expense, 54.9, d(6), "ewallet", cat: "groceries", time: "18:30", created: 4),
             tx("t1", .transfer, 100, d(7), "bank", note: "Top up", created: 5),
         ].map { t -> KiraCore.Transaction in var t = t; if t.type == .transfer { t.toAccountId = "ewallet" }; return t }
+        // -KiraNoBudgets: Budget before the first budget exists.
+        let noBudgets = CommandLine.arguments.contains("-KiraNoBudgets")
         return CycleData(
             profile: profile,
             accounts: [
@@ -51,7 +58,8 @@ struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore {
                 // Archived, so Accounts has its folded section to show.
                 Account(id: "old-savings", name: "Old savings", type: "savings", balance: 0, archived: true, earmarked: false, sortOrder: 3),
             ],
-            categories: cats, transactions: txs,
+            categories: noBudgets ? cats.map { c in var c = c; c.budget = nil; return c } : cats,
+            transactions: txs,
             debts: [DueDebt(id: "d1", personName: "Ali", amount: 200, installmentAmount: 50, note: "Phone",
                             direction: .iOwe, dueDate: d(20))])
     }
@@ -72,6 +80,7 @@ struct DemoSource: CycleSource, TransactionWriter, CategoryStore, AccountStore {
     func deleteTransaction(uid: String, id: String, effect: BalanceEffect, activity: String) async throws -> SaveOutcome {
         .saved(id: id)
     }
+    func saveForecastIncome(uid: String, items: [ForecastItem]) async throws -> SaveOutcome { .saved(id: uid) }
     // Categories: the demo's own rows, and writes that go nowhere.
     func loadCategoryTransactions(uid: String, categoryId: String) async throws -> [KiraCore.Transaction] {
         let all = try await loadTransactionsBetween(uid: uid, start: "2026-10-25", end: "2026-11-24")

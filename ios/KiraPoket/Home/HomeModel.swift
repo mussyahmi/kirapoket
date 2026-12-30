@@ -63,6 +63,8 @@ final class HomeModel {
     @ObservationIgnored private var loadedFor: String?
     /// Set when a refresh is asked for while one runs; that one reads again.
     @ObservationIgnored private var refreshAgain = false
+    /// Counts recordForecast, so a refresh can tell one landed while it read.
+    @ObservationIgnored private var forecastWrites = 0
     @ObservationIgnored private let log = Logger(subsystem: "my.kirapoket", category: "home")
 
     init(source: CycleSource, today: @escaping () -> LocalDate = { .today() },
@@ -107,7 +109,12 @@ final class HomeModel {
         do {
             repeat {
                 refreshAgain = false
-                let next = try await fetch(uid: uid, offset: state.offset)
+                let writes = forecastWrites
+                var next = try await fetch(uid: uid, offset: state.offset)
+                // The profile may have been read before that write.
+                if forecastWrites != writes, let written = state.data?.profile.forecastIncome {
+                    next.data?.profile.forecastIncome = written
+                }
                 state = next
                 if refreshAgain { state.refreshing = true }
             } while refreshAgain
@@ -153,10 +160,13 @@ final class HomeModel {
             async let txs = source.loadTransactionsBetween(uid: uid, start: cycleKey(cycle.start), end: cycleKey(cycle.end))
             async let prevTxs = source.loadTransactionsBetween(uid: uid, start: cycleKey(prev.start), end: cycleKey(prev.end))
             async let hasPrev = source.hasTransactionBefore(uid: uid, date: cycleKey(cycle.start))
-            var next = data
-            next.transactions = try await txs
-            state = try await summarise(next, prev: prevTxs, cycle: cycle, prevCycle: prev, salaryDay: current.salaryDay,
-                                        salaryDayIsReal: current.salaryDayIsReal, today: now, offset: offset, hasPrevCycle: hasPrev)
+            let (rows, prevRows, older) = try await (txs, prevTxs, hasPrev)
+            // Taken after the reads, with no await before state is set: the
+            // expected income may have been saved while they ran.
+            var next = state.data ?? data
+            next.transactions = rows
+            state = summarise(next, prev: prevRows, cycle: cycle, prevCycle: prev, salaryDay: current.salaryDay,
+                                        salaryDayIsReal: current.salaryDayIsReal, today: now, offset: offset, hasPrevCycle: older)
             return nil
         } catch {
             log.error("cycle step failed: \(error.localizedDescription, privacy: .public)")
@@ -189,6 +199,15 @@ final class HomeModel {
     // A re-fetch costs every category again against the daily quota, and
     // after an offline save a server read would fail outright. KiraCore
     // recomputes from the same data plus the change, as a reload would.
+
+    /// The expected income list just written. No figure here is computed from
+    /// it, so nothing is summarised again.
+    func recordForecast(_ items: [ForecastItem]) {
+        // A running refresh may have read the profile before the write.
+        if state.refreshing { refreshAgain = true }
+        forecastWrites += 1
+        state.data?.profile.forecastIncome = items
+    }
 
     func recordAdded(_ tx: KiraCore.Transaction) { fold(balanceEffect(tx), removeId: nil, add: tx) }
 

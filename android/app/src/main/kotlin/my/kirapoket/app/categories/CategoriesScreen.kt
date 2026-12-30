@@ -71,18 +71,13 @@ import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.ui.Reorderable
 import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.CategoryStore
-import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.core.Category
 import my.kirapoket.core.CategoryForm
 import my.kirapoket.core.CycleRange
 import my.kirapoket.core.categoryActions
-import my.kirapoket.core.categoryCreateFields
-import my.kirapoket.core.categoryEditFields
 import my.kirapoket.core.categorySubtotals
 import my.kirapoket.core.effectiveCatBudget
-import my.kirapoket.core.isOwnExpense
-import my.kirapoket.core.ownShare
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -123,12 +118,6 @@ fun CategoriesScreen(
     val closedRoots = remember { mutableStateMapOf<String, Boolean>() }
     val openGroups = remember { mutableStateMapOf<String, Boolean>() }
     val subtotals = remember(categories, cycle) { categorySubtotals(categories, cycle) }
-    // This cycle's own spending per item, for the detail sheet.
-    val spentByItem = remember(data.transactions) {
-        data.transactions.filter { isOwnExpense(it) && it.categoryId != null }
-            .groupBy { it.categoryId!! }
-            .mapValues { (_, txs) -> txs.sumOf { ownShare(it) } }
-    }
     val roots = remember(categories) {
         val order = mapOf("needs" to 0, "wants" to 1, "savings" to 2)
         categories.filter { it.level == 1 }.sortedBy { order[it.type] ?: 9 }
@@ -137,17 +126,7 @@ fun CategoriesScreen(
         .filter { it.level == level && it.parentId == parentId && (showArchived || !it.archived) }
         .sortedBy { it.sortOrder ?: 0 }
 
-    var detail by remember { mutableStateOf<Category?>(null) }
-    var form by remember { mutableStateOf<FormRequest?>(null) }
-    var archiveTarget by remember { mutableStateOf<Category?>(null) }
-    var deleteTarget by remember { mutableStateOf<Category?>(null) }
-
-    fun report(outcome: SaveOutcome, saved: String) = onSaved(
-        when (outcome) {
-            is SaveOutcome.Saved -> saved
-            is SaveOutcome.Queued -> "Saved on this phone. It will sync when you're back online."
-        },
-    )
+    val overlays = rememberCategoryOverlays()
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -162,7 +141,7 @@ fun CategoriesScreen(
     ) {
         item(key = "title") { PageTitle("Categories", Modifier.padding(bottom = space.md), back = back) }
         if (roots.isEmpty()) {
-            item { EmptyState { form = FormRequest(level = 1, parentId = null, type = "needs") } }
+            item { EmptyState { overlays.form = FormRequest(level = 1, parentId = null, type = "needs") } }
         }
         for (root in roots) {
             item(key = root.id) {
@@ -172,14 +151,14 @@ fun CategoriesScreen(
                     subtotal = subtotals[root.id] ?: 0.0,
                     open = closedRoots[root.id] != true,
                     onToggle = { closedRoots[root.id] = closedRoots[root.id] != true },
-                    onAdd = { form = FormRequest(level = 2, parentId = root.id, type = root.type) },
+                    onAdd = { overlays.form = FormRequest(level = 2, parentId = root.id, type = root.type) },
                 ) {
                     val allArchived = groups.isEmpty() &&
                         categories.any { it.level == 2 && it.parentId == root.id && it.archived }
                     when {
                         allArchived -> EmptyLine("Everything here is archived.", "Show archived") { showArchived = true }
                         groups.isEmpty() -> EmptyLine("No subcategories.", "Add one") {
-                            form = FormRequest(level = 2, parentId = root.id, type = root.type)
+                            overlays.form = FormRequest(level = 2, parentId = root.id, type = root.type)
                         }
                     }
                     Reorderable(
@@ -198,10 +177,10 @@ fun CategoriesScreen(
                             open = openGroups[group.id] == true,
                             grip = grip,
                             onToggle = { openGroups[group.id] = openGroups[group.id] != true },
-                            onAddItem = { form = FormRequest(level = 3, parentId = group.id, type = root.type) },
-                            onRename = { form = FormRequest(level = 2, parentId = group.parentId, type = group.type, editing = group) },
-                            onArchive = { archiveTarget = group },
-                            onDelete = { deleteTarget = group },
+                            onAddItem = { overlays.form = FormRequest(level = 3, parentId = group.id, type = root.type) },
+                            onRename = { overlays.form = FormRequest(level = 2, parentId = group.parentId, type = group.type, editing = group) },
+                            onArchive = { overlays.archiveTarget = group },
+                            onDelete = { overlays.deleteTarget = group },
                         )
                         if (openGroups[group.id] == true && items.isNotEmpty()) {
                             Column(
@@ -217,7 +196,7 @@ fun CategoriesScreen(
                                         .onSuccess { onSaved("") }
                                         .onFailure { onSaved("Couldn't save the new order. Try again.") } } },
                                 ) { item, itemGrip ->
-                                    ItemRow(item, cycle, itemGrip) { detail = item }
+                                    ItemRow(item, cycle, itemGrip) { overlays.detail = item }
                                 }
                             }
                         }
@@ -248,64 +227,7 @@ fun CategoriesScreen(
         }
     }
 
-    detail?.let { item ->
-        val byId = categories.associateBy { it.id }
-        val rootType = item.type ?: item.parentId?.let { byId[it] }?.parentId?.let { byId[it] }?.type
-        ItemSheet(
-            item = item,
-            color = rootColor(rootType),
-            cycle = cycle,
-            spent = spentByItem[item.id] ?: 0.0,
-            onTransactions = { detail = null; onOpenTransactions(item.id) },
-            onEdit = { detail = null; form = FormRequest(level = 3, parentId = item.parentId, type = item.type, editing = item) },
-            onArchive = { detail = null; archiveTarget = item },
-            onDelete = { detail = null; deleteTarget = item },
-            onDismiss = { detail = null },
-        )
-    }
-
-    form?.let { req ->
-        CategoryFormSheet(
-            request = req,
-            cycle = cycle,
-            onDismiss = { form = null },
-            onSave = { typed, level, type ->
-                val editing = req.editing
-                if (editing != null) {
-                    report(repository.updateCategory(editing.id, categoryEditFields(typed, cycle)), "Category updated.")
-                } else {
-                    report(repository.addCategory(uid, categoryCreateFields(typed, level, req.parentId, type, cycle)), "Category created.")
-                }
-                form = null
-            },
-        )
-    }
-
-    archiveTarget?.let { target ->
-        ArchiveDialog(
-            target = target,
-            onConfirm = {
-                report(repository.setCategoryArchived(uid, target.id, target.name, !target.archived),
-                    if (target.archived) "Unarchived ${target.name}." else "Archived ${target.name}.")
-                archiveTarget = null
-            },
-            onDismiss = { archiveTarget = null },
-        )
-    }
-
-    deleteTarget?.let { target ->
-        DeleteCategoryDialog(
-            target = target,
-            categories = categories,
-            countLinked = { repository.countCategoryTransactions(uid, target.id) },
-            onViewLinked = { deleteTarget = null; onOpenTransactions(target.id) },
-            onConfirm = {
-                report(repository.deleteCategory(target.id), "Category deleted.")
-                deleteTarget = null
-            },
-            onDismiss = { deleteTarget = null },
-        )
-    }
+    CategoryOverlays(overlays, uid, data, cycle, repository, onSaved, onOpenTransactions)
 }
 
 /** What the add/edit sheet is for: where the category goes, or which one it edits. */
