@@ -1,17 +1,24 @@
 import KiraCore
+import os
 import SwiftUI
 
 /// Budget, answering "which category is running out?" (DESIGN.md), as the
 /// web's Budget page and Android's BudgetScreen read: the answer card, the
-/// Summary, then Budgets by category. View only for now: budgets and expected
-/// income are set on the website. Opened from Home's Budget card.
+/// Summary, then Budgets by category. An item row opens the sheet Categories
+/// opens, and the Expected tab edits the expected income lines. Opened from
+/// Home's Budget card.
 ///
 /// Reads nothing: the cycle Home already loaded. Every sum is KiraCore's
 /// (BudgetPage.swift, BudgetHeadline.swift), held to fixtures/money.json.
 struct BudgetView: View {
     let home: HomeModel
     let uid: String
+    let store: CategoryStore
+    let profiles: ProfileStore
     let onMessage: (String) -> Void
+    /// An item's Transactions, all time.
+    let onOpenTransactions: (String) -> Void
+    let onOpenCategories: () -> Void
     /// The "‹ Home" link above the title.
     var back: BackLink?
     @State private var modeChoice: IncomeMode?
@@ -19,6 +26,18 @@ struct BudgetView: View {
     @State private var openRoots: Set<String>?
     @State private var openGroups: Set<String> = []
     @State private var restOpen = false
+    @State private var detail: KiraCore.Category?
+    @State private var form: CategoryFormRequest?
+    @State private var archiveTarget: KiraCore.Category?
+    @State private var deleteTarget: KiraCore.Category?
+    @State private var line: ForecastLineRequest?
+    /// An expected income write is on its way. One at a time: each sends the
+    /// whole list, so a second started from the old list would undo the first.
+    @State private var savingForecast = false
+    /// Bumped to redraw the lines in their saved order after a refused drag.
+    @State private var forecastRevision = 0
+    /// Ids for lines an older client wrote without one.
+    @State private var idBase = currentMillis()
     private let space = KiraTheme.spacing
 
     var body: some View {
@@ -31,7 +50,7 @@ struct BudgetView: View {
 
     private func page(_ data: CycleData, _ cycle: CycleRange) -> some View {
         let active = data.activeCategories
-        let forecast = data.profile.forecastIncome
+        let forecast = identified(data.profile.forecastIncome)
         let plan = budgetPlan(data.categories, active, data.transactions, cycle, forecast: forecast.map(\.amount))
         let tree = budgetTree(data.categories, active, data.transactions, cycle)
         let headline = budgetHeadline(budgetItems(active, data.transactions, cycle))
@@ -53,7 +72,7 @@ struct BudgetView: View {
                 }
                 if let h = headline { answer(h) }
                 summary(plan, mode: mode, forecast: forecast)
-                treeCard(tree, hasBudgets: hasBudgets)
+                treeCard(tree, hasBudgets: hasBudgets) { id in detail = data.categories.first { $0.id == id } }
             }
             .padding(.horizontal, space.lg)
             .padding(.top, space.sm)
@@ -68,6 +87,10 @@ struct BudgetView: View {
         .foregroundStyle(KiraTheme.color("foreground"))
         .background(KiraTheme.color("background").ignoresSafeArea())
         .refreshable { if let m = await home.refresh(uid: uid) { onMessage(m) } }
+        .categorySheets(detail: $detail, form: $form, archive: $archiveTarget, delete: $deleteTarget,
+                        home: home, uid: uid, data: data, cycle: cycle, store: store,
+                        onMessage: onMessage, onOpenTransactions: onOpenTransactions)
+        .sheet(item: $line) { request in lineSheet(request.initial) }
     }
 
     // MARK: The answer
@@ -175,16 +198,7 @@ struct BudgetView: View {
                         note("No income logged this cycle yet. Log your salary when it comes in, or switch to Expected to plan ahead.")
                     }
                     if mode == .forecast {
-                        ForEach(Array(forecast.enumerated()), id: \.offset) { _, line in
-                            HStack {
-                                Text(line.label).font(KiraTheme.font("sm")).lineLimit(1)
-                                Spacer(minLength: space.sm)
-                                Text(formatRinggit(line.amount)).font(KiraTheme.font("sm")).muted()
-                            }
-                        }
-                        note(forecast.isEmpty
-                             ? "Add the income you expect this cycle on the website, so you can plan before it arrives."
-                             : "Change your expected income on the website.")
+                        expectedIncome(forecast)
                     }
                 }
                 section("YOUR PLAN") {
@@ -232,6 +246,115 @@ struct BudgetView: View {
                       selected: mode, height: 32, inset: space.xxs, step: "xs", fills: fills) { modeChoice = $0 }
     }
 
+    // MARK: Expected income
+
+    /// The same ids on every draw and at save time; the next save keeps them.
+    private func identified(_ lines: [ForecastItem]) -> [ForecastItem] {
+        var next = idBase
+        return withIds(lines) { next += 1; return String(next) }
+    }
+
+    /// The list as it is now, which a refresh may have changed under an open sheet.
+    private var currentLines: [ForecastItem] { identified(home.state.data?.profile.forecastIncome ?? []) }
+
+    /// The Expected tab's lines: tap to edit, the grip to reorder, then the add row.
+    private func expectedIncome(_ lines: [ForecastItem]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if lines.isEmpty {
+                note("Add the income you expect this cycle, so you can plan before it arrives.")
+            }
+            Reorderable(items: lines, gripSize: { _ in 14 }, onReorder: { reorder(lines, $0) }) { item, grip in
+                HStack(spacing: 0) {
+                    grip
+                    Button { if !savingForecast { line = ForecastLineRequest(initial: item) } } label: {
+                        HStack(spacing: space.sm) {
+                            Text(item.label).font(KiraTheme.font("sm")).lineLimit(1)
+                            Spacer(minLength: space.sm)
+                            Text(formatRinggit(item.amount)).font(KiraTheme.font("sm")).muted()
+                        }
+                        .frame(minHeight: KiraTheme.touchTarget)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Edits this line")
+                }
+            }
+            .id(forecastRevision)
+            Button { if !savingForecast { line = ForecastLineRequest(initial: nil) } } label: {
+                Label("Add expected income", systemImage: "plus").font(KiraTheme.font("sm", .medium)).muted()
+                    .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private func lineSheet(_ initial: ForecastItem?) -> some View {
+        ForecastLineSheet(
+            initial: initial,
+            onSave: { label, amount in
+                let lines = currentLines
+                guard let initial else {
+                    return await write(addForecast(lines, label: label, amount: amount, id: String(currentMillis())),
+                                       said: "Expected income added.")
+                }
+                // Gone since the sheet opened: an update would change nothing.
+                guard lines.contains(where: { $0.id == initial.id }) else { return false }
+                return await write(updateForecast(lines, id: initial.id, label: label, amount: amount),
+                                   said: "Expected income updated.")
+            },
+            onDelete: initial.map { item in
+                {
+                    let lines = currentLines
+                    guard lines.contains(where: { $0.id == item.id }) else { return false }
+                    return await write(deleteForecast(lines, id: item.id), said: "Expected income deleted.")
+                }
+            })
+    }
+
+    /// The screen changes only once the list is written, or queued on this phone.
+    private func write(_ next: [ForecastItem], said: String) async -> Bool {
+        savingForecast = true
+        defer { savingForecast = false }
+        do {
+            let outcome = try await profiles.saveForecastIncome(uid: uid, items: next)
+            saved(next)
+            if case .queued = outcome { onMessage(queuedMessage) } else { onMessage(said) }
+            return true
+        } catch {
+            forecastLog.error("expected income save failed: \(error.localizedDescription, privacy: .public)")
+            return false
+        }
+    }
+
+    private func saved(_ lines: [ForecastItem]) {
+        // Stay on the tab being edited: with the last line gone the default
+        // would otherwise jump to Received.
+        modeChoice = .forecast
+        home.recordForecast(lines)
+    }
+
+    private func reorder(_ lines: [ForecastItem], _ ids: [String]) {
+        guard !savingForecast else { forecastRevision += 1; return }
+        var next = lines
+        for (to, id) in ids.enumerated() {
+            if let from = next.firstIndex(where: { $0.id == id }) { next = moveForecast(next, from: from, to: to) }
+        }
+        savingForecast = true
+        Task {
+            defer { savingForecast = false }
+            do {
+                let outcome = try await profiles.saveForecastIncome(uid: uid, items: next)
+                saved(next)
+                if case .queued = outcome { onMessage(queuedMessage) }
+            } catch {
+                forecastLog.error("expected income reorder failed: \(error.localizedDescription, privacy: .public)")
+                forecastRevision += 1
+                onMessage("Couldn't save the new order. Try again.")
+            }
+        }
+    }
+
     private func explain(_ key: String, _ label: String, _ amount: String, tone: String, strong: Bool = false,
                          info: String) -> some View {
         let open = openInfo == key
@@ -277,13 +400,13 @@ struct BudgetView: View {
 
     // MARK: Budgets by category
 
-    private func treeCard(_ tree: [BudgetRoot], hasBudgets: Bool) -> some View {
+    private func treeCard(_ tree: [BudgetRoot], hasBudgets: Bool, onOpen: @escaping (String) -> Void) -> some View {
         let open = openRoots ?? Set([largestRoot(tree)].compactMap { $0 })
         return KiraCard(dense: true) {
             KiraCardTitle("Budgets by category")
             if !hasBudgets {
                 VStack(alignment: .leading, spacing: space.sm) {
-                    Text("No budgets yet. Setting one takes a minute on the website:").font(KiraTheme.font("sm")).muted()
+                    Text("No budgets yet. Setting one takes a minute:").font(KiraTheme.font("sm")).muted()
                     ForEach(Array([
                         "Open Categories and pick an item, like Groceries under Food & Drinks.",
                         "Enter how much you plan to spend on it each cycle.",
@@ -291,11 +414,18 @@ struct BudgetView: View {
                     ].enumerated()), id: \.offset) { i, step in
                         Text("\(i + 1). \(step)").font(KiraTheme.font("sm")).muted()
                     }
+                    Button(action: onOpenCategories) {
+                        Label("Set your first budget", systemImage: "tag").font(KiraTheme.font("sm", .semibold))
+                            .foregroundStyle(KiraTheme.color("primary-foreground"))
+                            .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
+                    }
+                    .buttonStyle(.pill)
+                    .padding(.top, space.sm)
                 }
             } else {
                 VStack(alignment: .leading, spacing: space.xl) {
                     ForEach(tree) { root in
-                        rootBlock(root, open: open.contains(root.id)) {
+                        rootBlock(root, open: open.contains(root.id), onOpen: onOpen) {
                             var next = open
                             if next.contains(root.id) { next.remove(root.id) } else { next.insert(root.id) }
                             openRoots = next
@@ -306,7 +436,8 @@ struct BudgetView: View {
         }
     }
 
-    private func rootBlock(_ root: BudgetRoot, open: Bool, toggle: @escaping () -> Void) -> some View {
+    private func rootBlock(_ root: BudgetRoot, open: Bool, onOpen: @escaping (String) -> Void,
+                           toggle: @escaping () -> Void) -> some View {
         let color = rootColor(root.type)
         let over = root.budget > 0 && root.spent > root.budget
         return VStack(alignment: .leading, spacing: space.md) {
@@ -330,7 +461,7 @@ struct BudgetView: View {
             .accessibilityLabel(open ? "Collapse \(root.name)" : "Expand \(root.name)")
             if open {
                 VStack(alignment: .leading, spacing: space.lg) {
-                    ForEach(root.groups) { g in group(g, color: color) }
+                    ForEach(root.groups) { g in group(g, color: color, onOpen: onOpen) }
                 }
                 .padding(.leading, space.lg)
                 .overlay(alignment: .leading) { Rectangle().fill(color.opacity(0.4)).frame(width: 2) }
@@ -339,7 +470,7 @@ struct BudgetView: View {
         }
     }
 
-    private func group(_ g: BudgetGroup, color: Color) -> some View {
+    private func group(_ g: BudgetGroup, color: Color, onOpen: @escaping (String) -> Void) -> some View {
         let over = g.budget > 0 && g.budgetedSpent > g.budget
         let remaining = g.budget - g.budgetedSpent
         let open = openGroups.contains(g.id)
@@ -362,8 +493,10 @@ struct BudgetView: View {
                 }
             }
             if !shown.isEmpty {
-                VStack(alignment: .leading, spacing: space.xs) {
-                    ForEach(shown) { item($0) }
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(shown) { line in
+                        Button { onOpen(line.id) } label: { item(line) }.buttonStyle(.plain)
+                    }
                 }
                 .padding(.leading, space.md)
                 .overlay(alignment: .leading) { Rectangle().fill(KiraTheme.color("border").opacity(0.4)).frame(width: 1) }
@@ -394,7 +527,8 @@ struct BudgetView: View {
             Text(formatRinggit(line.spent) + (none ? "" : " / \(formatRinggit(line.budget))") + " " + state)
                 .font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color(tone))
         }
-        .padding(.vertical, 2)
+        .frame(minHeight: KiraTheme.touchTarget)
+        .contentShape(Rectangle())
     }
 
     private func rootColor(_ type: String?) -> Color {
@@ -406,6 +540,18 @@ struct BudgetView: View {
         }
     }
 }
+
+/// What the line sheet is for: a new line when `initial` is nil.
+private struct ForecastLineRequest: Identifiable {
+    let initial: ForecastItem?
+    var id: String { initial?.id ?? "add" }
+}
+
+private let forecastLog = Logger(subsystem: "my.kirapoket", category: "budget")
+private let queuedMessage = "Saved on this phone. It will sync when you're back online."
+
+/// Ids as the website makes them: the time in milliseconds.
+private func currentMillis() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
 /// The web's SpendMeter: the bar, then "63% spent" and "37% left" under it,
 /// worded by KiraCore.

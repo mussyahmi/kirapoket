@@ -268,6 +268,18 @@ final class FirestoreRepository: @unchecked Sendable {
         return mergeAccountRows(try await read("accountId"), try await read("toAccountId"))
     }
 
+    // ── Profile ────────────────────────────────────────────────────────────
+
+    /// The whole expected income list, as the website writes it. No activity
+    /// entry, as there. A merge, not an update: only the website creates
+    /// users/{uid}, so a phone-first user may not have the document yet.
+    func saveForecastIncome(uid: String, items: [ForecastItem]) async throws -> SaveOutcome {
+        let batch = db.batch()
+        batch.setData(["uid": uid, "forecastIncomeItems": forecastWire(items)],
+                      forDocument: db.collection("users").document(uid), merge: true)
+        return try await commit(batch, id: uid)
+    }
+
     private func addSideEffects(_ batch: WriteBatch, uid: String, effect: BalanceEffect, type: String, activity: String) {
         for (accountId, delta) in effect {
             batch.updateData(["balance": FieldValue.increment(delta)], forDocument: db.collection("accounts").document(accountId))
@@ -335,6 +347,13 @@ protocol AccountStore: Sendable {
 }
 
 extension FirestoreRepository: AccountStore {}
+
+/// Budget's write to the user document, so the demo can stand in.
+protocol ProfileStore: Sendable {
+    func saveForecastIncome(uid: String, items: [ForecastItem]) async throws -> SaveOutcome
+}
+
+extension FirestoreRepository: ProfileStore {}
 
 /// An account's rows from its two queries, out of it and into it: a
 /// transfer to itself comes back from both and is listed once. Newest first,

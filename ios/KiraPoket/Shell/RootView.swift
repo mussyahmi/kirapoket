@@ -24,6 +24,8 @@ struct RootView: View {
     @State private var message: String?
     /// Categories' "View linked transactions": that category, all time.
     @State private var allTime: AllTimeScope?
+    /// The page the all-time list was opened from, which its back link returns to.
+    @State private var allTimeFrom: HomeRoute = .categories
     /// The account sheet, opened from the photo in the header.
     @State private var showAccount = false
     /// The widget's + asked for the add form (kirapoket://add); answered once
@@ -33,14 +35,16 @@ struct RootView: View {
     private let writer: TransactionWriter
     private let store: CategoryStore
     private let accounts: AccountStore
+    private let profiles: ProfileStore
 
     /// `widget` false keeps the figures off the home screen (demo data).
-    init(uid: String, source: CycleSource & TransactionWriter & CategoryStore & AccountStore = FirestoreRepository(),
+    init(uid: String, source: CycleSource & TransactionWriter & CategoryStore & AccountStore & ProfileStore = FirestoreRepository(),
          wantsAdd: Binding<Bool> = .constant(false), widget: Bool = true) {
         self.uid = uid
         writer = source
         store = source
         accounts = source
+        profiles = source
         _wantsAdd = wantsAdd
         _home = State(initialValue: HomeModel(source: source, onCurrentCycle: widget ? { left, cycle in
             WidgetStore.write(WidgetSnapshot(left: left, cycle: cycle, writtenAt: .now))
@@ -175,14 +179,27 @@ struct RootView: View {
 
     /// The all-time list goes back to the page it was opened from, as on Android.
     private var backFromAllTime: BackLink? {
-        allTime.map { scope in
-            let from: HomeRoute = scope.kind == .account ? .accounts : .categories
-            return BackLink(label: from == .accounts ? "Accounts" : "Categories") {
+        allTime.map { _ in
+            let from = allTimeFrom
+            let label = switch from {
+            case .budget: "Budget"
+            case .accounts: "Accounts"
+            case .categories: "Categories"
+            }
+            return BackLink(label: label) {
                 allTime = nil
                 tab = .home
                 homePath = [from]
             }
         }
+    }
+
+    /// As Android: the page closes and Transactions opens on that one.
+    private func openAllTime(_ kind: ScopeKind, _ id: String, from: HomeRoute) {
+        allTimeFrom = from
+        allTime = AllTimeScope(kind: kind, id: id)
+        tab = .transactions
+        homePath = []
     }
 
     private var homeTab: some View {
@@ -192,22 +209,15 @@ struct RootView: View {
                 .navigationDestination(for: HomeRoute.self) { route in
                     switch route {
                     case .budget:
-                        page(BudgetView(home: home, uid: uid, onMessage: { message = $0 }, back: backHome))
+                        page(BudgetView(home: home, uid: uid, store: store, profiles: profiles, onMessage: { message = $0 },
+                                        onOpenTransactions: { openAllTime(.category, $0, from: .budget) },
+                                        onOpenCategories: { homePath = [.categories] }, back: backHome))
                     case .accounts:
                         page(AccountsView(home: home, uid: uid, store: accounts, onMessage: { message = $0 },
-                                          onOpenTransactions: { id in
-                                              allTime = AllTimeScope(kind: .account, id: id)
-                                              tab = .transactions
-                                              homePath = []
-                                          }, back: backHome))
+                                          onOpenTransactions: { openAllTime(.account, $0, from: .accounts) }, back: backHome))
                     case .categories:
                         page(CategoriesView(home: home, uid: uid, store: store, onMessage: { message = $0 },
-                                            onOpenTransactions: { id in
-                                                // As Android: the page closes and Transactions opens on it.
-                                                allTime = AllTimeScope(kind: .category, id: id)
-                                                tab = .transactions
-                                                homePath = []
-                                            }, back: backHome))
+                                            onOpenTransactions: { openAllTime(.category, $0, from: .categories) }, back: backHome))
                     }
                 }
         }

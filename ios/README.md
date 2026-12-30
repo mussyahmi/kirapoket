@@ -47,7 +47,8 @@ opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
 path and stops (never saves), `-KiraReview` fills it and opens the confirm step,
 `-KiraType income` (or `transfer`) opens the form on that type,
 and `-KiraScrolled` scrolls Home to the end. With `-KiraDemo`,
-`-KiraEditFirst` opens the form on the newest row.
+`-KiraEditFirst` opens the form on the newest row, and `-KiraNoBudgets` removes
+every budget, to see Budget before the first one.
 
 For a round trip on a demo account (never a real one), signed in:
 `-KiraAdd -KiraReview -KiraSave` adds an expense noted "iOS round trip
@@ -85,9 +86,11 @@ accounts, spending by category, recent), Transactions with the detail sheet
 and delete, and add or edit for expense, income and transfer with the confirm
 step.
 
-Not yet, on any native client: the Report button, the cycle-start banner,
-Budget, Debts, Categories, Accounts management, Settings. They come to Android
-and iOS together.
+Budget edits item budgets and expected income; Categories and Accounts are
+managed in the app too.
+
+Not yet, on any native client: the Report button, the cycle-start banner and
+Settings. They come to Android and iOS together.
 
 ## On a real iPhone
 

@@ -4,7 +4,7 @@ import Foundation
 // as Android's ForecastIncome.kt. Every change writes the whole list, and lines
 // are matched by id, never label.
 
-public struct ForecastItem: Equatable, Sendable {
+public struct ForecastItem: Equatable, Sendable, Identifiable {
     public var id: String
     public var label: String
     public var amount: Double

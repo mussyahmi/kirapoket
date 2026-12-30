@@ -47,13 +47,6 @@ struct CategoriesView: View {
             categories.filter { $0.level == level && $0.parentId == parentId && (showArchived || !$0.archived) }
                 .sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
         }
-        // This cycle's own spending per item, for the detail sheet.
-        var spentByItem: [String: Double] = [:]
-        for tx in data.transactions where isOwnExpense(tx) {
-            if let id = tx.categoryId { spentByItem[id, default: 0] += ownShare(tx) }
-        }
-        let byId = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-
         return KiraScroll {
             VStack(alignment: .leading, spacing: space.md) {
                 PageTitle("Categories", back: back)
@@ -114,47 +107,9 @@ struct CategoriesView: View {
         .foregroundStyle(KiraTheme.color("foreground"))
         .background(KiraTheme.color("background").ignoresSafeArea())
         .refreshable { if let m = await home.refresh(uid: uid) { onMessage(m) } }
-        .sheet(item: $detail) { item in
-            let rootType = item.type ?? item.parentId.flatMap { byId[$0] }?.parentId.flatMap { byId[$0] }?.type
-            CategoryItemSheet(
-                item: item, color: categoryRootColor(rootType), cycle: cycle, spent: spentByItem[item.id] ?? 0,
-                onTransactions: { detail = nil; onOpenTransactions(item.id) },
-                onEdit: { detail = nil; form = CategoryFormRequest(level: 3, parentId: item.parentId, type: item.type, editing: item) },
-                onArchive: { detail = nil; archiveTarget = item },
-                onDelete: { detail = nil; deleteTarget = item })
-        }
-        .sheet(item: $form) { request in
-            CategoryFormSheet(request: request, cycle: cycle, onCancel: { form = nil }) { typed, type in
-                let outcome: SaveOutcome
-                if let editing = request.editing {
-                    outcome = try await store.updateCategory(id: editing.id, fields: categoryEditFields(typed, cycle))
-                    await finish(outcome, "Category updated.")
-                } else {
-                    outcome = try await store.addCategory(uid: uid, fields: categoryCreateFields(
-                        typed, level: request.level, parentId: request.parentId, type: type, cycle))
-                    await finish(outcome, "Category created.")
-                }
-                form = nil
-            }
-        }
-        .sheet(item: $archiveTarget) { target in
-            ArchiveCategorySheet(target: target, onCancel: { archiveTarget = nil }) {
-                let outcome = try await store.setCategoryArchived(uid: uid, id: target.id, name: target.name, archived: !target.archived)
-                archiveTarget = nil
-                await finish(outcome, target.archived ? "Unarchived \(target.name)." : "Archived \(target.name).")
-            }
-        }
-        .sheet(item: $deleteTarget) { target in
-            DeleteCategorySheet(
-                target: target, categories: categories,
-                countLinked: { try await store.countCategoryTransactions(uid: uid, categoryId: target.id) },
-                onViewLinked: { deleteTarget = nil; onOpenTransactions(target.id) },
-                onCancel: { deleteTarget = nil }) {
-                let outcome = try await store.deleteCategory(id: target.id)
-                deleteTarget = nil
-                await finish(outcome, "Category deleted.")
-            }
-        }
+        .categorySheets(detail: $detail, form: $form, archive: $archiveTarget, delete: $deleteTarget,
+                        home: home, uid: uid, data: data, cycle: cycle, store: store,
+                        onMessage: onMessage, onOpenTransactions: onOpenTransactions)
         #if DEBUG
         .task {
             // The screen tour: an item's sheet, the edit form, the delete check.
@@ -166,15 +121,6 @@ struct CategoriesView: View {
             if CommandLine.arguments.contains("-KiraCategoryDelete") { deleteTarget = items.first }
         }
         #endif
-    }
-
-    /// Says what happened, then reads the categories again.
-    private func finish(_ outcome: SaveOutcome, _ saved: String) async {
-        switch outcome {
-        case .saved: onMessage(saved)
-        case .queued: onMessage("Saved on this phone. It will sync when you're back online.")
-        }
-        if let m = await home.refresh(uid: uid) { onMessage(m) }
     }
 
     private func reorder(_ ids: [String]) {
@@ -446,7 +392,7 @@ struct Reorderable<Item: Identifiable & Equatable, Row: View>: View where Item.I
             }
         }
         // A new list from the server replaces whatever was dragged.
-        .onChange(of: items.map(\.id)) { order = nil }
+        .onChange(of: items) { order = nil }
     }
 
     private func drag(_ id: String) -> AnyGesture<Void> {
@@ -468,6 +414,7 @@ struct Reorderable<Item: Identifiable & Equatable, Row: View>: View where Item.I
             .onEnded { _ in
                 dragging = nil; offset = 0; shifted = 0
                 if let list = order, list.map(\.id) != items.map(\.id) { onReorder(list.map(\.id)) }
+                else { order = nil }
             }
             .map { _ in })
     }

@@ -153,7 +153,8 @@ final class HomeModel {
             async let txs = source.loadTransactionsBetween(uid: uid, start: cycleKey(cycle.start), end: cycleKey(cycle.end))
             async let prevTxs = source.loadTransactionsBetween(uid: uid, start: cycleKey(prev.start), end: cycleKey(prev.end))
             async let hasPrev = source.hasTransactionBefore(uid: uid, date: cycleKey(cycle.start))
-            var next = data
+            // Read again: the expected income may have been saved while this ran.
+            var next = state.data ?? data
             next.transactions = try await txs
             state = try await summarise(next, prev: prevTxs, cycle: cycle, prevCycle: prev, salaryDay: current.salaryDay,
                                         salaryDayIsReal: current.salaryDayIsReal, today: now, offset: offset, hasPrevCycle: hasPrev)
@@ -189,6 +190,14 @@ final class HomeModel {
     // A re-fetch costs every category again against the daily quota, and
     // after an offline save a server read would fail outright. KiraCore
     // recomputes from the same data plus the change, as a reload would.
+
+    /// The expected income list just written. No figure here is computed from
+    /// it, so nothing is summarised again.
+    func recordForecast(_ items: [ForecastItem]) {
+        // A running refresh may have read the profile before the write.
+        if state.refreshing { refreshAgain = true }
+        state.data?.profile.forecastIncome = items
+    }
 
     func recordAdded(_ tx: KiraCore.Transaction) { fold(balanceEffect(tx), removeId: nil, add: tx) }
 
