@@ -503,6 +503,7 @@ private fun SignedIn(
                                 allTimeOrigin = Page.BUDGET
                                 allTimeKey = "category:$id"
                             },
+                            onOpenCategories = { page = Page.CATEGORIES },
                             listState = budgetState,
                             contentPadding = bars,
                             back = backHome,

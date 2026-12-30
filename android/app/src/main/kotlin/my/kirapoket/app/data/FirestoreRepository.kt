@@ -7,6 +7,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.Dispatchers
@@ -276,7 +277,12 @@ class FirestoreRepository(
 
     override suspend fun saveForecastIncome(uid: String, items: List<ForecastItem>): SaveOutcome {
         val batch = db.batch()
-        batch.update(db.collection("users").document(uid), "forecastIncomeItems", forecastWire(items))
+        // set with merge, not update: only the website creates the user document.
+        batch.set(
+            db.collection("users").document(uid),
+            mapOf("uid" to uid, "forecastIncomeItems" to forecastWire(items)),
+            SetOptions.merge(),
+        )
         return commit(batch, uid)
     }
 

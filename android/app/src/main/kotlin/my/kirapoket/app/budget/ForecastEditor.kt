@@ -53,6 +53,7 @@ internal fun idSource(): () -> String {
 
 private const val SAVE_FAILED =
     "Couldn't save your expected income. Nothing was changed. Check your connection and try again."
+private const val CHANGED_ELSEWHERE = "This line was changed elsewhere. Close this and try again."
 private const val QUEUED = "Saved on this phone. It will sync when you're back online."
 
 /** The line sheet that is open: a new line when [initial] is null. */
@@ -125,6 +126,11 @@ internal class ForecastEditor(private val scope: CoroutineScope) {
                 }
             }
         }
+    }
+
+    /** The line being saved or deleted left the list while its sheet was open. */
+    fun fail() {
+        error = CHANGED_ELSEWHERE
     }
 
     /** The grips' new order, applied to [lines] one move at a time. */
@@ -232,13 +238,18 @@ internal fun ForecastOverlays(
         onNotice(if (it is SaveOutcome.Queued) QUEUED else said)
     })
 
+    // A refresh can change the list while a sheet is up; writing then would
+    // change nothing and still say it had.
+    fun writeIfListed(id: String, next: List<ForecastItem>, said: String) =
+        if (lines.any { it.id == id }) write(next, said) else editor.fail()
+
     editor.open?.let { open ->
         val line = open.initial
         ForecastLineSheet(
             initial = line,
             onSave = { label, amount ->
                 if (line == null) write(addForecast(lines, label, amount, newId()), "Expected income added.")
-                else write(updateForecast(lines, line.id, label, amount), "Expected income updated.")
+                else writeIfListed(line.id, updateForecast(lines, line.id, label, amount), "Expected income updated.")
             },
             onDelete = line?.let { { editor.askDelete(it) } },
             onDismiss = editor::close,
@@ -253,7 +264,7 @@ internal fun ForecastOverlays(
             target = target,
             saving = editor.saving,
             error = editor.error,
-            onConfirm = { write(deleteForecast(lines, target.id), "Expected income deleted.") },
+            onConfirm = { writeIfListed(target.id, deleteForecast(lines, target.id), "Expected income deleted.") },
             onDismiss = editor::cancelDelete,
         )
     }

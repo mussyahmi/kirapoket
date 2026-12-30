@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -100,6 +102,8 @@ fun BudgetScreen(
     onNotice: (message: String) -> Unit,
     /** An item's Transactions, all time. */
     onOpenTransactions: (categoryId: String) -> Unit,
+    /** The no-budgets card's way to Categories. */
+    onOpenCategories: () -> Unit,
     listState: LazyListState,
     contentPadding: PaddingValues,
     /** The "‹ Home" link above the title. */
@@ -171,7 +175,7 @@ fun BudgetScreen(
             )
         }
         item(key = "tree") {
-            TreeCard(tree, hasBudgets) { id -> overlays.detail = data.categories.firstOrNull { it.id == id } }
+            TreeCard(tree, hasBudgets, onOpenCategories) { id -> overlays.detail = data.categories.firstOrNull { it.id == id } }
         }
     }
 
@@ -416,7 +420,12 @@ private fun SummaryCard(
 }
 
 @Composable
-private fun TreeCard(tree: List<BudgetRoot>, hasBudgets: Boolean, onOpenItem: (String) -> Unit) {
+private fun TreeCard(
+    tree: List<BudgetRoot>,
+    hasBudgets: Boolean,
+    onOpenCategories: () -> Unit,
+    onOpenItem: (String) -> Unit,
+) {
     val space = KiraTheme.spacing
     val scheme = MaterialTheme.colorScheme
     val firstOpen = remember(tree) { largestRoot(tree) }
@@ -428,13 +437,21 @@ private fun TreeCard(tree: List<BudgetRoot>, hasBudgets: Boolean, onOpenItem: (S
         KiraCardTitle("Budgets by category")
         if (!hasBudgets) {
             Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
-                Text("No budgets yet. Setting one takes a minute on the website:", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                Text("No budgets yet. Setting one takes a minute:", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 for ((i, step) in listOf(
                     "Open Categories and pick an item, like Groceries under Food & Drinks.",
                     "Enter how much you plan to spend on it each cycle.",
                     "Come back here to see how much is spent and how much is left.",
                 ).withIndex()) {
                     Text("${i + 1}. $step", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                }
+                Button(
+                    onClick = onOpenCategories,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
+                ) {
+                    Icon(painterResource(R.drawable.ic_tag), null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(space.sm))
+                    Text("Set your first budget")
                 }
             }
             return@KiraCard

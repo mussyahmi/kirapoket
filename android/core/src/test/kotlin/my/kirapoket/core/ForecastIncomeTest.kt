@@ -44,6 +44,13 @@ class ForecastIncomeTest {
     }
 
     @Test
+    fun nonBreakingSpacesAreTrimmedAsOnTheWeb() {
+        assertEquals("Salary", addForecast(emptyList(), "\u00A0Salary\u00A0", 1.0, "9").single().label)
+        assertEquals("Salary", updateForecast(listOf(a), "a", "\u00A0Salary\u00A0", 1.0).single().label)
+        assertEquals(50.0, parseForecastAmount("\u00A050\u00A0"))
+    }
+
+    @Test
     fun updateMatchesByIdNotLabel() {
         assertEquals(
             listOf(ForecastItem("a", "Side", 200.0), ForecastItem("b", "Side job", 250.0)),
