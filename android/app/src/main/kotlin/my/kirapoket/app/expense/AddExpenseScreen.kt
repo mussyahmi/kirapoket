@@ -1,6 +1,7 @@
 package my.kirapoket.app.expense
 
 import my.kirapoket.app.ui.PillSegmented
+import my.kirapoket.app.ui.largeText
 import my.kirapoket.app.PillShape
 import androidx.compose.material3.DatePickerDefaults
 import my.kirapoket.app.ui.FrostBehind
@@ -591,15 +592,19 @@ private fun ConfirmSheet(
         containerColor = frostedContainer(),
         scrimColor = frostedScrim(),
         shape = SheetShape,
+        // A sheet tall with large text stops below the status bar.
+        modifier = Modifier.statusBarsPadding(),
         dragHandle = { SheetHandle() },
     ) {
         FrostBehind()
+        // The summary scrolls; Cancel and Save stay under it, always in view.
         Column(
             modifier = Modifier
+                .weight(1f, fill = false)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = space.xl)
-                .padding(bottom = space.xl),
+                .padding(bottom = space.sm),
             verticalArrangement = Arrangement.spacedBy(space.lg),
         ) {
             // The web's two titles, word for word.
@@ -647,10 +652,12 @@ private fun ConfirmSheet(
                 for (impact in preview.impacts) {
                     val short = leavesShort(impact.before, impact.after)
                     Panel(tint = if (short) colors.dangerSoft else null) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Pair {
                             Text(impact.account.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             Text(
-                                text = "${formatRinggit(impact.before)}  →  ${formatRinggit(impact.after)}",
+                                // An amount never breaks in two: before and after take a line each instead.
+                                text = formatRinggit(impact.before) + (if (largeText()) "\n→ " else "  →  ") +
+                                    formatRinggit(impact.after),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = if (short) colors.dangerStrong else MaterialTheme.colorScheme.onSurface,
                             )
@@ -670,7 +677,7 @@ private fun ConfirmSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
                     Caption("Budget impact")
                     Panel(tint = if (b.isOver) colors.dangerSoft else null) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Pair {
                             Text(b.categoryName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                             Text(
                                 text = if (b.isOver) "${formatRinggit(b.leftOrOver)} over" else "${formatRinggit(b.leftOrOver)} left",
@@ -690,31 +697,64 @@ private fun ConfirmSheet(
                 }
             }
 
-            // Cancel outline, the action solid: the confirm-dialog rule.
-            Row(horizontalArrangement = Arrangement.spacedBy(space.md)) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget),
-                ) { Text("Cancel") }
-                Button(
-                    onClick = onSave,
-                    enabled = !saving,
-                    modifier = Modifier.weight(1f).heightIn(min = KiraTheme.touchTarget),
-                ) {
-                    // The web's label: saving past zero is allowed, and the
-                    // button says so rather than pretending nothing is wrong.
-                    val anyShort = preview.impacts.any { leavesShort(it.before, it.after) }
-                    Text(
-                        when {
-                            saving -> "Saving…"
-                            anyShort -> "Save anyway"
-                            else -> "Save"
-                        },
-                    )
-                }
-            }
         }
+        ConfirmButtons(preview, saving, onSave, onDismiss)
+    }
+}
+
+/**
+ * Cancel outline, the action solid: the confirm-dialog rule. Stacked at the
+ * large font sizes, as on iOS.
+ */
+@Composable
+private fun ConfirmButtons(preview: ExpensePreview, saving: Boolean, onSave: () -> Unit, onDismiss: () -> Unit) {
+    val space = KiraTheme.spacing
+    val cancel: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton(
+            onClick = onDismiss,
+            enabled = !saving,
+            modifier = modifier.heightIn(min = KiraTheme.touchTarget),
+        ) { Text("Cancel") }
+    }
+    val save: @Composable (Modifier) -> Unit = { modifier ->
+        Button(
+            onClick = onSave,
+            enabled = !saving,
+            modifier = modifier.heightIn(min = KiraTheme.touchTarget),
+        ) {
+            // The web's label: saving past zero is allowed, and the button
+            // says so rather than pretending nothing is wrong.
+            val anyShort = preview.impacts.any { leavesShort(it.before, it.after) }
+            Text(
+                when {
+                    saving -> "Saving…"
+                    anyShort -> "Save anyway"
+                    else -> "Save"
+                },
+            )
+        }
+    }
+    val padding = Modifier.fillMaxWidth().padding(horizontal = space.xl).padding(top = space.sm, bottom = space.xl)
+    if (largeText()) {
+        Column(padding, verticalArrangement = Arrangement.spacedBy(space.sm)) {
+            cancel(Modifier.fillMaxWidth())
+            save(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(padding, horizontalArrangement = Arrangement.spacedBy(space.md)) {
+            cancel(Modifier.weight(1f))
+            save(Modifier.weight(1f))
+        }
+    }
+}
+
+/** Two things at either end of a row; one above the other at the large font sizes. */
+@Composable
+private fun Pair(content: @Composable () -> Unit) {
+    if (largeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.xs)) { content() }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { content() }
     }
 }
 
@@ -748,10 +788,11 @@ private fun Panel(tint: androidx.compose.ui.graphics.Color? = null, content: @Co
 /** A label and its value; [under] is a muted second line beneath the value. */
 @Composable
 private fun Detail(label: String, value: String, under: String? = null) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    val stacked = largeText()
+    Pair {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(KiraTheme.spacing.md))
-        Column(horizontalAlignment = Alignment.End) {
+        if (!stacked) Spacer(Modifier.width(KiraTheme.spacing.md))
+        Column(horizontalAlignment = if (stacked) Alignment.Start else Alignment.End) {
             Text(value, style = MaterialTheme.typography.bodySmall)
             under?.let {
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

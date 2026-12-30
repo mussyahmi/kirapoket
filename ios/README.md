@@ -45,6 +45,7 @@ opens on the Transactions tab, `-KiraOpenFirst` opens the first row's sheet,
 `-KiraSeeAllFirst` narrows the list to the newest categorised expense's category,
 `-KiraAdd` opens the form, `-KiraProfile` opens the account sheet, `-KiraPick` picks its first account and category
 path and stops (never saves), `-KiraReview` fills it and opens the confirm step,
+`-KiraType income` (or `transfer`) opens the form on that type,
 and `-KiraScrolled` scrolls Home to the end. With `-KiraDemo`,
 `-KiraEditFirst` opens the form on the newest row.
 

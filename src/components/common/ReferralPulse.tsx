@@ -140,6 +140,7 @@ export default function ReferralPulse() {
               value={other}
               onChange={(e) => setOther(e.target.value)}
               placeholder="Where was it?"
+              aria-label="Where you heard about KiraPoket"
               maxLength={60}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && other.trim()) save(other.trim());

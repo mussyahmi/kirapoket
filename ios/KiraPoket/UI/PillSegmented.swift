@@ -18,6 +18,7 @@ struct PillSegmented<Value: Hashable>: View {
     var fills: Bool
     let onSelect: (Value) -> Void
     @Namespace private var thumb
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(_ label: String, options: [(Value, String)], selected: Value,
          height: CGFloat = KiraTheme.touchTarget, inset: CGFloat = KiraTheme.spacing.xs,
@@ -35,7 +36,12 @@ struct PillSegmented<Value: Hashable>: View {
     var body: some View {
         let tap = max(height, KiraTheme.touchTarget)
         let margin = (tap - height) / 2
-        HStack(spacing: 0) {
+        // Equal shares stop fitting their words at the accessibility text
+        // sizes, so the choices stack and the track squares off around them.
+        let stacked = fills && typeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        let track = stacked ? AnyShape(RoundedRectangle(cornerRadius: KiraTheme.cardRadius, style: .continuous)) : AnyShape(Capsule())
+        layout {
             ForEach(options, id: \.value) { option in
                 let on = option.value == selected
                 Button { withAnimation(KiraTheme.quick) { onSelect(option.value) } } label: {
@@ -58,7 +64,7 @@ struct PillSegmented<Value: Hashable>: View {
             }
         }
         .padding(.horizontal, inset)
-        .background(Capsule().strokeBorder(KiraTheme.color("border")).padding(.vertical, margin))
+        .background(track.stroke(KiraTheme.color("border")).padding(.vertical, margin))
         // As tall as the tallest choice, no taller.
         .fixedSize(horizontal: !fills, vertical: true)
         .accessibilityElement(children: .contain)

@@ -29,6 +29,20 @@ interface Release {
 // • NEVER include admin panel features — this page is public.
 const releases: Release[] = [
   {
+    version: "0.27.1",
+    dateRange: "2026-12-30",
+    changes: [
+      {
+        type: "fix",
+        text: "You can now open any transaction from the list with the keyboard: Tab to it and press Enter. Screen readers also name every text box, including the budget, settings and feedback ones.",
+      },
+      {
+        type: "fix",
+        text: "The Refresh button on the new version notice is now a rounded pill like the rest.",
+      },
+    ],
+  },
+  {
     version: "0.27.0",
     dateRange: "2026-12-29",
     changes: [

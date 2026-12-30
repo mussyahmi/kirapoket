@@ -526,6 +526,7 @@ function SettingsPage() {
           <Textarea
             value={assistantNotes}
             onChange={(e) => setAssistantNotes(e.target.value)}
+            aria-label="What the assistant should know"
             disabled={isReadOnly}
             rows={5}
             maxLength={1500}
@@ -567,6 +568,7 @@ function SettingsPage() {
               <div className="flex gap-2">
                 <Input
                   type="email"
+                  aria-label="Your partner's email"
                   placeholder="partner@email.com"
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}

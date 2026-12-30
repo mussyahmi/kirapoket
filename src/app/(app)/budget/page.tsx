@@ -824,6 +824,7 @@ export default function BudgetPage() {
                 {/* Add new item */}
                 <div className="flex gap-2">
                   <Input
+                    aria-label="New income name"
                     placeholder="e.g. Salary, side income"
                     value={newLabel}
                     onChange={(e) => setNewLabel(e.target.value)}
@@ -831,6 +832,7 @@ export default function BudgetPage() {
                     onKeyDown={(e) => e.key === "Enter" && handleAddItem()}
                   />
                   <Input
+                    aria-label="New income amount"
                     placeholder="Amount"
                     type="number"
                     inputMode="decimal"

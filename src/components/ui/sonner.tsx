@@ -56,9 +56,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
             "bg-warning-soft/90! text-warning-strong! border-warning/25!",
           info: "bg-info-soft/90! text-info-strong! border-info/20!",
           actionButton:
-            "bg-primary! text-primary-foreground! text-xs! font-semibold!",
+            "bg-primary! text-primary-foreground! text-xs! font-semibold! rounded-full! px-3!",
           cancelButton:
-            "bg-muted! text-muted-foreground! text-xs! font-semibold!",
+            "bg-muted! text-muted-foreground! text-xs! font-semibold! rounded-full! px-3!",
         },
       }}
       {...props}

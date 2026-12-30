@@ -205,6 +205,7 @@ export default function FeedbackPulse() {
           <Textarea
             autoFocus
             rows={3}
+            aria-label="Your feedback"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
             placeholder={

@@ -126,6 +126,10 @@ struct AddExpenseView: View {
         // which opens to be read before it is changed.
         .task {
             #if DEBUG
+            // Opens on Income or Transfer, for a look at those forms.
+            if let raw = DebugArgs.value("-KiraType"), let type = TxType(rawValue: raw), !model.isEdit {
+                model.setType(type)
+            }
             // The first category path picked and nothing else, for the tour's
             // look at the note chips. Never submits.
             if CommandLine.arguments.contains("-KiraPick"), !model.isEdit {
@@ -167,18 +171,25 @@ struct AddExpenseView: View {
             Pill(label: "Today", selected: form.date == today) { model.setDate(today) }
             Pill(label: "Yesterday", selected: form.date == today.plusDays(-1)) { model.setDate(today.plusDays(-1)) }
             // Date and time travel together: they answer the same question.
-            HStack(spacing: space.sm) {
-                // No future dates: the web's calendar refuses them too.
-                DatePicker("Date", selection: Binding(get: { form.date.startOfDay }, set: { model.setDate(LocalDate(date: $0)) }),
-                           in: ...today.startOfDay, displayedComponents: .date)
-                    .labelsHidden()
-                DatePicker("Time", selection: Binding(get: { form.date.at(form.time) }, set: { d in
-                    let c = Calendar.current.dateComponents([.hour, .minute], from: d)
-                    model.setTime(c.hour ?? 0, c.minute ?? 0)
-                }), displayedComponents: .hourAndMinute)
-                    .labelsHidden()
+            // One above the other once the text is too large for one line.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: space.sm) { datePickers(form, today: today) }
+                VStack(alignment: .leading, spacing: space.sm) { datePickers(form, today: today) }
             }
         }
+    }
+
+    @ViewBuilder
+    private func datePickers(_ form: ExpenseForm, today: LocalDate) -> some View {
+        // No future dates: the web's calendar refuses them too.
+        DatePicker("Date", selection: Binding(get: { form.date.startOfDay }, set: { model.setDate(LocalDate(date: $0)) }),
+                   in: ...today.startOfDay, displayedComponents: .date)
+            .labelsHidden()
+        DatePicker("Time", selection: Binding(get: { form.date.at(form.time) }, set: { d in
+            let c = Calendar.current.dateComponents([.hour, .minute], from: d)
+            model.setTime(c.hour ?? 0, c.minute ?? 0)
+        }), displayedComponents: .hourAndMinute)
+            .labelsHidden()
     }
 
     @ViewBuilder
@@ -257,7 +268,8 @@ private struct Hint: View {
 
 /// The web's pills: text-sm at normal weight, in the text colour whether
 /// picked or not; picked is the brand fill. One that truncates ends in an
-/// ellipsis rather than running past the screen, for text the user wrote.
+/// ellipsis rather than running past the screen, for text the user wrote;
+/// any other wraps onto a second line when it is wider than the screen.
 struct Pill: View {
     let label: String
     let selected: Bool
@@ -266,9 +278,10 @@ struct Pill: View {
 
     var body: some View {
         Button(action: action) {
-            Text(label).font(KiraTheme.font("sm")).lineLimit(1).truncationMode(.tail).fixedSize(horizontal: !truncates, vertical: true)
+            Text(label).font(KiraTheme.font("sm")).lineLimit(truncates ? 1 : nil).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.center)
                 .foregroundStyle(selected ? KiraTheme.color("primary-foreground") : KiraTheme.color("foreground"))
-                .padding(.horizontal, KiraTheme.spacing.md)
+                .padding(.horizontal, KiraTheme.spacing.md).padding(.vertical, KiraTheme.spacing.xs)
                 .frame(minHeight: 36)
                 .background(selected ? KiraTheme.color("primary") : .clear, in: Capsule())
                 .overlay(Capsule().strokeBorder(selected ? .clear : KiraTheme.color("border")))

@@ -886,10 +886,21 @@ function TransactionsPage() {
                         key={tx.id}
                         data-tx-id={tx.id}
                         className={cn(
-                          "flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors duration-300",
+                          "flex items-center gap-3 px-4 py-3 cursor-pointer hover:bg-muted/50 transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50",
                           highlightId === tx.id && "bg-primary/10",
                         )}
+                        // A row of divs and paragraphs, so a real <button>
+                        // would be invalid markup: role and keys give the
+                        // keyboard the same way in as a tap.
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setSelectedTx(tx)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            setSelectedTx(tx);
+                          }
+                        }}
                       >
                         <div
                           className={cn(
