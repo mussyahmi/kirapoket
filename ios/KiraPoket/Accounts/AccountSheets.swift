@@ -53,7 +53,7 @@ struct AccountSheet: View {
                                 .foregroundStyle(KiraTheme.color("primary-foreground"))
                                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                         }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
+                        .buttonStyle(.pill)
                         OutlineButton(label: "Edit", symbol: "pencil", action: onEdit)
                     }
                     Divider()

@@ -38,6 +38,9 @@ struct SummaryCard: View {
                     FooterLine(symbol: line.overpaid ? "exclamationmark.triangle" : "person.2", label: line.label, amount: line.amount, warn: line.overpaid)
                 }
             }
+            // The hero's tint and a footer's ground follow the panel corner.
+            // Here, not in KiraCard: clipping there would cut a dragged row.
+            .clipShape(RoundedRectangle(cornerRadius: KiraTheme.panelRadius, style: .continuous))
         }
     }
 

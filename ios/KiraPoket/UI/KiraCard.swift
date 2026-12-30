@@ -20,8 +20,6 @@ struct KiraCard<Content: View>: View {
             .padding(padding ?? (dense ? KiraTheme.spacing.lg : KiraTheme.cardPadding))
             .frame(maxWidth: .infinity, alignment: .leading)
             .foregroundStyle(KiraTheme.color("card-foreground"))
-            // A tint or a row that bleeds to the edge follows the corner.
-            .clipShape(shape)
             .background(KiraTheme.color("card"), in: shape)
             .overlay(shape.strokeBorder(KiraTheme.color("card-foreground").opacity(0.1), lineWidth: 1))
             .shadow(color: .black.opacity(0.08), radius: KiraTheme.shadowRadius("e1"), y: 1)

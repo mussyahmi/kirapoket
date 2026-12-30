@@ -21,9 +21,8 @@ struct HomeView: View {
                 VStack(spacing: KiraTheme.spacing.md) {
                     Text(error).font(KiraTheme.font("sm")).foregroundStyle(KiraTheme.color("danger-strong"))
                         .multilineTextAlignment(.center)
-                    Button { Task { await model.retry(uid: uid) } } label: { Text("Try again").font(KiraTheme.font("sm", .medium)) }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
-                        .frame(minHeight: KiraTheme.touchTarget)
+                    Button { Task { await model.retry(uid: uid) } } label: { Text("Try again").font(KiraTheme.font("sm", .medium)).padding(.horizontal, KiraTheme.spacing.lg) }
+                        .buttonStyle(.pill)
                 }
                 .padding(KiraTheme.spacing.xl)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

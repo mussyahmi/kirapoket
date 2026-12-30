@@ -92,13 +92,13 @@ struct ConfirmSheet: View {
                     Button(action: onCancel) {
                         Text("Cancel").font(KiraTheme.font("sm", .semibold)).frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                     }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).disabled(saving)
+                    .buttonStyle(.pill(.outline(nil))).disabled(saving)
                     Button(action: onSave) {
                         // Saving past zero is allowed, and the button says so.
                         Text(saving ? "Saving…" : anyShort ? "Save anyway" : "Save")
                             .font(KiraTheme.font("sm", .semibold)).foregroundStyle(KiraTheme.color("primary-foreground")).frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                     }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary")).disabled(saving)
+                    .buttonStyle(.pill).disabled(saving)
                 }
             }
             .padding(space.xl)

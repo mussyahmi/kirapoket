@@ -225,7 +225,7 @@ struct AddExpenseView: View {
                     .foregroundStyle(KiraTheme.color("primary-foreground"))
                     .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
+            .buttonStyle(.pill)
             .disabled(form.saving)
         }
         .padding(.horizontal, space.xl).padding(.vertical, space.md)

@@ -28,9 +28,8 @@ struct SignInView: View {
                 }
                 .frame(maxWidth: 320, minHeight: KiraTheme.touchTarget)
                 .foregroundStyle(KiraTheme.color("primary-foreground"))
-                .background(KiraTheme.color("primary"), in: Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pill)
             .disabled(auth.busy)
             .padding(.top, space.xxl)
 

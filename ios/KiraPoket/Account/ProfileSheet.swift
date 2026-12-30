@@ -97,12 +97,10 @@ struct ProfileSheet: View {
             } label: {
                 Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
                     .font(KiraTheme.font("sm", .medium))
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                     .foregroundStyle(KiraTheme.color("primary"))
-                    .overlay(Capsule().strokeBorder(KiraTheme.color("primary").opacity(0.5), lineWidth: 1))
-                    .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pill(.outline(KiraTheme.color("primary").opacity(0.5))))
         }
         .padding(.horizontal, 24)
         .padding(.top, 28)

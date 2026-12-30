@@ -59,10 +59,8 @@ struct TransactionDetailSheet: View {
                                         .foregroundStyle(KiraTheme.color("foreground"))
                                         .padding(.horizontal, space.md)
                                         .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
-                                        .overlay(Capsule().strokeBorder(KiraTheme.color("border")))
-                                        .contentShape(Capsule())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(.pill(.outline(nil)))
                             }
                             if canEditOnPhone(tx) {
                                 Button(action: onEdit) {
@@ -70,7 +68,7 @@ struct TransactionDetailSheet: View {
                                         .foregroundStyle(KiraTheme.color("primary-foreground"))
                                         .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                                 }
-                                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
+                                .buttonStyle(.pill)
                             }
                         }
                     }

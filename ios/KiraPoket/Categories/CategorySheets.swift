@@ -37,7 +37,7 @@ struct CategoryItemSheet: View {
                                 .foregroundStyle(KiraTheme.color("primary-foreground"))
                                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
                         }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(KiraTheme.color("primary"))
+                        .buttonStyle(.pill)
                         OutlineButton(label: "Edit", symbol: "pencil", action: onEdit)
                     }
                     Divider()
@@ -190,10 +190,8 @@ struct OutlineButton: View {
             .font(KiraTheme.font("sm", .medium))
             .foregroundStyle(KiraTheme.color("foreground"))
             .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
-            .overlay(Capsule().strokeBorder(KiraTheme.color("border")))
-            .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pill(.outline(nil)))
     }
 }
 
@@ -209,9 +207,7 @@ struct SolidButton: View {
                 .foregroundStyle(destructive ? .white : KiraTheme.color("primary-foreground"))
                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(destructive ? KiraTheme.color("destructive") : KiraTheme.color("primary"))
+        .buttonStyle(.pill(destructive ? .destructive : .filled))
         .disabled(!enabled)
     }
 }
