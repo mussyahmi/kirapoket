@@ -95,6 +95,9 @@ class HomeViewModel(
     /** Set when a refresh is asked for while one runs; that one reads again. */
     private var refreshAgain = false
 
+    /** Counts [recordForecast], so a refresh can tell one landed while it read. */
+    private var forecastWrites = 0
+
     /**
      * Loads once per uid unless [force] is set.
      *
@@ -145,7 +148,14 @@ class HomeViewModel(
             try {
                 do {
                     refreshAgain = false
-                    val next = fetch(uid, LocalDate.now(), _state.value.offset)
+                    val writes = forecastWrites
+                    var next = fetch(uid, LocalDate.now(), _state.value.offset)
+                    // The profile may have been read before that write.
+                    val written = _state.value.data?.profile
+                    val read = next.data
+                    if (forecastWrites != writes && written != null && read != null) {
+                        next = next.copy(data = read.copy(profile = read.profile.copy(forecastIncome = written.forecastIncome)))
+                    }
                     _state.value = if (refreshAgain) next.copy(refreshing = true) else next
                 } while (refreshAgain)
                 loadedFor = uid
@@ -207,23 +217,28 @@ class HomeViewModel(
                 val reference = cycleReferenceDate(current.salaryDay, offset, starts, today)
                 val cycle = salaryCycleRange(current.salaryDay, reference, starts)
                 val prev = previousCycleRange(current.salaryDay, reference, starts)
-                val next = coroutineScope {
+                coroutineScope {
                     val txs = async { repository.loadTransactionsBetween(uid, cycleKey(cycle.start), cycleKey(cycle.end)) }
                     val prevTxs = async { repository.loadTransactionsBetween(uid, cycleKey(prev.start), cycleKey(prev.end)) }
                     val hasPrev = async { repository.hasTransactionBefore(uid, cycleKey(cycle.start)) }
-                    summarise(
-                        data.copy(transactions = txs.await()),
-                        prevTxs.await(),
+                    val rows = txs.await()
+                    val prevRows = prevTxs.await()
+                    val older = hasPrev.await()
+                    // Taken after the reads, with no suspension before the
+                    // state is set: the expected income may have been saved
+                    // while they ran.
+                    _state.value = summarise(
+                        (_state.value.data ?: data).copy(transactions = rows),
+                        prevRows,
                         cycle,
                         current.salaryDay,
                         current.salaryDayIsReal,
                         today,
                         offset,
-                        hasPrev.await(),
+                        older,
                         prev,
                     )
                 }
-                _state.value = next
             } catch (e: Exception) {
                 Log.w(TAG, "Cycle step failed", e)
                 _state.value = _state.value.copy(refreshing = false)
@@ -260,6 +275,7 @@ class HomeViewModel(
         val data = current.data ?: return
         // A running read may predate the save: read once more after it.
         if (current.refreshing) refreshAgain = true
+        forecastWrites += 1
         _state.value = current.copy(data = data.copy(profile = data.profile.copy(forecastIncome = items)))
     }
 

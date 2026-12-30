@@ -263,7 +263,7 @@ struct BudgetView: View {
             if lines.isEmpty {
                 note("Add the income you expect this cycle, so you can plan before it arrives.")
             }
-            Reorderable(items: lines, gripSize: { _ in 14 }, onReorder: { reorder(lines, $0) }) { item, grip in
+            Reorderable(items: lines, gripSize: { _ in 14 }, onReorder: { reorder(currentLines, $0) }) { item, grip in
                 HStack(spacing: 0) {
                     grip
                     Button { if !savingForecast { line = ForecastLineRequest(initial: item) } } label: {

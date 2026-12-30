@@ -21,6 +21,7 @@ import my.kirapoket.app.data.Profile
 import my.kirapoket.app.data.SaveOutcome
 import my.kirapoket.core.BalanceEffect
 import my.kirapoket.core.Category
+import my.kirapoket.core.ForecastItem
 import my.kirapoket.core.Transaction
 
 /** The same case as iOS's HomeModelTests, so the two phones cannot drift. */
@@ -36,8 +37,16 @@ class HomeViewModelTest {
     private class FakeSource : CycleSource {
         var serverName = "v1"
         var gate: CompletableDeferred<Unit>? = null
+        /** Holds the rows' reads, which is what a cycle step waits on. */
+        var rowsGate: CompletableDeferred<Unit>? = null
+        /** Profile reads from this one on fail. */
+        var failFrom = Int.MAX_VALUE
+        private var profileReads = 0
 
-        override suspend fun loadProfile(uid: String) = Profile(salaryDay = 25, cycleStarts = emptyMap())
+        override suspend fun loadProfile(uid: String): Profile {
+            if (++profileReads >= failFrom) error("offline")
+            return Profile(salaryDay = 25, cycleStarts = emptyMap())
+        }
 
         override suspend fun loadCycle(uid: String, profile: Profile, startDate: String, endDate: String): CycleData {
             val name = serverName
@@ -50,7 +59,10 @@ class HomeViewModelTest {
             )
         }
 
-        override suspend fun loadTransactionsBetween(uid: String, startDate: String, endDate: String) = emptyList<Transaction>()
+        override suspend fun loadTransactionsBetween(uid: String, startDate: String, endDate: String): List<Transaction> {
+            rowsGate?.await()
+            return emptyList()
+        }
 
         override suspend fun hasTransactionBefore(uid: String, date: String) = false
 
@@ -79,5 +91,55 @@ class HomeViewModelTest {
 
         assertEquals("v2", vm.state.value.data?.categories?.first()?.name, "the edit that landed mid-refresh is on screen")
         assertEquals(false, vm.state.value.refreshing)
+    }
+
+    private val written = listOf(ForecastItem(id = "9", label = "Bonus", amount = 100.0))
+
+    /**
+     * Expected income saved while a cycle step reads: the step must not put
+     * the old list back, or the next save would write it to the server.
+     */
+    @Test fun aForecastRecordedDuringACycleStepSurvivesIt() = runTest(main) {
+        val src = FakeSource()
+        val vm = HomeViewModel(src)
+        vm.load("u")
+        advanceUntilIdle()
+
+        val gate = CompletableDeferred<Unit>()
+        src.rowsGate = gate
+        vm.step("u", -1) { }
+        advanceUntilIdle()
+        assertTrue(vm.state.value.refreshing, "the step is reading")
+
+        vm.recordForecast(written)
+        src.rowsGate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(-1, vm.state.value.offset)
+        assertEquals(written, vm.state.value.data?.profile?.forecastIncome)
+    }
+
+    /** The same during a refresh whose profile was read before the save, and whose second read then fails. */
+    @Test fun aForecastRecordedDuringARefreshSurvivesItWhenTheSecondReadFails() = runTest(main) {
+        val src = FakeSource()
+        val vm = HomeViewModel(src)
+        vm.load("u")
+        advanceUntilIdle()
+
+        val gate = CompletableDeferred<Unit>()
+        src.gate = gate
+        vm.refresh("u") { }
+        advanceUntilIdle()
+        assertTrue(vm.state.value.refreshing, "the refresh is reading")
+
+        vm.recordForecast(written)
+        src.failFrom = 3
+        src.gate = null
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(false, vm.state.value.refreshing)
+        assertEquals(written, vm.state.value.data?.profile?.forecastIncome)
     }
 }
