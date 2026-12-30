@@ -51,6 +51,11 @@ import my.kirapoket.app.KiraTheme
 import my.kirapoket.app.ui.BackLink
 import my.kirapoket.app.ui.PageTitle
 import my.kirapoket.app.data.CycleData
+import my.kirapoket.app.data.KiraData
+import my.kirapoket.app.categories.CategoryOverlays
+import my.kirapoket.app.categories.rememberCategoryOverlays
+import my.kirapoket.core.ForecastItem
+import my.kirapoket.core.withIds
 import my.kirapoket.app.ui.KiraCard
 import my.kirapoket.app.ui.KiraCardTitle
 import my.kirapoket.core.BudgetGroup
@@ -72,8 +77,8 @@ import my.kirapoket.core.spendMeterView
 /**
  * Budget, answering "which category is running out?" (DESIGN.md), as the
  * web's Budget page reads: the answer card, the Summary, then Budgets by
- * category. View only for now: budgets and expected income are set on the
- * website. Opened from Home's Budget card.
+ * category. An item row opens the sheet Categories opens, and the Expected
+ * tab edits the expected income lines. Opened from Home's Budget card.
  *
  * Reads nothing: the cycle Home already loaded. Every sum is `:core`'s
  * (`BudgetPage.kt`, `BudgetHeadline.kt`), held to `fixtures/money.json`.
@@ -84,8 +89,17 @@ private val longDay = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 @Composable
 fun BudgetScreen(
+    uid: String,
     data: CycleData,
     cycle: CycleRange,
+    repository: KiraData,
+    /** A category write finished: say [message] and read the data again. */
+    onSaved: (message: String) -> Unit,
+    /** The expected income list reached the server, or is queued on this phone. */
+    onForecastSaved: (List<ForecastItem>) -> Unit,
+    onNotice: (message: String) -> Unit,
+    /** An item's Transactions, all time. */
+    onOpenTransactions: (categoryId: String) -> Unit,
     listState: LazyListState,
     contentPadding: PaddingValues,
     /** The "‹ Home" link above the title. */
@@ -94,7 +108,12 @@ fun BudgetScreen(
 ) {
     val space = KiraTheme.spacing
     val layout = LocalLayoutDirection.current
-    val forecast = data.profile.forecastIncome
+    // A line from an older client has no id; it gets one here and keeps it on
+    // the next save.
+    val newId = remember { idSource() }
+    val forecast = remember(data.profile.forecastIncome) { withIds(data.profile.forecastIncome, newId) }
+    val overlays = rememberCategoryOverlays()
+    val editor = rememberForecastEditor()
     val plan = remember(data, cycle) {
         budgetPlan(data.categories, data.activeCategories, data.transactions, cycle, forecast.map { it.amount })
     }
@@ -140,10 +159,27 @@ fun BudgetScreen(
                 mode = mode,
                 onMode = { modeChoice = it.wire },
                 plan = plan,
-                forecast = forecast,
+                expected = {
+                    ExpectedIncome(
+                        forecast,
+                        editor,
+                        onReorder = { ids ->
+                            editor.reorder(repository, uid, forecast, ids, onForecastSaved, onNotice) { modeChoice = IncomeMode.FORECAST.wire }
+                        },
+                    )
+                },
             )
         }
-        item(key = "tree") { TreeCard(tree, hasBudgets) }
+        item(key = "tree") {
+            TreeCard(tree, hasBudgets) { id -> overlays.detail = data.categories.firstOrNull { it.id == id } }
+        }
+    }
+
+    CategoryOverlays(overlays, uid, data, cycle, repository, onSaved, onOpenTransactions)
+    ForecastOverlays(editor, repository, uid, forecast, newId, onForecastSaved, onNotice) {
+        // Stay on the tab being edited: with the last line gone the default
+        // would otherwise jump to Received.
+        modeChoice = IncomeMode.FORECAST.wire
     }
 }
 
@@ -265,7 +301,7 @@ private fun SummaryCard(
     mode: IncomeMode,
     onMode: (IncomeMode) -> Unit,
     plan: my.kirapoket.core.BudgetPlan,
-    forecast: List<my.kirapoket.app.data.ForecastLine>,
+    expected: @Composable () -> Unit,
 ) {
     val space = KiraTheme.spacing
     val colors = KiraTheme.colors
@@ -307,18 +343,7 @@ private fun SummaryCard(
                 if (mode == IncomeMode.ACTUAL && plan.actualIncome == 0.0) {
                     Note("No income logged this cycle yet. Log your salary when it comes in, or switch to Expected to plan ahead.")
                 }
-                if (mode == IncomeMode.FORECAST) {
-                    for (line in forecast) {
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(line.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text(formatRinggit(line.amount), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
-                        }
-                    }
-                    Note(
-                        if (forecast.isEmpty()) "Add the income you expect this cycle on the website, so you can plan before it arrives."
-                        else "Change your expected income on the website.",
-                    )
-                }
+                if (mode == IncomeMode.FORECAST) expected()
             }
             // Your plan
             Section("YOUR PLAN") {
@@ -391,7 +416,7 @@ private fun SummaryCard(
 }
 
 @Composable
-private fun TreeCard(tree: List<BudgetRoot>, hasBudgets: Boolean) {
+private fun TreeCard(tree: List<BudgetRoot>, hasBudgets: Boolean, onOpenItem: (String) -> Unit) {
     val space = KiraTheme.spacing
     val scheme = MaterialTheme.colorScheme
     val firstOpen = remember(tree) { largestRoot(tree) }
@@ -423,6 +448,7 @@ private fun TreeCard(tree: List<BudgetRoot>, hasBudgets: Boolean) {
                     onToggle = { expanded = if (isOpen) openRoots - root.id else openRoots + root.id },
                     openGroups = openGroups,
                     onToggleGroup = { id -> openGroups = if (id in openGroups) openGroups - id else openGroups + id },
+                    onOpenItem = onOpenItem,
                 )
             }
         }
@@ -436,6 +462,7 @@ private fun RootBlock(
     onToggle: () -> Unit,
     openGroups: List<String>,
     onToggleGroup: (String) -> Unit,
+    onOpenItem: (String) -> Unit,
 ) {
     val space = KiraTheme.spacing
     val colors = KiraTheme.colors
@@ -478,14 +505,14 @@ private fun RootBlock(
                     .padding(start = space.lg),
                 verticalArrangement = Arrangement.spacedBy(space.lg),
             ) {
-                for (g in root.groups) GroupBlock(g, color, g.id in openGroups) { onToggleGroup(g.id) }
+                for (g in root.groups) GroupBlock(g, color, g.id in openGroups, onOpenItem) { onToggleGroup(g.id) }
             }
         }
     }
 }
 
 @Composable
-private fun GroupBlock(g: BudgetGroup, color: Color, open: Boolean, onToggle: () -> Unit) {
+private fun GroupBlock(g: BudgetGroup, color: Color, open: Boolean, onOpenItem: (String) -> Unit, onToggle: () -> Unit) {
     val space = KiraTheme.spacing
     val colors = KiraTheme.colors
     val scheme = MaterialTheme.colorScheme
@@ -518,9 +545,8 @@ private fun GroupBlock(g: BudgetGroup, color: Color, open: Boolean, onToggle: ()
         if (shown.isNotEmpty()) {
             Column(
                 Modifier.fillMaxWidth().leftRule(scheme.outline.copy(alpha = 0.4f)).padding(start = space.md),
-                verticalArrangement = Arrangement.spacedBy(space.xs),
             ) {
-                for (line in shown) ItemRow(line)
+                for (line in shown) ItemRow(line) { onOpenItem(line.id) }
             }
         }
         if (g.usedUp.isNotEmpty()) {
@@ -539,7 +565,7 @@ private fun GroupBlock(g: BudgetGroup, color: Color, open: Boolean, onToggle: ()
 }
 
 @Composable
-private fun ItemRow(line: BudgetLine) {
+private fun ItemRow(line: BudgetLine, onOpen: () -> Unit) {
     val colors = KiraTheme.colors
     val scheme = MaterialTheme.colorScheme
     val over = line.budget > 0 && line.spent > line.budget
@@ -550,7 +576,10 @@ private fun ItemRow(line: BudgetLine) {
         none -> colors.warningStrong
         else -> scheme.onSurfaceVariant
     }
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget).rowPress(role = Role.Button, onClick = onOpen),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             line.name,
             style = MaterialTheme.typography.bodySmall,

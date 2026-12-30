@@ -14,6 +14,7 @@ import my.kirapoket.app.data.CycleData
 import my.kirapoket.app.data.CycleSource
 import my.kirapoket.app.data.FirestoreRepository
 import my.kirapoket.app.data.SaveOutcome
+import my.kirapoket.core.ForecastItem
 import my.kirapoket.core.BudgetHeadline
 import my.kirapoket.core.budgetHeadline
 import my.kirapoket.core.budgetItems
@@ -252,6 +253,15 @@ class HomeViewModel(
         fold(editBalanceEffect(before, after), removeId = before.id, add = after)
 
     fun recordDeleted(tx: Transaction) = fold(deleteBalanceEffect(tx), removeId = tx.id, add = null)
+
+    /** Folds in an expected income list this phone just saved, without reading it back. */
+    fun recordForecast(items: List<ForecastItem>) {
+        val current = _state.value
+        val data = current.data ?: return
+        // A running read may predate the save: read once more after it.
+        if (current.refreshing) refreshAgain = true
+        _state.value = current.copy(data = data.copy(profile = data.profile.copy(forecastIncome = items)))
+    }
 
     private fun fold(rawEffect: BalanceEffect, removeId: String?, add: Transaction?) {
         val current = _state.value

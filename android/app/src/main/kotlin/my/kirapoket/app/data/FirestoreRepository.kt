@@ -23,6 +23,8 @@ import my.kirapoket.core.DEFAULT_SALARY_DAY
 import my.kirapoket.core.IncomeSource
 import my.kirapoket.core.DebtDirection
 import my.kirapoket.core.DueDebt
+import my.kirapoket.core.ForecastItem
+import my.kirapoket.core.forecastWire
 import my.kirapoket.core.Transaction
 import my.kirapoket.core.TxType
 
@@ -50,8 +52,8 @@ data class Profile(
     val cycleStarts: Map<String, String>,
     /** Show the confirm sheet before saving. On unless the user turned it off. */
     val confirmBeforeSaving: Boolean = true,
-    /** The expected income lines set on the website's Budget page, in order. */
-    val forecastIncome: List<ForecastLine> = emptyList(),
+    /** The expected income lines on the Budget page, in order. */
+    val forecastIncome: List<ForecastItem> = emptyList(),
     /** The name set on the website's Settings, over Google's. */
     val displayName: String? = null,
     /** A photo uploaded on the website's Settings, over Google's. */
@@ -67,9 +69,6 @@ data class Profile(
     val effectiveSalaryDay: Int get() = salaryDay ?: DEFAULT_SALARY_DAY
     val hasSalaryDay: Boolean get() = salaryDay != null
 }
-
-/** One expected income line (`ForecastIncomeItem` on the web). */
-data class ForecastLine(val label: String, val amount: Double)
 
 data class Account(
     val id: String,
@@ -185,8 +184,14 @@ interface AccountStore {
     suspend fun reorderAccounts(ids: List<String>): SaveOutcome
 }
 
+/** What the Budget screen writes to the user's own document. */
+interface ProfileStore {
+    /** The whole list every time, as the website's `saveUserProfile`; no activity entry, as there. */
+    suspend fun saveForecastIncome(uid: String, items: List<ForecastItem>): SaveOutcome
+}
+
 /** Everything the signed-in app asks for: Firestore, or a debug build's demo data. */
-interface KiraData : CycleSource, TransactionWriter, CategoryStore, AccountStore
+interface KiraData : CycleSource, TransactionWriter, CategoryStore, AccountStore, ProfileStore
 
 class FirestoreRepository(
     private val db: FirebaseFirestore = FirebaseFirestore.getInstance(),
@@ -264,9 +269,15 @@ class FirestoreRepository(
             forecastIncome = (doc.get("forecastIncomeItems") as? List<*>).orEmpty().mapNotNull { item ->
                 val m = item as? Map<*, *> ?: return@mapNotNull null
                 val amount = (m["amount"] as? Number)?.toDouble() ?: return@mapNotNull null
-                ForecastLine(label = m["label"] as? String ?: "", amount = amount)
+                ForecastItem(id = m["id"] as? String ?: "", label = m["label"] as? String ?: "", amount = amount)
             },
         )
+    }
+
+    override suspend fun saveForecastIncome(uid: String, items: List<ForecastItem>): SaveOutcome {
+        val batch = db.batch()
+        batch.update(db.collection("users").document(uid), "forecastIncomeItems", forecastWire(items))
+        return commit(batch, uid)
     }
 
     /**
