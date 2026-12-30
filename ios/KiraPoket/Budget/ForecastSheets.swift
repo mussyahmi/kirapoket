@@ -1,26 +1,32 @@
 import KiraCore
 import SwiftUI
 
-private let saveFailed = "Couldn't save your expected income. Nothing was changed. Check your connection and try again."
+/// Why a write did not happen, in the words to show.
+enum ForecastFailure: String {
+    case notSaved = "Couldn't save your expected income. Nothing was changed. Check your connection and try again."
+    /// The line left the list while its sheet was open.
+    case changedElsewhere = "This line was changed elsewhere. Close this and try again."
+}
 
 /// One expected income line: add when `initial` is nil, else edit and delete.
-/// Android's ForecastSheets.kt. Both writes answer true once saved, which
-/// closes the sheet; otherwise it stays up and says so.
+/// Android's ForecastSheets.kt. Both writes answer nil once saved, which
+/// closes the sheet; otherwise it stays up and says why.
 struct ForecastLineSheet: View {
     let initial: ForecastItem?
     /// A non-blank name and an amount above zero.
-    let onSave: (String, Double) async -> Bool
-    let onDelete: (() async -> Bool)?
+    let onSave: (String, Double) async -> ForecastFailure?
+    let onDelete: (() async -> ForecastFailure?)?
 
     @Environment(\.dismiss) private var dismiss
     @State private var label: String
     @State private var amount: String
     @State private var saving = false
-    @State private var failed = false
+    @State private var failure: ForecastFailure?
     @State private var confirming = false
     private let space = KiraTheme.spacing
 
-    init(initial: ForecastItem?, onSave: @escaping (String, Double) async -> Bool, onDelete: (() async -> Bool)? = nil) {
+    init(initial: ForecastItem?, onSave: @escaping (String, Double) async -> ForecastFailure?,
+         onDelete: (() async -> ForecastFailure?)? = nil) {
         self.initial = initial; self.onSave = onSave; self.onDelete = onDelete
         _label = State(initialValue: initial?.label ?? "")
         _amount = State(initialValue: initial.map { plainAmount($0.amount) } ?? "")
@@ -38,15 +44,16 @@ struct ForecastLineSheet: View {
                 Field("Amount (RM)") {
                     TextField("0.00", text: $amount).keyboardType(.decimalPad).fieldBox()
                 }
-                if failed {
-                    Text(saveFailed).font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("danger"))
+                if let failure {
+                    Text(failure.rawValue).font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("danger"))
                 }
                 VStack(spacing: space.sm) {
                     SolidButton(label: saving ? "Saving..." : initial != nil ? "Save" : "Add", enabled: !saving && valid) {
                         guard let parsed else { return }
-                        saving = true; failed = false
+                        saving = true; failure = nil
                         Task {
-                            if await onSave(label, parsed) { dismiss() } else { failed = true }
+                            failure = await onSave(label, parsed)
+                            if failure == nil { dismiss() }
                             saving = false
                         }
                     }
@@ -56,7 +63,7 @@ struct ForecastLineSheet: View {
                 if onDelete != nil {
                     VStack(spacing: space.sm) {
                         Divider()
-                        Button { failed = false; confirming = true } label: {
+                        Button { failure = nil; confirming = true } label: {
                             Text("Delete").font(KiraTheme.font("sm", .medium))
                                 .foregroundStyle(KiraTheme.color("danger"))
                                 .frame(maxWidth: .infinity, minHeight: KiraTheme.touchTarget)
@@ -78,10 +85,10 @@ struct ForecastLineSheet: View {
         .sheet(isPresented: $confirming) {
             if let initial, let onDelete {
                 DeleteForecastSheet(target: initial, onCancel: { confirming = false }) {
-                    let done = await onDelete()
+                    let failure = await onDelete()
                     // Closes this sheet and the confirm over it.
-                    if done { dismiss() }
-                    return done
+                    if failure == nil { dismiss() }
+                    return failure
                 }
             }
         }
@@ -91,22 +98,22 @@ struct ForecastLineSheet: View {
 private struct DeleteForecastSheet: View {
     let target: ForecastItem
     let onCancel: () -> Void
-    let onConfirm: () async -> Bool
+    let onConfirm: () async -> ForecastFailure?
     @State private var deleting = false
-    @State private var failed = false
+    @State private var failure: ForecastFailure?
 
     var body: some View {
         ConfirmFrame {
             Text("Delete \(target.label)?").font(KiraTheme.font("base", .medium))
             Text("This removes \(formatRinggit(target.amount)) from your expected income.").font(KiraTheme.font("sm"))
-            if failed {
-                Text(saveFailed).font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("danger"))
+            if let failure {
+                Text(failure.rawValue).font(KiraTheme.font("xs")).foregroundStyle(KiraTheme.color("danger"))
             }
             VStack(spacing: KiraTheme.spacing.sm) {
                 SolidButton(label: deleting ? "Deleting..." : "Delete", destructive: true, enabled: !deleting) {
-                    deleting = true; failed = false
+                    deleting = true; failure = nil
                     Task {
-                        failed = !(await onConfirm())
+                        failure = await onConfirm()
                         deleting = false
                     }
                 }

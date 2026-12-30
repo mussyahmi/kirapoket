@@ -27,7 +27,12 @@ final class HomeModelTests: XCTestCase {
             return CycleData(profile: profile, accounts: [Account(id: "bank", name: "Bank", type: "bank", balance: 100, archived: false, earmarked: false)],
                       categories: [KiraCore.Category(id: "c", name: name, level: 3)], transactions: [tx])
         }
-        func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] { [] }
+        /// Pauses the rows' reads, which is what a cycle step waits on.
+        var holdRows = false
+        func loadTransactionsBetween(uid: String, start: String, end: String) async throws -> [KiraCore.Transaction] {
+            while holdRows { await Task.yield() }
+            return []
+        }
         func hasTransactionBefore(uid: String, date: String) async throws -> Bool { false }
         var failDelete = false
         var deleted: [(String, BalanceEffect, String)] = []
@@ -151,4 +156,42 @@ final class HomeModelTests: XCTestCase {
         XCTAssertEqual(m.state.data?.transactions.count, 1)
         XCTAssertEqual(m.state.data?.accounts.first?.balance, 100)
     }
+
+    private let written = [ForecastItem(id: "9", label: "Bonus", amount: 100)]
+
+    /// Expected income saved while a cycle step reads: the step must not put
+    /// the old list back, or the next save would write it to the server.
+    func testAForecastRecordedDuringACycleStepSurvivesIt() async {
+        let src = FakeSource()
+        let m = model(src)
+        await m.load(uid: "u")
+        src.holdRows = true
+        let step = Task { await m.step(uid: "u", by: -1) }
+        // Long enough for the step to be waiting on its reads.
+        for _ in 0..<200 { await Task.yield() }
+        XCTAssertTrue(m.state.refreshing)
+        m.recordForecast(written)
+        src.holdRows = false
+        _ = await step.value
+        XCTAssertEqual(m.state.offset, -1)
+        XCTAssertEqual(m.state.data?.profile.forecastIncome, written)
+    }
+
+    /// The same during a refresh whose profile was read before the save, and
+    /// whose second read then fails.
+    func testAForecastRecordedDuringARefreshSurvivesItWhenTheSecondReadFails() async {
+        let src = FakeSource()
+        let m = model(src)
+        await m.load(uid: "u")
+        src.hold = true
+        let refresh = Task { await m.refresh(uid: "u") }
+        for _ in 0..<200 { await Task.yield() }
+        XCTAssertTrue(m.state.refreshing)
+        m.recordForecast(written)
+        src.failFrom = 3
+        src.hold = false
+        _ = await refresh.value
+        XCTAssertEqual(m.state.data?.profile.forecastIncome, written)
+    }
+
 }

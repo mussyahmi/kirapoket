@@ -299,31 +299,31 @@ struct BudgetView: View {
                                        said: "Expected income added.")
                 }
                 // Gone since the sheet opened: an update would change nothing.
-                guard lines.contains(where: { $0.id == initial.id }) else { return false }
+                guard lines.contains(where: { $0.id == initial.id }) else { return .changedElsewhere }
                 return await write(updateForecast(lines, id: initial.id, label: label, amount: amount),
                                    said: "Expected income updated.")
             },
             onDelete: initial.map { item in
                 {
                     let lines = currentLines
-                    guard lines.contains(where: { $0.id == item.id }) else { return false }
+                    guard lines.contains(where: { $0.id == item.id }) else { return .changedElsewhere }
                     return await write(deleteForecast(lines, id: item.id), said: "Expected income deleted.")
                 }
             })
     }
 
     /// The screen changes only once the list is written, or queued on this phone.
-    private func write(_ next: [ForecastItem], said: String) async -> Bool {
+    private func write(_ next: [ForecastItem], said: String) async -> ForecastFailure? {
         savingForecast = true
         defer { savingForecast = false }
         do {
             let outcome = try await profiles.saveForecastIncome(uid: uid, items: next)
             saved(next)
             if case .queued = outcome { onMessage(queuedMessage) } else { onMessage(said) }
-            return true
+            return nil
         } catch {
             forecastLog.error("expected income save failed: \(error.localizedDescription, privacy: .public)")
-            return false
+            return .notSaved
         }
     }
 

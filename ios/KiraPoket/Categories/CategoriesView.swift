@@ -392,7 +392,10 @@ struct Reorderable<Item: Identifiable & Equatable, Row: View>: View where Item.I
             }
         }
         // A new list from the server replaces whatever was dragged.
-        .onChange(of: items) { order = nil }
+        // Not for a changed value under a held row: that would drop the drag.
+        .onChange(of: items) { old, new in
+            if dragging == nil || old.map(\.id) != new.map(\.id) { order = nil }
+        }
     }
 
     private func drag(_ id: String) -> AnyGesture<Void> {
