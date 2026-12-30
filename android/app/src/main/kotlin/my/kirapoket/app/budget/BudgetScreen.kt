@@ -447,7 +447,8 @@ private fun TreeCard(
                 }
                 Button(
                     onClick = onOpenCategories,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = KiraTheme.touchTarget),
+                    // Set apart from the steps, as on iOS.
+                    modifier = Modifier.fillMaxWidth().padding(top = space.sm).heightIn(min = KiraTheme.touchTarget),
                 ) {
                     Icon(painterResource(R.drawable.ic_tag), null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(space.sm))

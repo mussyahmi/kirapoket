@@ -78,7 +78,7 @@ struct ForecastLineSheet: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .foregroundStyle(KiraTheme.color("foreground"))
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
         .frostedSheet()
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(saving)
