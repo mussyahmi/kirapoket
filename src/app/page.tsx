@@ -427,8 +427,8 @@ export default function LandingPage() {
                   className="text-4xl md:text-5xl font-bold tracking-tight text-foreground leading-tight anim-fade-up"
                   style={{ animationDelay: "100ms" }}
                 >
-                  Know where your
-                  <br className="hidden lg:block" /> money goes.
+                  Budget from payday
+                  <br className="hidden lg:block" /> to payday.
                 </h1>
                 <p
                   className="text-base text-muted-foreground leading-relaxed max-w-sm anim-fade-up"
@@ -436,7 +436,7 @@ export default function LandingPage() {
                 >
                   Track spending by your salary cycle, not the calendar.
                   Organise every cent into Needs, Wants, and Savings, with
-                  budgets, bill due dates, and a shared partner view.
+                  budgets, debts, and a shared partner view.
                 </p>
               </div>
 

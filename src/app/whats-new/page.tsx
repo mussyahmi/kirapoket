@@ -38,7 +38,7 @@ const releases: Release[] = [
       },
       {
         type: "fix",
-        text: "The sign-in page is tidier: four features instead of seven, the app preview sits right under the sign-in button on phones, and it stops changing tabs once you tap one.",
+        text: "The sign-in page is tidier: four features instead of seven, the app preview sits right under the sign-in button on phones, and it stops changing tabs once you tap one. It now leads with what KiraPoket is for: budgeting from payday to payday.",
       },
     ],
   },
