@@ -382,7 +382,7 @@ private fun lensColor(): Color =
 @Composable
 fun GlassSnackbar(data: SnackbarData, hazeState: HazeState) {
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(16.dp)
+    val shape = MaterialTheme.shapes.small
     Row(
         Modifier
             .padding(horizontal = BottomBarInset, vertical = KiraTheme.spacing.sm)

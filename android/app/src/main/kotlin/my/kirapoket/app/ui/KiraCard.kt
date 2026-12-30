@@ -1,5 +1,6 @@
 package my.kirapoket.app.ui
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,10 +19,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import my.kirapoket.app.KiraTheme
 
+/** The web's `py-5 px-5`: between two steps of the spacing ramp. */
+private val CardPadding = 20.dp
+
 /**
  * The web's `<Card>` (`src/components/ui/card.tsx`): the card surface, a
  * 1px ring at a tenth of the text colour, the e1 shadow, the card radius,
- * and 16dp of padding with 16dp between its parts.
+ * and 20dp of padding with 16dp between its parts. [dense] is 16dp, for the
+ * cards that are long lists of rows. A coloured panel passes [shape].
  *
  * [contentPadding] is for the cards that bleed to the edge, as the summary
  * card's hero and tiles do (`py-0`, `p-0` on the web).
@@ -29,12 +34,14 @@ import my.kirapoket.app.KiraTheme
 @Composable
 fun KiraCard(
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(KiraTheme.spacing.lg),
+    dense: Boolean = false,
+    shape: Shape = MaterialTheme.shapes.medium,
+    contentPadding: PaddingValues = PaddingValues(if (dense) KiraTheme.spacing.lg else CardPadding),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
+        shape = shape,
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f)),

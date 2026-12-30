@@ -128,8 +128,8 @@ private fun LeftWidgetContent(lines: WidgetLines) {
             .fillMaxSize()
             .appWidgetBackground()
             .background(card.provider)
-            // Cards are `xl` (DESIGN.md, Surfaces); drawn on Android 12 and later.
-            .cornerRadius((Tokens.current.radius["xl"] ?: 16.0).toFloat().dp)
+            // The card role (DESIGN.md, Surfaces); drawn on Android 12 and later.
+            .cornerRadius((Tokens.current.radius["card"] ?: error("No radius role 'card'")).toFloat().dp)
             .padding(spaceDp(4)) // lg
             .clickable(actionStartActivity(open)),
     ) {

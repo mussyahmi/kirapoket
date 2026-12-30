@@ -59,7 +59,8 @@ fun SummaryCard(figures: CycleFigures, prev: CycleFigures?) {
     val hasPrev = prev != null
     val positive = figures.remaining >= 0
 
-    KiraCard(contentPadding = PaddingValues(0.dp)) {
+    // The coloured hero panel: 28dp, where an ordinary card is 24.
+    KiraCard(shape = MaterialTheme.shapes.large, contentPadding = PaddingValues(0.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
             // Hero. White like every other card: the page's warm glow already
             // carries the brand. Only a short cycle tints it red, as the web's
@@ -180,7 +181,7 @@ private fun Tile(
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Box(
-            Modifier.size(40.dp).background(soft, MaterialTheme.shapes.medium),
+            Modifier.size(40.dp).background(soft, MaterialTheme.shapes.small),
             contentAlignment = Alignment.Center,
         ) { Icon(painterResource(icon), null, tint = strong, modifier = Modifier.size(20.dp)) }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

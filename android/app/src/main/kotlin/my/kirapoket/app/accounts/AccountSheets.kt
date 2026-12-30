@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -96,7 +95,7 @@ internal fun AccountSheet(
     val tint = KiraTheme.colors.account(tokenType(account.type))
     val panel = Modifier
         .fillMaxWidth()
-        .background(scheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+        .background(scheme.surfaceVariant.copy(alpha = 0.5f), MaterialTheme.shapes.small)
         .padding(horizontal = space.lg, vertical = space.md)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -115,7 +114,7 @@ internal fun AccountSheet(
                 Box(
                     Modifier
                         .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .background(tint.copy(alpha = if (KiraTheme.colors.dark) 0.2f else 0.12f)),
                     contentAlignment = Alignment.Center,
                 ) { Icon(painterResource(typeIcon(account.type)), null, tint = tint, modifier = Modifier.size(16.dp)) }

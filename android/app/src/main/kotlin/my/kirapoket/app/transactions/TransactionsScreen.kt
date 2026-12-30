@@ -1,5 +1,6 @@
 package my.kirapoket.app.transactions
 
+import my.kirapoket.app.PillShape
 import my.kirapoket.app.ui.FrostBehind
 import my.kirapoket.app.ui.frostedContainer
 import my.kirapoket.app.ui.frostedScrim
@@ -27,7 +28,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -393,7 +393,7 @@ private fun CyclePill(text: String, selected: Boolean, onClick: () -> Unit) {
         selected = selected,
         onClick = onClick,
         label = { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { Text(text) } },
-        shape = CircleShape,
+        shape = PillShape,
         modifier = Modifier.heightIn(min = 36.dp),
         colors = FilterChipDefaults.filterChipColors(
             labelColor = MaterialTheme.colorScheme.onSurface,
@@ -413,7 +413,7 @@ private fun FilterTag(name: String, onClear: () -> Unit) {
         trailingIcon = {
             Icon(painterResource(R.drawable.ic_x), contentDescription = "Show everything", modifier = Modifier.size(16.dp))
         },
-        shape = CircleShape,
+        shape = PillShape,
         modifier = Modifier.heightIn(min = 36.dp),
         colors = InputChipDefaults.inputChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -538,7 +538,7 @@ private fun TransactionSheet(
             // 1. Identity: a 32dp tile, tinted from the mark it holds.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    modifier = Modifier.size(32.dp).background(style.soft, RoundedCornerShape(8.dp)),
+                    modifier = Modifier.size(32.dp).background(style.soft, MaterialTheme.shapes.small),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(style.icon), contentDescription = null, tint = style.strong, modifier = Modifier.size(16.dp))
@@ -550,7 +550,7 @@ private fun TransactionSheet(
 
             // 2. The one number.
             Box(
-                modifier = Modifier.fillMaxWidth().background(style.soft, RoundedCornerShape(8.dp)).padding(vertical = space.lg),
+                modifier = Modifier.fillMaxWidth().background(style.soft, MaterialTheme.shapes.small).padding(vertical = space.lg),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(txRowAmount(tx), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = style.strong)

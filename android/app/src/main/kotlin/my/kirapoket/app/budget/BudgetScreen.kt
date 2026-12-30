@@ -1,5 +1,6 @@
 package my.kirapoket.app.budget
 
+import my.kirapoket.app.ui.PillSegmented
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -277,14 +276,19 @@ private fun SummaryCard(
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     fun toggle(key: String) { open = if (open == key) null else key }
 
-    KiraCard {
+    KiraCard(dense = true) {
         KiraCardTitle("Summary") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(space.sm)) {
                 Text("Income", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-                Segmented(
+                // 32dp to look at, as iOS draws it.
+                PillSegmented(
                     options = listOf(IncomeMode.ACTUAL to "Received", IncomeMode.FORECAST to "Expected"),
                     selected = mode,
                     onSelect = onMode,
+                    modifier = Modifier.width(IntrinsicSize.Max),
+                    height = 32.dp,
+                    inset = space.xxs,
+                    textStyle = MaterialTheme.typography.bodySmall,
                 )
             }
         }
@@ -395,7 +399,7 @@ private fun TreeCard(tree: List<BudgetRoot>, hasBudgets: Boolean) {
     val openRoots = expanded ?: listOfNotNull(firstOpen)
     var openGroups by rememberSaveable { mutableStateOf(listOf<String>()) }
 
-    KiraCard {
+    KiraCard(dense = true) {
         KiraCardTitle("Budgets by category")
         if (!hasBudgets) {
             Column(verticalArrangement = Arrangement.spacedBy(space.sm)) {
@@ -622,45 +626,13 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.small)
             .background(scheme.surfaceVariant.copy(alpha = 0.5f))
             .padding(horizontal = space.md, vertical = space.md),
         verticalArrangement = Arrangement.spacedBy(space.sm),
     ) {
         Caption(title)
         content()
-    }
-}
-
-/**
- * Two options in one pill, as iOS's segmented control: 32dp to look at, as
- * iOS draws it, with each half still 48dp to tap (DESIGN.md, Touch).
- */
-@Composable
-private fun Segmented(options: List<Pair<IncomeMode, String>>, selected: IncomeMode, onSelect: (IncomeMode) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
-    Box(Modifier.height(48.dp).width(IntrinsicSize.Max), contentAlignment = Alignment.Center) {
-        Row(Modifier.fillMaxWidth().height(32.dp).clip(shape).border(1.dp, scheme.outline, shape)) {
-            for ((mode, label) in options) {
-                val on = mode == selected
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().background(if (on) scheme.primary else Color.Transparent)
-                        .padding(horizontal = KiraTheme.spacing.md),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(label, style = MaterialTheme.typography.bodySmall, color = if (on) scheme.onPrimary else scheme.onSurfaceVariant, maxLines = 1)
-                }
-            }
-        }
-        // The taps, over the full 48dp.
-        Row(Modifier.matchParentSize()) {
-            for ((mode, label) in options) {
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Tab, onClickLabel = label) { onSelect(mode) },
-                )
-            }
-        }
     }
 }
 

@@ -1,5 +1,6 @@
 package my.kirapoket.app
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -45,6 +46,9 @@ private fun Tokens.typeSp(name: String): TextUnit =
 
 private fun Tokens.radiusDp(role: String): Dp =
     (radius[role] ?: error("No radius role '$role'")).dp
+
+/** Buttons, chips, tabs and segmented controls: fully round. */
+val PillShape = CircleShape
 
 /**
  * The tokens that Material 3's own [MaterialTheme] has nowhere to put:
@@ -191,12 +195,17 @@ fun KiraPoketTheme(
     }
 
     val shapes = remember {
-        // Radius roles, not a ramp: controls, cards, overlays. Material's
-        // small/medium/large are the closest three slots it offers.
+        // Radius roles, not a ramp. Material's own components pick a slot:
+        // text fields and menus take extraSmall, chips small, cards medium,
+        // dialogs extraLarge. Buttons are already pills.
+        val field = RoundedCornerShape(tokens.radiusDp("field"))
+        val panel = RoundedCornerShape(tokens.radiusDp("panel"))
         Shapes(
-            small = RoundedCornerShape(tokens.radiusDp("lg")),
-            medium = RoundedCornerShape(tokens.radiusDp("xl")),
-            large = RoundedCornerShape(tokens.radiusDp("2xl")),
+            extraSmall = field,
+            small = field,
+            medium = RoundedCornerShape(tokens.radiusDp("card")),
+            large = panel,
+            extraLarge = panel,
         )
     }
 

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -304,7 +303,8 @@ private fun AccountList(
     onOpen: (Account) -> Unit,
     onReorder: ((List<String>) -> Unit)? = null,
 ) {
-    KiraCard(contentPadding = PaddingValues(horizontal = KiraTheme.spacing.lg, vertical = KiraTheme.spacing.xs)) {
+    // The web's account row is px-5.
+    KiraCard(contentPadding = PaddingValues(horizontal = 20.dp, vertical = KiraTheme.spacing.xs)) {
         // One child, so the card's own gap doesn't open around each divider.
         Column {
             if (onReorder != null) {
@@ -348,7 +348,7 @@ private fun AccountRow(a: Account, archived: Boolean, grip: Modifier?, onOpen: (
         horizontalArrangement = Arrangement.spacedBy(space.md),
     ) {
         Box(
-            Modifier.size(36.dp).alpha(if (archived) 0.6f else 1f).clip(RoundedCornerShape(8.dp)).background(wash),
+            Modifier.size(36.dp).alpha(if (archived) 0.6f else 1f).clip(MaterialTheme.shapes.small).background(wash),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(typeIcon(a.type)), null, tint = tint, modifier = Modifier.size(18.dp))

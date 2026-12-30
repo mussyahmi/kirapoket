@@ -1,5 +1,8 @@
 package my.kirapoket.app.categories
 
+import my.kirapoket.app.ui.PillSegmented
+import androidx.compose.ui.graphics.Shape
+import my.kirapoket.app.PillShape
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -21,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialogDefaults
@@ -126,7 +128,7 @@ internal fun ItemSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(32.dp).background(color.copy(alpha = 0.14f), RoundedCornerShape(8.dp)),
+                    Modifier.size(32.dp).background(color.copy(alpha = 0.14f), MaterialTheme.shapes.small),
                     contentAlignment = Alignment.Center,
                 ) { Box(Modifier.size(10.dp).clip(CircleShape).background(color)) }
                 Spacer(Modifier.width(space.md))
@@ -182,7 +184,7 @@ private fun DetailRows(item: Category, cycle: CycleRange, spent: Double) {
         spent / total >= RUNNING_LOW -> "low"
         else -> "under"
     }
-    val panel = Modifier.fillMaxWidth().background(scheme.surfaceVariant.copy(alpha = 0.5f), RoundedCornerShape(12.dp)).padding(horizontal = space.lg, vertical = space.md)
+    val panel = Modifier.fillMaxWidth().background(scheme.surfaceVariant.copy(alpha = 0.5f), MaterialTheme.shapes.small).padding(horizontal = space.lg, vertical = space.md)
     Column(verticalArrangement = Arrangement.spacedBy(space.md)) {
         Column(panel, verticalArrangement = Arrangement.spacedBy(space.md)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
@@ -354,22 +356,13 @@ internal fun CategoryFormSheet(
             }
             if (request.level == 3) {
                 Field("Budget (optional)") {
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).border(1.dp, scheme.outline.copy(alpha = 0.4f), RoundedCornerShape(8.dp))) {
-                        for ((key, label) in listOf("cycle" to "Whole cycle", "daily" to "Per day")) {
-                            val on = form.budgetType == key
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .heightIn(min = KiraTheme.touchTarget)
-                                    .background(if (on) scheme.primary else Color.Transparent)
-                                    .clickable(role = Role.RadioButton) { form = form.copy(budgetType = key) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
-                                    color = if (on) scheme.onPrimary else scheme.onSurfaceVariant)
-                            }
-                        }
-                    }
+                    PillSegmented(
+                        options = listOf("cycle" to "Whole cycle", "daily" to "Per day"),
+                        selected = form.budgetType,
+                        onSelect = { form = form.copy(budgetType = it) },
+                        modifier = Modifier.fillMaxWidth(),
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                    )
                     Hint(
                         if (form.budgetType == "cycle") "One amount for the whole cycle, like RM400 for groceries."
                         else "An amount for each day you pick, like RM15 for lunch on workdays.",
@@ -491,14 +484,21 @@ internal fun Hint(text: String) {
 }
 
 @Composable
-internal fun Choice(label: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Choice(
+    label: String,
+    on: Boolean,
+    modifier: Modifier = Modifier,
+    /** A pill, as a chip is; the seven weekday cells pass the field corner. */
+    shape: Shape = PillShape,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     Box(
         modifier
             .heightIn(min = KiraTheme.touchTarget)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(shape)
             .background(if (on) scheme.primary else Color.Transparent)
-            .border(1.dp, if (on) scheme.primary else scheme.outline.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
+            .border(1.dp, if (on) scheme.primary else scheme.outline.copy(alpha = 0.4f), shape)
             .clickable(role = Role.RadioButton, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -533,7 +533,7 @@ private fun WeekdayPicker(value: List<Int>, amount: Double, cycle: CycleRange, o
         }
         Row(horizontalArrangement = Arrangement.spacedBy(space.xs)) {
             for ((d, short) in DAYS) {
-                Choice(short, d in value, Modifier.weight(1f)) {
+                Choice(short, d in value, Modifier.weight(1f), shape = MaterialTheme.shapes.small) {
                     onChange(if (d in value) value - d else (value + d).sorted())
                 }
             }
@@ -543,7 +543,7 @@ private fun WeekdayPicker(value: List<Int>, amount: Double, cycle: CycleRange, o
         } else {
             val days = countWeekdays(value, cycle)
             Row(
-                Modifier.fillMaxWidth().background(scheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(horizontal = space.md, vertical = space.sm),
+                Modifier.fillMaxWidth().background(scheme.surfaceVariant, MaterialTheme.shapes.small).padding(horizontal = space.md, vertical = space.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(

@@ -1,5 +1,7 @@
 package my.kirapoket.app.expense
 
+import my.kirapoket.app.ui.PillSegmented
+import my.kirapoket.app.PillShape
 import androidx.compose.material3.DatePickerDefaults
 import my.kirapoket.app.ui.FrostBehind
 import my.kirapoket.app.ui.frostedContainer
@@ -30,12 +32,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -167,23 +165,13 @@ fun AddExpenseScreen(
         ) {
             // The web's segmented Type switch, first, because it decides
             // which of the sections below exist at all.
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                TYPES.forEachIndexed { i, (type, label) ->
-                    SegmentedButton(
-                        selected = form.type == type,
-                        onClick = { viewModel.setType(type) },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = TYPES.size),
-                        // The brand fill says which is picked; a tick as well
-                        // would push the three words off-centre.
-                        icon = {},
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = MaterialTheme.colorScheme.primary,
-                            activeContentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                        label = { Text(label) },
-                    )
-                }
-            }
+            PillSegmented(
+                options = TYPES,
+                selected = form.type,
+                onSelect = viewModel::setType,
+                modifier = Modifier.fillMaxWidth(),
+                height = 40.dp,
+            )
 
             // Amount: labelled above, a plain box, as every web field is.
             Section("Amount (RM)") {
@@ -502,6 +490,7 @@ private fun Pill(selected: Boolean, onClick: () -> Unit, icon: Int? = null, labe
         // whether picked or not; picked is the fill, not dimmer words.
         label = { ProvideTextStyle(MaterialTheme.typography.bodyMedium) { label() } },
         leadingIcon = icon?.let { { Icon(painterResource(it), contentDescription = null, modifier = Modifier.size(16.dp)) } },
+        shape = PillShape,
         modifier = Modifier.heightIn(min = 36.dp),
         colors = FilterChipDefaults.filterChipColors(
             labelColor = MaterialTheme.colorScheme.onSurface,
@@ -749,7 +738,7 @@ private fun Panel(tint: androidx.compose.ui.graphics.Color? = null, content: @Co
             .fillMaxWidth()
             .background(
                 color = tint ?: MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(12.dp),
+                shape = MaterialTheme.shapes.small,
             )
             .padding(horizontal = KiraTheme.spacing.md, vertical = KiraTheme.spacing.md),
         verticalArrangement = Arrangement.spacedBy(KiraTheme.spacing.sm),
@@ -777,7 +766,7 @@ private fun Bar(fraction: Float, over: Boolean) {
         Modifier
             .fillMaxWidth()
             .height(8.dp)
-            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp)),
+            .background(MaterialTheme.colorScheme.surface, PillShape),
     ) {
         Box(
             Modifier
@@ -785,7 +774,7 @@ private fun Bar(fraction: Float, over: Boolean) {
                 .fillMaxHeight()
                 .background(
                     if (over) KiraTheme.colors.danger else MaterialTheme.colorScheme.primary,
-                    RoundedCornerShape(4.dp),
+                    PillShape,
                 ),
         )
     }

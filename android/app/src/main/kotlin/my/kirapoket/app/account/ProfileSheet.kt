@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -78,7 +77,7 @@ fun ProfileSheet(
         ) {
             // A label, not a button.
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tint).padding(12.dp),
+                Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -92,7 +91,7 @@ fun ProfileSheet(
                     }
                 }
             }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(tint).padding(4.dp)) {
+            Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(tint).padding(4.dp)) {
                 SheetRow("Accounts", R.drawable.ic_wallet) { close(onAccounts) }
                 SheetRow("Budget", R.drawable.ic_chart_column) { close(onBudget) }
                 SheetRow("Categories", R.drawable.ic_tag) { close(onCategories) }
@@ -118,14 +117,14 @@ private fun SheetRow(label: String, icon: Int, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(scheme.primary.copy(alpha = 0.1f)),
+            Modifier.size(36.dp).clip(MaterialTheme.shapes.small).background(scheme.primary.copy(alpha = 0.1f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(painterResource(icon), null, tint = scheme.primary, modifier = Modifier.size(18.dp))

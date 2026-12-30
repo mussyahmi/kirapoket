@@ -1,5 +1,6 @@
 package my.kirapoket.app.categories
 
+import my.kirapoket.app.PillShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -22,7 +23,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -354,7 +354,7 @@ private fun RootCard(
                         fontWeight = FontWeight.SemiBold,
                         color = color,
                         modifier = Modifier
-                            .background(color.copy(alpha = 0.14f), RoundedCornerShape(50))
+                            .background(color.copy(alpha = 0.14f), PillShape)
                             .padding(horizontal = space.sm, vertical = 2.dp),
                     )
                     if (subtotal > 0) {

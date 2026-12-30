@@ -1,5 +1,6 @@
 package my.kirapoket.app.ui
 
+import my.kirapoket.app.PillShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -82,7 +82,7 @@ private fun BackLinkRow(link: BackLink) {
             // Up and left of the text, so the touch area reaches the floor
             // while the link itself sits where the eye expects it.
             .padding(bottom = KiraTheme.spacing.xs)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(PillShape)
             .clickable(role = Role.Button, onClickLabel = "Back to ${link.label}", onClick = link.onBack)
             .padding(vertical = KiraTheme.spacing.md, horizontal = KiraTheme.spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
